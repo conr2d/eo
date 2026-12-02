@@ -222,6 +222,16 @@ A conversion between integer types keeps the low N bits, sign-extending a signed
 
 A conversion of a constant is a constant, so it is written as described in [Untyped constants](#untyped-constants), not as a conversion. Conversions to and from strings are in [Strings](#strings) and [Slices](#slices).
 
+#### min and max
+
+| Go | C++ |
+| --- | --- |
+| `min(x, y...)`, `max(x, y...)` | `eo::min(x, y...)`, `eo::max(x, y...)` |
+
+The builtins take one or more arguments of one ordered type: an integer, floating-point, or string type, or a defined type whose underlying type is one of them. The helpers require the same C++ type for every argument and return it, so `min(idx, other)` of a defined `Index` is an `Index`. They fold the arguments from the left, as Go's compiler does. Integers and strings compare with `<`, and strings compare byte by byte, as unsigned bytes, as in Go. For floats, any NaN argument makes the result a NaN, `min` of `0` and `-0` is `-0`, and `max` of them is `0`, in either order, as Go's `runtime.fmin` and `runtime.fmax` give. `std::min` gets both wrong, and `std::fmin` returns the other argument for a NaN and need not order `0` and `-0`. These are not `math.Min` and `math.Max` either, which prefer an infinity to a NaN (see [The math package](#the-math-package)). Go does not specify which NaN the result is, and the mapping does not either.
+
+A constant argument converts to the type of the others, as in Go, and is written `T{L}` (see [Untyped constants](#untyped-constants)), because the helpers take their type from every argument: `min(n, 4)` of an `int` `n` is `eo::min(n, int64_t{4})`. A call whose arguments are all constants is a constant, written from its value. The helpers are function objects, called qualified, with the same collision rule as the string helpers (see [Strings](#strings)). Their arguments follow [Evaluation order](#evaluation-order), like those of any helper.
+
 #### Untyped constants
 
 Go evaluates a constant expression exactly and converts an untyped constant to a type only where it is used. C++ would evaluate the same expression in fixed-width types with C++ precedence: `1<<2 + 1` is 5 in Go and 8 in C++, and `x := 1 << 40` overflows a C++ `int`. So the translation writes a constant from its value, which the Go type checker records (`go/types` `TypeAndValue.Value`), rather than from its source. `T{L}` below is the form in [Untyped constant arguments](#untyped-constant-arguments): `T` is the translated type that the constant converts to, and `L` is a C++ literal of the folded value. Each rule below gives way to [Named constants](#named-constants): a declared constant used on its own is written by its name when that rule allows it, as in `x := KB`, which is `auto x = KB;`.
@@ -229,6 +239,7 @@ Go evaluates a constant expression exactly and converts an untyped constant to a
 - A variable declared without a type, `x := c` or `var x = c`, is `auto x = T{L};`, where `T` is the type of a typed constant `c`, as in `x := int8(1)`, which is `auto x = int8_t{1};`, or the default type of an untyped one: `int64_t` for an integer constant, `int32_t` for a rune constant, and `double` for a floating-point one. `n := 10` is `auto n = int64_t{10};`, `r := 'a'` is `auto r = int32_t{97};`, and `f := 1.5` is `auto f = double{1.5};`. A boolean constant is `true` or `false`, and a string constant follows [Strings](#strings), so their C++ types are already Go's: `ok := true` is `auto ok = true;`.
 - A numeric constant converted to an interface, such as an operand of `fmt.Println`, also takes its default type and is written `T{L}`, unless it is a declared constant written by name (see [Named constants](#named-constants)): `fmt.Println(1, 'a', 2.5)` is `fmt::Println(int64_t{1}, int32_t{97}, double{2.5})`.
 - A constant that is the first operand of `eo::div`, `eo::rem`, `eo::shl`, or `eo::shr` is written `T{L}`, unless it is a declared constant written by name, because the helper takes its type from that operand: `1 << n` with an `int64` result is `eo::shl(int64_t{1}, n)`.
+- A constant argument of `eo::min` or `eo::max` is written `T{L}`, unless it is a declared constant written by name, because the helpers take their type from every argument (see [min and max](#min-and-max)).
 - Anywhere else, Go converts the constant to the type of the context, such as the other operand of an operator, a parameter, an assigned or declared variable, a result, or a slice element. The constant is written as in the source when it is a single literal, or a single literal after `-`, of one of these kinds:
 
   - an integer literal whose value is from -2147483647 to 2147483647, so that C++ reads it as an `int`, converted to an integer type or to `float64`: `i < 10`, `x * -2`, `New<int64_t>(0)`;

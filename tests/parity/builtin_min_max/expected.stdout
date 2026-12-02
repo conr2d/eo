@@ -1,0 +1,24 @@
+-128 127
+0 255
+-9223372036854775808 9223372036854775807
+1 18446744073709551615
+-7 5 3 5
+3 4 2 18446744073709551614
+-301 70000 97 3 1010
+main.Index 4 9
+NaN NaN NaN NaN
+-Inf +Inf -Inf +Inf
+- - + +
++ - + -
+- + - -
+NaN NaN NaN NaN
+1.25 2 NaN NaN
+- +
+main.Celsius NaN -40
+-
+"app" "apricot"
+"" "a"
+"z" "\x80"
+"app" "a"
+main.Name alice carol
+1 5 [a b c d e]
