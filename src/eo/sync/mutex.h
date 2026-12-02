@@ -19,10 +19,17 @@ namespace eo::sync {
 //
 // Unlock hands the lock directly to the longest-waiting goroutine, like Go's starvation mode. Any
 // goroutine may unlock it, as in Go. Unlocking an unlocked Mutex is a fatal error.
+//
+// A Mutex cannot be copied, as Go's vet requires. It can be moved, so that a Go literal &T{...} of a
+// struct that holds one, which is New<T>(T{...}), moves the literal into its allocation. The moved
+// Mutex keeps whether it is locked. The goroutines that wait for a Mutex, and later unlock it, use
+// the source, so moving a Mutex with waiters is a fatal error.
 struct Mutex {
   Mutex() = default;
   Mutex(const Mutex&) = delete;
   auto operator=(const Mutex&) -> Mutex& = delete;
+
+  Mutex(Mutex&& other) noexcept: locked(other.release_for_move()) {}
 
   [[nodiscard]] auto Lock() -> func<> {
     if (TryLock()) {
@@ -91,6 +98,15 @@ struct Mutex {
 
 private:
   friend struct detail::probe;
+
+  // Takes this Mutex's state for a move: whether it is locked, which it no longer is.
+  auto release_for_move() -> bool {
+    auto lock = std::lock_guard{mutex};
+    if (!waiters.empty() || blocked > 0) {
+      runtime::fatal_error("sync: move of a mutex with waiters");
+    }
+    return std::exchange(locked, false);
+  }
 
   std::mutex mutex;
   bool locked = false;

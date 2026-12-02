@@ -19,10 +19,22 @@ namespace eo::sync {
 // suspends until that writer has unlocked, so writers are not starved. When a writer unlocks, every
 // waiting reader gets the lock before the next writer. Unlocking an RWMutex that is not locked in
 // that mode is a fatal error.
+//
+// An RWMutex can be moved but not copied, as a Mutex: the moved RWMutex keeps its writer and its
+// count of readers, and moving one with waiters is a fatal error.
 struct RWMutex {
   RWMutex() = default;
   RWMutex(const RWMutex&) = delete;
   auto operator=(const RWMutex&) -> RWMutex& = delete;
+
+  RWMutex(RWMutex&& other) noexcept {
+    auto lock = std::lock_guard{other.mutex};
+    if (!other.writers.empty() || !other.waiting_readers.empty()) {
+      runtime::fatal_error("sync: move of an RWMutex with waiters");
+    }
+    writer = std::exchange(other.writer, false);
+    readers = std::exchange(other.readers, 0);
+  }
 
   [[nodiscard]] auto Lock() -> func<> {
     if (TryLock()) {

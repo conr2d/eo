@@ -13,6 +13,7 @@
 #include <mutex>
 #include <stdexcept>
 #include <thread>
+#include <utility>
 
 // Lets a test wait until goroutines are queued in a lock, so that handoff order is deterministic.
 struct eo::sync::detail::probe {
@@ -59,6 +60,30 @@ void test_try_lock() {
   mu.Unlock();
   check(mu.TryLock(), "TryLock failed after Unlock");
   mu.Unlock();
+}
+
+// A move keeps whether a Mutex is locked, and leaves the source unlocked.
+void test_move() {
+  eo::sync::Mutex unlocked;
+  auto moved = eo::sync::Mutex{std::move(unlocked)};
+  check(moved.TryLock(), "a moved unlocked Mutex is locked");
+  auto again = eo::sync::Mutex{std::move(moved)};
+  check(!again.TryLock(), "a moved locked Mutex is unlocked");
+  check(moved.TryLock(), "a moved-from Mutex is locked");
+  again.Unlock();
+  moved.Unlock();
+
+  eo::sync::RWMutex rw;
+  check(rw.TryRLock(), "TryRLock failed on an unlocked RWMutex");
+  auto read = eo::sync::RWMutex{std::move(rw)};
+  check(!read.TryLock(), "a moved read-locked RWMutex has no readers");
+  check(read.TryRLock(), "a moved read-locked RWMutex refuses another reader");
+  check(rw.TryLock(), "a moved-from RWMutex is locked");
+  read.RUnlock();
+  read.RUnlock();
+  auto write = eo::sync::RWMutex{std::move(rw)};
+  check(!write.TryRLock(), "a moved write-locked RWMutex takes a reader");
+  write.Unlock();
 }
 
 // Every increment happens under the lock, and the goroutines suspend while they hold it, so a lost
@@ -293,6 +318,7 @@ void test_blocking_lock_waits_for_holder() {
 
 int main() {
   test_try_lock();
+  test_move();
   test_mutual_exclusion();
   test_lock_does_not_block_the_worker();
   test_unlock_hands_off_in_order();
