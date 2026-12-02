@@ -45,18 +45,22 @@ func<> eo_main() {
   fmt::Printf("%q\n"s, logf("%d %d"s, nullptr));
   fmt::Printf("%q\n"s, logf("%[2]d %[1]v"s, slice<any>::of({"one"s, int64_t{2}})));
   auto _eo_call_0 = logs(nullptr);
-  fmt::Printf("%q %q\n"s, _eo_call_0, logln(nullptr));
+  auto _eo_call_1 = logln(nullptr);
+  fmt::Printf("%q %q\n"s, _eo_call_0, _eo_call_1);
   fmt::Printf("%q\n"s, logs(slice<any>::of({"a"s, "b"s, int64_t{1}, int64_t{2}, "c"s})));
   slice<any> none{};
-  auto _eo_call_1 = fmt::Sprint(eo::spread(none));
-  fmt::Printf("%q %q\n"s, _eo_call_1, fmt::Sprintf("x%d"s, eo::spread(none)));
+  auto _eo_call_2 = fmt::Sprint(eo::spread(none));
+  auto _eo_call_3 = fmt::Sprintf("x%d"s, eo::spread(none));
+  fmt::Printf("%q %q\n"s, _eo_call_2, _eo_call_3);
 
   auto err = wrap("ctx %d: %w"s, slice<any>::of({int64_t{7}, errBase}));
-  auto _eo_call_2 = errors::Is(err, errBase);
-  fmt::Println(err, _eo_call_2, errors::Unwrap(err) == errBase);
+  auto _eo_call_4 = errors::Is(err, errBase);
+  auto _eo_call_5 = errors::Unwrap(err);
+  fmt::Println(err, _eo_call_4, _eo_call_5 == errBase);
   err = wrap("%w and %w"s, slice<any>::of({errBase, errOther}));
-  auto _eo_call_3 = errors::Is(err, errBase);
-  fmt::Println(err, _eo_call_3, errors::Is(err, errOther));
+  auto _eo_call_6 = errors::Is(err, errBase);
+  auto _eo_call_7 = errors::Is(err, errOther);
+  fmt::Println(err, _eo_call_6, _eo_call_7);
   err = wrap("%w"s, slice<any>::of({"not an error"s}));
   fmt::Println(err, errors::Unwrap(err) == nullptr);
 
