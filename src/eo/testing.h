@@ -187,6 +187,112 @@ struct T {
     eo::method<&T::Skipped, "Skipped">>;
 };
 
+// Go's TB, the interface common to T, B, and F, with the methods that T maps. Go's TB also has
+// methods that T does not map, and an unexported method so that only the testing package implements
+// it, which are left out, so a ptr<T> converts to a TB.
+struct TB : interface<TB> {
+  using interface::interface;
+  static constexpr std::string_view _eo_name = "testing.TB";
+
+  auto Cleanup(fn<func<>()> f) const -> void;
+  auto Error(slice<any> args) const -> void;
+  auto Errorf(std::string format, slice<any> args) const -> void;
+  auto Fail() const -> void;
+  auto FailNow() const -> void;
+  auto Failed() const -> bool;
+  auto Fatal(slice<any> args) const -> void;
+  auto Fatalf(std::string format, slice<any> args) const -> void;
+  auto Helper() const -> void;
+  auto Log(slice<any> args) const -> void;
+  auto Logf(std::string format, slice<any> args) const -> void;
+  auto Name() const -> std::string;
+  auto Skip(slice<any> args) const -> void;
+  auto SkipNow() const -> void;
+  auto Skipf(std::string format, slice<any> args) const -> void;
+  auto Skipped() const -> bool;
+
+  using _eo_methods = eo::methods<eo::method<&TB::Cleanup, "Cleanup">,
+    eo::method<&TB::Error, "Error">,
+    eo::method<&TB::Errorf, "Errorf">,
+    eo::method<&TB::Fail, "Fail">,
+    eo::method<&TB::FailNow, "FailNow">,
+    eo::method<&TB::Failed, "Failed">,
+    eo::method<&TB::Fatal, "Fatal">,
+    eo::method<&TB::Fatalf, "Fatalf">,
+    eo::method<&TB::Helper, "Helper">,
+    eo::method<&TB::Log, "Log">,
+    eo::method<&TB::Logf, "Logf">,
+    eo::method<&TB::Name, "Name">,
+    eo::method<&TB::Skip, "Skip">,
+    eo::method<&TB::SkipNow, "SkipNow">,
+    eo::method<&TB::Skipf, "Skipf">,
+    eo::method<&TB::Skipped, "Skipped">>;
+};
+
+inline auto TB::Cleanup(fn<func<>()> f) const -> void {
+  return _eo_call<&TB::Cleanup>(f);
+}
+
+inline auto TB::Error(slice<any> args) const -> void {
+  return _eo_call<&TB::Error>(args);
+}
+
+inline auto TB::Errorf(std::string format, slice<any> args) const -> void {
+  return _eo_call<&TB::Errorf>(format, args);
+}
+
+inline auto TB::Fail() const -> void {
+  return _eo_call<&TB::Fail>();
+}
+
+inline auto TB::FailNow() const -> void {
+  return _eo_call<&TB::FailNow>();
+}
+
+inline auto TB::Failed() const -> bool {
+  return _eo_call<&TB::Failed>();
+}
+
+inline auto TB::Fatal(slice<any> args) const -> void {
+  return _eo_call<&TB::Fatal>(args);
+}
+
+inline auto TB::Fatalf(std::string format, slice<any> args) const -> void {
+  return _eo_call<&TB::Fatalf>(format, args);
+}
+
+inline auto TB::Helper() const -> void {
+  return _eo_call<&TB::Helper>();
+}
+
+inline auto TB::Log(slice<any> args) const -> void {
+  return _eo_call<&TB::Log>(args);
+}
+
+inline auto TB::Logf(std::string format, slice<any> args) const -> void {
+  return _eo_call<&TB::Logf>(format, args);
+}
+
+inline auto TB::Name() const -> std::string {
+  return _eo_call<&TB::Name>();
+}
+
+inline auto TB::Skip(slice<any> args) const -> void {
+  return _eo_call<&TB::Skip>(args);
+}
+
+inline auto TB::SkipNow() const -> void {
+  return _eo_call<&TB::SkipNow>();
+}
+
+inline auto TB::Skipf(std::string format, slice<any> args) const -> void {
+  return _eo_call<&TB::Skipf>(format, args);
+}
+
+inline auto TB::Skipped() const -> bool {
+  return _eo_call<&TB::Skipped>();
+}
+
 // Go's InternalTest: a test function and its name, which the main function of a test binary lists.
 struct InternalTest {
   static constexpr std::string_view _eo_name = "testing.InternalTest";

@@ -1,8 +1,8 @@
 // The testing package: logs, errors, Fatal and Skip with deferred calls, a skip after a failure,
 // subtests with rewritten, duplicate, and empty names, a failing nested subtest, cleanups, Helper, a
-// subtest that calls FailNow on its parent, cleanups that call Goexit and FailNow, and the -test.v
-// and -test.skip flags, which main adds to os.Args. normalize.cmake rewrites Go's source positions and
-// the durations.
+// subtest that calls FailNow on its parent, a helper that takes a testing.TB, cleanups that call
+// Goexit and FailNow, and the -test.v and -test.skip flags, which main adds to os.Args.
+// normalize.cmake rewrites Go's source positions and the durations.
 #include <eo/fmt.h>
 #include <eo/os.h>
 #include <eo/regexp.h>
@@ -183,6 +183,27 @@ auto TestInterface(ptr<testing::T> t) -> func<> {
   co_return;
 }
 
+// check reports through a testing.TB.
+void check(testing::TB tb, bool ok, std::string what) {
+  tb.Helper();
+  if (!ok) {
+    auto _eo_call_0 = tb.Name();
+    tb.Errorf("%s: check failed in %s"s, slice<any>::of({what, _eo_call_0}));
+  }
+  tb.Cleanup([=]() mutable -> func<> {
+    auto _eo_call_0 = tb.Name();
+    auto _eo_call_1 = tb.Failed();
+    fmt::Println("cleanup through TB of"s, _eo_call_0, _eo_call_1);
+    co_return;
+  });
+}
+
+auto TestTB(ptr<testing::T> t) -> func<> {
+  check(t, true, "first"s);
+  check(t, false, "second"s);
+  co_return;
+}
+
 // A cleanup that calls Goexit: the remaining cleanups still run, and the test passes.
 auto TestCleanupGoexit(ptr<testing::T> t) -> func<> {
   testing::T::Cleanup(t, [=]() mutable -> func<> {
@@ -228,6 +249,7 @@ func<> eo_main() {
     testing::InternalTest{"TestHelper"s, TestHelper},
     testing::InternalTest{"TestFailNowParent"s, TestFailNowParent},
     testing::InternalTest{"TestInterface"s, TestInterface},
+    testing::InternalTest{"TestTB"s, TestTB},
     testing::InternalTest{"TestCleanupGoexit"s, TestCleanupGoexit},
     testing::InternalTest{"TestCleanupFailNowPanic"s, TestCleanupFailNowPanic},
     testing::InternalTest{"TestLast"s, TestLast},

@@ -66,6 +66,11 @@ cleanup 1 of TestSubtests
 === RUN   TestInterface
     ???:1: via interface
 --- FAIL: TestInterface (0.00s)
+=== RUN   TestTB
+    ???:1: second: check failed in TestTB
+cleanup through TB of TestTB true
+cleanup through TB of TestTB true
+--- FAIL: TestTB (0.00s)
 === RUN   TestCleanupGoexit
 cleanup after goexit
 --- PASS: TestCleanupGoexit (0.00s)

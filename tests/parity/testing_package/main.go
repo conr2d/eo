@@ -105,6 +105,20 @@ func TestInterface(t *testing.T) {
 	report(t)
 }
 
+// check reports through a testing.TB.
+func check(tb testing.TB, ok bool, what string) {
+	tb.Helper()
+	if !ok {
+		tb.Errorf("%s: check failed in %s", what, tb.Name())
+	}
+	tb.Cleanup(func() { fmt.Println("cleanup through TB of", tb.Name(), tb.Failed()) })
+}
+
+func TestTB(t *testing.T) {
+	check(t, true, "first")
+	check(t, false, "second")
+}
+
 // A cleanup that calls Goexit: the remaining cleanups still run, and the test passes.
 func TestCleanupGoexit(t *testing.T) {
 	t.Cleanup(func() { fmt.Println("cleanup after goexit") })
@@ -135,6 +149,7 @@ func main() {
 		{"TestHelper", TestHelper},
 		{"TestFailNowParent", TestFailNowParent},
 		{"TestInterface", TestInterface},
+		{"TestTB", TestTB},
 		{"TestCleanupGoexit", TestCleanupGoexit},
 		{"TestCleanupFailNowPanic", TestCleanupFailNowPanic},
 		{"TestLast", TestLast},
