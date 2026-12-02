@@ -52,3 +52,4 @@ endfunction()
 
 raft_add_test(quorum)
 raft_add_test(raftpb TIMEOUT 120)
+raft_add_test(tracker TIMEOUT 120)
