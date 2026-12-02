@@ -2061,6 +2061,20 @@ These behave as in Go:
 
 Go's `fmt.Print`, `fmt.Println`, `fmt.Printf`, `fmt.Fprint`, `fmt.Fprintln`, `fmt.Fprintf`, `fmt.Sprint`, `fmt.Sprintln`, `fmt.Sprintf`, `fmt.Append`, `fmt.Appendln`, `fmt.Appendf`, and `fmt.Errorf` are function objects of the same names in `fmt::`, from `<eo/fmt.h>`, so `fmt.Println(f())` is `std::apply(fmt::Println, f())` (see [Calls with the results of another call](#calls-with-the-results-of-another-call)). Their operands are C++ arguments, not a `slice<any>`: `fmt.Printf("%d %s\n", n, s)` is `fmt::Printf("%d %s\n"s, n, s)`. A `nil` operand is `nullptr`, and a numeric constant operand takes its default type, as in [Untyped constant arguments](#untyped-constant-arguments).
 
+A `...any` argument passed on, `v...` where `v` is a `[]any`, is `eo::spread(v)` in the operands' place, for each of these functions: `fmt.Sprintf(format, v...)` is `fmt::Sprintf(format, eo::spread(v))`, `fmt.Fprint(w, v...)` is `fmt::Fprint(w, eo::spread(v))`, and `fmt.Errorf(format, v...)` is `fmt::Errorf(format, eo::spread(v))`. Each element of `v` is an operand, as an interface value: `Print` and `Sprint` put a space between two elements when neither is a string by its dynamic type, `%w` wraps an element that is an `error`, and a nil or empty `v` passes no operands. A function with a variadic `...any` parameter that passes it on is then written as any other variadic function (see [Slices](#slices)):
+
+```go
+func logf(format string, v ...any) string {
+	return fmt.Sprintf(format, v...)
+}
+```
+
+```cpp
+auto logf(std::string format, slice<any> v) -> std::string {
+  return fmt::Sprintf(format, eo::spread(v));
+}
+```
+
 - `fmt::Print`, `fmt::Println`, and `fmt::Printf` write to `stdout`. `fmt::Fprint`, `fmt::Fprintln`, and `fmt::Fprintf` write to an `io::Writer`, such as a `fmt::State`, a `ptr<strings::Builder>`, or a `ptr<bytes::Buffer>`, with one `Write` of the whole text, or to a `std::FILE*`: `fmt.Fprintln(os.Stderr, x)` is `fmt::Fprintln(stderr, x)`, and `os.Stdout` is `stdout` there. Each call to a `std::FILE*` writes its whole text and flushes it, as Go writes to the unbuffered `os.Stdout`.
 - The six `Print` and `Fprint` functions return `std::tuple<int64_t, error>`, Go's `(n int, err error)`: the result of `Write`, or the length of the text and `nullptr` for a `std::FILE*`. A `nil` writer, `nullptr`, formats the text and then panics with Go's nil dereference error, as Go's call of `Write` does. `n, err := fmt.Fprintf(w, "%d", x)` is `auto [n, err] = fmt::Fprintf(w, "%d"s, x);`, and a call whose results are not used is a statement.
 - `fmt::Append`, `fmt::Appendln`, and `fmt::Appendf` take a `slice<uint8_t>` and return it with the text appended, as `eo::append_slice` does. `fmt.Append(nil)` stays nil.
@@ -2100,7 +2114,6 @@ Eo reads the field names for `%+v` and `%#v` from the compiler. Boost.PFR gives 
 - `os.Stdout` and `os.Stderr` as the writer of `fmt.Fprint`, `fmt.Fprintln`, and `fmt.Fprintf` are `stdout` and `stderr`, and elsewhere `os::Stdout` and `os::Stderr` (see [The os and syscall packages, in part](#the-os-and-syscall-packages-in-part)); the other methods of `os.File` are not covered;
 - `%v` of a `fmt.State`, which prints Go's whole `pp` struct;
 - an error in writing to a `std::FILE*`, such as a closed pipe, which Go returns as `err` and Eo does not report;
-- a `...any` argument passed on with `args...`, as in `fmt.Sprintf(format, args...)`;
 - `%q` and `%#U` of an unassigned code point or a format character not listed above, which Go escapes, or prints without the character for `%#U`, and Eo prints as it is;
 - `%T` of an `int64` value, which prints `int` ([#107](https://github.com/conr2d/eo/issues/107)).
 

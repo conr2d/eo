@@ -11,12 +11,89 @@
 
 #include <algorithm>
 #include <array>
+#include <concepts>
 #include <cstddef>
 #include <cstdio>
 #include <string>
 #include <string_view>
 #include <tuple>
 #include <vector>
+
+namespace eo {
+
+namespace detail {
+
+  // The operands of a call of Go's fmt function with a ...any argument passed on, such as v in
+  // fmt.Sprint(v...): eo::spread(v).
+  struct spread_operands {
+    slice<any> values;
+  };
+
+  template<typename... T>
+  inline constexpr bool is_spread_call = sizeof...(T) == 1 && (std::same_as<T, spread_operands> && ...);
+
+  // Go's fmt functions called with a ...any argument passed on, as in fmt.Sprint(v...) and
+  // fmt.Sprintf(format, v...): each element of the slice is an operand, as an interface value.
+  inline auto sprint_slice(bool line, const slice<any>& args) -> std::string {
+    auto p = printer{};
+    auto first = true;
+    auto previous_string = false;
+    for (const auto& arg : args) {
+      auto string = is_string_operand(arg);
+      if (!first && (line || (!string && !previous_string))) {
+        p.buf += ' ';
+      }
+      print_arg(p, arg, 'v', 0);
+      first = false;
+      previous_string = string;
+    }
+    if (line) {
+      p.buf += '\n';
+    }
+    return std::move(p.buf);
+  }
+
+  inline auto sprintf_slice(const std::string& format, const slice<any>& args) -> std::string {
+    auto p = printer{};
+    auto operands = std::vector<operand>{};
+    operands.reserve(static_cast<std::size_t>(eo::len(args)));
+    for (const auto& arg : args) {
+      operands.push_back(make_operand(arg));
+    }
+    print_format(p, format, operands, nullptr);
+    return std::move(p.buf);
+  }
+
+  // The text of Go's Print and Println, or of Printf, of the operands: arguments, or the elements of a
+  // spread slice.
+  template<typename... T>
+  auto print_text(bool line, const T&... args) -> std::string {
+    if constexpr (is_spread_call<T...>) {
+      return sprint_slice(line, args.values...);
+    } else {
+      return sprint(line, args...);
+    }
+  }
+
+  template<typename... T>
+  auto printf_text(const std::string& format, const T&... args) -> std::string {
+    if constexpr (is_spread_call<T...>) {
+      return sprintf_slice(format, args.values...);
+    } else {
+      return sprintf(format, args...);
+    }
+  }
+
+} // namespace detail
+
+// The argument v... of a call of Go's fmt function, such as fmt.Sprint(v...) or
+// fmt.Errorf(format, v...), where v is a []any: fmt::Sprint(eo::spread(v)). Each element is an
+// operand, as an interface value, and a nil or empty v passes no operands.
+inline auto spread(slice<any> v) -> detail::spread_operands {
+  return {std::move(v)};
+}
+
+} // namespace eo
 
 namespace fmt {
 
@@ -153,32 +230,32 @@ namespace detail {
   struct print_fn {
     template<typename... T>
     auto operator()(T... args) const -> std::tuple<int64_t, eo::error> {
-      return write_file(stdout, eo::detail::sprint(false, args...));
+      return write_file(stdout, eo::detail::print_text(false, args...));
     }
   };
 
   struct println_fn {
     template<typename... T>
     auto operator()(T... args) const -> std::tuple<int64_t, eo::error> {
-      return write_file(stdout, eo::detail::sprint(true, args...));
+      return write_file(stdout, eo::detail::print_text(true, args...));
     }
   };
 
   struct printf_fn {
     template<typename... T>
     auto operator()(const std::string& format, T... args) const -> std::tuple<int64_t, eo::error> {
-      return write_file(stdout, eo::detail::sprintf(format, args...));
+      return write_file(stdout, eo::detail::printf_text(format, args...));
     }
   };
 
   struct fprint_fn {
     template<typename... T>
     auto operator()(std::FILE* f, T... args) const -> std::tuple<int64_t, eo::error> {
-      return write_file(f, eo::detail::sprint(false, args...));
+      return write_file(f, eo::detail::print_text(false, args...));
     }
     template<typename... T>
     auto operator()(eo::io::Writer w, T... args) const -> std::tuple<int64_t, eo::error> {
-      return write_writer(w, eo::detail::sprint(false, args...));
+      return write_writer(w, eo::detail::print_text(false, args...));
     }
     // A nil writer, which Go panics on after formatting, when it calls Write.
     template<typename... T>
@@ -190,11 +267,11 @@ namespace detail {
   struct fprintln_fn {
     template<typename... T>
     auto operator()(std::FILE* f, T... args) const -> std::tuple<int64_t, eo::error> {
-      return write_file(f, eo::detail::sprint(true, args...));
+      return write_file(f, eo::detail::print_text(true, args...));
     }
     template<typename... T>
     auto operator()(eo::io::Writer w, T... args) const -> std::tuple<int64_t, eo::error> {
-      return write_writer(w, eo::detail::sprint(true, args...));
+      return write_writer(w, eo::detail::print_text(true, args...));
     }
     // A nil writer, which Go panics on after formatting, when it calls Write.
     template<typename... T>
@@ -206,11 +283,11 @@ namespace detail {
   struct fprintf_fn {
     template<typename... T>
     auto operator()(std::FILE* f, const std::string& format, T... args) const -> std::tuple<int64_t, eo::error> {
-      return write_file(f, eo::detail::sprintf(format, args...));
+      return write_file(f, eo::detail::printf_text(format, args...));
     }
     template<typename... T>
     auto operator()(eo::io::Writer w, const std::string& format, T... args) const -> std::tuple<int64_t, eo::error> {
-      return write_writer(w, eo::detail::sprintf(format, args...));
+      return write_writer(w, eo::detail::printf_text(format, args...));
     }
     template<typename... T>
     auto operator()(std::nullptr_t, const std::string& format, T... args) const -> std::tuple<int64_t, eo::error> {
@@ -221,42 +298,42 @@ namespace detail {
   struct sprint_fn {
     template<typename... T>
     auto operator()(T... args) const -> std::string {
-      return eo::detail::sprint(false, args...);
+      return eo::detail::print_text(false, args...);
     }
   };
 
   struct sprintln_fn {
     template<typename... T>
     auto operator()(T... args) const -> std::string {
-      return eo::detail::sprint(true, args...);
+      return eo::detail::print_text(true, args...);
     }
   };
 
   struct sprintf_fn {
     template<typename... T>
     auto operator()(const std::string& format, T... args) const -> std::string {
-      return eo::detail::sprintf(format, args...);
+      return eo::detail::printf_text(format, args...);
     }
   };
 
   struct append_fn {
     template<typename... T>
     auto operator()(eo::slice<uint8_t> b, T... args) const -> eo::slice<uint8_t> {
-      return eo::append_slice(std::move(b), eo::detail::sprint(false, args...));
+      return eo::append_slice(std::move(b), eo::detail::print_text(false, args...));
     }
   };
 
   struct appendln_fn {
     template<typename... T>
     auto operator()(eo::slice<uint8_t> b, T... args) const -> eo::slice<uint8_t> {
-      return eo::append_slice(std::move(b), eo::detail::sprint(true, args...));
+      return eo::append_slice(std::move(b), eo::detail::print_text(true, args...));
     }
   };
 
   struct appendf_fn {
     template<typename... T>
     auto operator()(eo::slice<uint8_t> b, const std::string& format, T... args) const -> eo::slice<uint8_t> {
-      return eo::append_slice(std::move(b), eo::detail::sprintf(format, args...));
+      return eo::append_slice(std::move(b), eo::detail::printf_text(format, args...));
     }
   };
 
@@ -392,11 +469,28 @@ struct wrapErrors {
 
 namespace detail {
 
+  // The operands of Errorf's arguments, or of the elements of a spread slice, which the result refers
+  // to while it is formatted.
+  template<typename... T>
+  auto operands_of(const T&... args) {
+    if constexpr (eo::detail::is_spread_call<T...>) {
+      const auto& values = (args.values, ...);
+      auto operands = std::vector<eo::detail::operand>{};
+      operands.reserve(static_cast<std::size_t>(eo::len(values)));
+      for (const auto& value : values) {
+        operands.push_back(eo::detail::make_operand(value));
+      }
+      return operands;
+    } else {
+      return std::array<eo::detail::operand, sizeof...(T)>{eo::detail::make_operand(args)...};
+    }
+  }
+
   struct errorf_fn {
     template<typename... T>
     auto operator()(const std::string& format, T... args) const -> eo::error {
       auto p = eo::detail::printer{.wrap_errs = true};
-      const auto operands = std::array<eo::detail::operand, sizeof...(T)>{eo::detail::make_operand(args)...};
+      const auto operands = operands_of(args...);
       auto wrapped = std::vector<std::size_t>{};
       auto reordered = eo::detail::print_format(p, format, operands, &wrapped);
       if (wrapped.empty()) {
@@ -438,42 +532,5 @@ inline constexpr detail::errorf_fn Errorf{};
 namespace eo {
 
 namespace fmt = ::fmt;
-
-namespace detail {
-
-  // Go's fmt functions called with a ...any argument passed on, as in fmt.Sprint(v...) and
-  // fmt.Sprintf(format, v...): each element of the slice is an operand, as an interface value. For the
-  // library's ports, such as log's; a translation does not pass a slice to fmt yet.
-  inline auto sprint_slice(bool line, const slice<any>& args) -> std::string {
-    auto p = printer{};
-    auto first = true;
-    auto previous_string = false;
-    for (const auto& arg : args) {
-      auto string = is_string_operand(arg);
-      if (!first && (line || (!string && !previous_string))) {
-        p.buf += ' ';
-      }
-      print_arg(p, arg, 'v', 0);
-      first = false;
-      previous_string = string;
-    }
-    if (line) {
-      p.buf += '\n';
-    }
-    return std::move(p.buf);
-  }
-
-  inline auto sprintf_slice(const std::string& format, const slice<any>& args) -> std::string {
-    auto p = printer{};
-    auto operands = std::vector<operand>{};
-    operands.reserve(static_cast<std::size_t>(eo::len(args)));
-    for (const auto& arg : args) {
-      operands.push_back(make_operand(arg));
-    }
-    print_format(p, format, operands, nullptr);
-    return std::move(p.buf);
-  }
-
-} // namespace detail
 
 } // namespace eo
