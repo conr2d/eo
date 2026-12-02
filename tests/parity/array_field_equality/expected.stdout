@@ -5,3 +5,6 @@ recovered: runtime error: comparing uncomparable type main.grid
 recovered: runtime error: comparing uncomparable type main.wrap
 false
 recovered: runtime error: comparing uncomparable type main.pair
+{[[[] [] []] [[] [] []]] [] [{ [map[] map[]]} { [map[] map[]]}]}
+recovered: runtime error: comparing uncomparable type main.deep
+recovered: runtime error: comparing uncomparable type [2][]int

@@ -757,7 +757,7 @@ struct cfg {
 };
 ```
 
-A struct with a field of such a struct type keeps the defaulted operator, which that field deletes. As for a struct with a map field, comparing two interface values that hold one panics with `runtime error: comparing uncomparable type main.cfg`.
+A struct with a field of such a struct type, or of a defined type over one, keeps the defaulted operator, which that field deletes. An array of such a struct is an array whose element type is not comparable, as is `[0][]int`, since Go decides by the element type whatever the length. As for a struct with a map field, comparing two interface values that hold one panics with `runtime error: comparing uncomparable type main.cfg`.
 
 #### Composite literals
 

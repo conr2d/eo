@@ -1,5 +1,6 @@
-// Structs whose field is an array of an element type that is not comparable, directly or through a
-// defined type: they convert to any and print as other structs do, and comparing two interface
+// Structs whose field is an array of an element type that is not comparable, directly, through a
+// defined type, through a nested array, or through a struct that is not comparable, including an
+// array of length 0: they convert to any and print as other structs do, and comparing two interface
 // values that hold one panics, as for a struct with a map field.
 #include <eo/fmt.h>
 
@@ -14,6 +15,7 @@ struct set;
 struct pair;
 struct cfg;
 struct grid;
+struct deep;
 struct wrap;
 
 struct set : eo::defined<set, map<int64_t, eo::empty_struct>> {
@@ -41,6 +43,16 @@ struct grid {
   std::array<slice<int64_t>, 2> rows{};
 
   auto operator==(const grid&) const -> bool = delete;
+};
+
+struct deep {
+  static constexpr std::string_view _eo_name = "main.deep";
+
+  std::array<std::array<slice<int64_t>, 3>, 2> cells{};
+  std::array<slice<int64_t>, 0> none{};
+  std::array<cfg, 2> cfgs{};
+
+  auto operator==(const deep&) const -> bool = delete;
 };
 
 struct wrap {
@@ -80,5 +92,9 @@ func<> eo_main() {
   compare(wrap{c, 3}, wrap{c, 3});
   compare(wrap{c, 3}, int64_t{1});
   compare(pair{}, pair{});
+  auto d = deep{};
+  fmt::Println(d);
+  compare(d, d);
+  compare(std::array<slice<int64_t>, 2>{slice<int64_t>::of({1}), nullptr}, std::array<slice<int64_t>, 2>{});
   co_return;
 }

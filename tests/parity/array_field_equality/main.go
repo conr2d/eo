@@ -1,5 +1,6 @@
-// Structs whose field is an array of an element type that is not comparable, directly or through a
-// defined type: they convert to any and print as other structs do, and comparing two interface
+// Structs whose field is an array of an element type that is not comparable, directly, through a
+// defined type, through a nested array, or through a struct that is not comparable, including an
+// array of length 0: they convert to any and print as other structs do, and comparing two interface
 // values that hold one panics, as for a struct with a map field.
 package main
 
@@ -16,6 +17,12 @@ type cfg struct {
 
 type grid struct {
 	rows [2][]int
+}
+
+type deep struct {
+	cells [2][3][]int
+	none  [0][]int
+	cfgs  [2]cfg
 }
 
 type wrap struct {
@@ -43,4 +50,8 @@ func main() {
 	compare(wrap{c, 3}, wrap{c, 3})
 	compare(wrap{c, 3}, 1)
 	compare(pair{}, pair{})
+	d := deep{}
+	fmt.Println(d)
+	compare(d, d)
+	compare([2][]int{{1}, nil}, [2][]int{})
 }
