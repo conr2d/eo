@@ -84,6 +84,26 @@ func TestFailNowParent(t *testing.T) {
 	fmt.Println("unreachable")
 }
 
+// reporter and helper are interfaces that a *testing.T implements, as testify's TestingT.
+type reporter interface {
+	Errorf(format string, args ...any)
+}
+
+type helper interface {
+	Helper()
+}
+
+func report(r reporter) {
+	if h, ok := r.(helper); ok {
+		h.Helper()
+	}
+	r.Errorf("via %s", "interface")
+}
+
+func TestInterface(t *testing.T) {
+	report(t)
+}
+
 func TestLast(t *testing.T) {
 	fmt.Println("last ran")
 }
@@ -99,6 +119,7 @@ func main() {
 		{"TestSubtests", TestSubtests},
 		{"TestHelper", TestHelper},
 		{"TestFailNowParent", TestFailNowParent},
+		{"TestInterface", TestInterface},
 		{"TestLast", TestLast},
 	}, nil, nil)
 }

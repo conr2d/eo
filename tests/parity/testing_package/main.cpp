@@ -8,6 +8,7 @@
 #include <eo/testing.h>
 
 #include <string>
+#include <string_view>
 #include <tuple>
 
 using namespace eo;
@@ -139,6 +140,48 @@ auto TestFailNowParent(ptr<testing::T> t) -> func<> {
   fmt::Println("unreachable"s);
 }
 
+struct reporter;
+struct helper;
+
+// reporter and helper are interfaces that a *testing.T implements, as testify's TestingT.
+struct reporter : interface<reporter> {
+  using interface::interface;
+  static constexpr std::string_view _eo_name = "main.reporter";
+
+  auto Errorf(std::string format, slice<any> args) const -> void;
+
+  using _eo_methods = eo::methods<eo::method<&reporter::Errorf, "Errorf">>;
+};
+
+struct helper : interface<helper> {
+  using interface::interface;
+  static constexpr std::string_view _eo_name = "main.helper";
+
+  auto Helper() const -> void;
+
+  using _eo_methods = eo::methods<eo::method<&helper::Helper, "Helper">>;
+};
+
+auto reporter::Errorf(std::string format, slice<any> args) const -> void {
+  return _eo_call<&reporter::Errorf>(format, args);
+}
+
+auto helper::Helper() const -> void {
+  return _eo_call<&helper::Helper>();
+}
+
+void report(reporter r) {
+  if (auto [h, ok] = eo::type_assert_ok<helper>(r); ok) {
+    h.Helper();
+  }
+  r.Errorf("via %s"s, slice<any>::of({"interface"s}));
+}
+
+auto TestInterface(ptr<testing::T> t) -> func<> {
+  report(t);
+  co_return;
+}
+
 auto TestLast(ptr<testing::T> t) -> func<> {
   fmt::Println("last ran"s);
   co_return;
@@ -155,6 +198,7 @@ func<> eo_main() {
     testing::InternalTest{"TestSubtests"s, TestSubtests},
     testing::InternalTest{"TestHelper"s, TestHelper},
     testing::InternalTest{"TestFailNowParent"s, TestFailNowParent},
+    testing::InternalTest{"TestInterface"s, TestInterface},
     testing::InternalTest{"TestLast"s, TestLast},
   });
   co_await testing::Main(matchString, _eo_list_0, nullptr, nullptr);

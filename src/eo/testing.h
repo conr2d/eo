@@ -167,6 +167,24 @@ struct T {
     detail::log(c, fmt::Sprintf(format, eo::spread(args)));
     SkipNow(c);
   }
+
+  using _eo_methods = eo::methods<eo::method<&T::Cleanup, "Cleanup">,
+    eo::method<&T::Error, "Error">,
+    eo::method<&T::Errorf, "Errorf">,
+    eo::method<&T::Fail, "Fail">,
+    eo::method<&T::FailNow, "FailNow">,
+    eo::method<&T::Failed, "Failed">,
+    eo::method<&T::Fatal, "Fatal">,
+    eo::method<&T::Fatalf, "Fatalf">,
+    eo::method<&T::Helper, "Helper">,
+    eo::method<&T::Log, "Log">,
+    eo::method<&T::Logf, "Logf">,
+    eo::method<&T::Name, "Name">,
+    eo::method<&T::Run, "Run">,
+    eo::method<&T::Skip, "Skip">,
+    eo::method<&T::SkipNow, "SkipNow">,
+    eo::method<&T::Skipf, "Skipf">,
+    eo::method<&T::Skipped, "Skipped">>;
 };
 
 // Go's InternalTest: a test function and its name, which the main function of a test binary lists.

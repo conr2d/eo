@@ -63,6 +63,9 @@ cleanup 1 of TestSubtests
     ???:1: test executed panic(nil) or runtime.Goexit: subtest may have called FailNow on a parent test
 --- FAIL: TestFailNowParent (0.00s)
     --- FAIL: TestFailNowParent/child (0.00s)
+=== RUN   TestInterface
+    ???:1: via interface
+--- FAIL: TestInterface (0.00s)
 === RUN   TestLast
 last ran
 --- PASS: TestLast (0.00s)
