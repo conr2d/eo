@@ -485,6 +485,39 @@ for (auto i = int64_t{0};; i++) {
 }
 ```
 
+#### Braced lists in a statement that suspends
+
+Five helpers take a braced list, which C++ passes as a `std::initializer_list`: `slice<T>::of`, `slice<T>::keyed`, `map<K, V>::of`, `eo::keyed_array`, and `eo::append`. GCC 13, which builds Eo in CI, stops with an internal compiler error on a statement that contains a `co_await` and such a list of elements that have a destructor, such as `std::string`, `ptr<T>`, a slice, or `any` ([GCC bug 109227](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=109227)). So the translation moves each call of one of these helpers out of a statement that contains a `co_await`:
+
+- The call is saved in a temporary, `auto _eo_list_<n> = ...;`, immediately before the statement, after the statement's other temporaries. The temporary takes the call's place.
+- A temporary's own declaration, such as `auto _eo_call_0 = co_await f(...);`, is such a statement too, and so is an `if` or a loop whose condition contains the `co_await`. A condition with no place for a statement before it takes the form of [Positions that no statement can precede](#positions-that-no-statement-can-precede).
+- The rule applies whatever the element type, and whatever the element count, including none.
+- A helper call inside another helper call's list is saved with it, as part of the outer call. A call inside a function literal belongs to the literal's own statements.
+- `<n>` counts these temporaries from 0 through the enclosing function, in the order they are declared, as `_eo_call_<n>` does, with a count of its own.
+
+Moving the call does not change what Go observes. A statement that contains one of these helpers already saves every nested ordered operation, by condition 2 of [Saving ordered operations](#saving-ordered-operations). The list's elements therefore contain no ordered operation, and building the list earlier runs nothing whose order Go defines.
+
+```go
+fmt.Println(total(ch, []string{"a", "b"}))
+n := total(ch, append(xs, name()))
+lists <- []string{"x", y}
+if total(ch, []string{"q"}) > 3 {
+```
+
+```cpp
+auto _eo_list_0 = slice<std::string>::of({"a"s, "b"s});
+fmt::Println(co_await total(ch, _eo_list_0));
+auto _eo_call_0 = name();
+auto _eo_list_1 = eo::append(xs, {_eo_call_0});
+auto n = co_await total(ch, _eo_list_1);
+auto _eo_list_2 = slice<std::string>::of({"x"s, y});
+co_await (lists << _eo_list_2);
+auto _eo_list_3 = slice<std::string>::of({"q"s});
+if (co_await total(ch, _eo_list_3) > 3) {
+```
+
+A composite literal of an array, `std::array<T, N>{a, b}`, and a struct literal are aggregates, not lists, and stay in place.
+
 #### Other operands
 
 The gc compiler does not always follow Eo's order for operands that are not ordered operations. It reads `s`, `s[i]`, and a slice or string variable after the calls, as Eo does. It evaluates `len`, `cap`, slice expressions, and string indexing of a variable that are written before a call ahead of that call, so `fmt.Println(len(s), f(), g())`, where `g` assigns `s`, prints the old length. With one nested ordered operation and no helper, the C++ compiler may read such an operand before or after the operation too. The Go specification allows both orders, so a program whose output depends on this order is outside the mapping, and parity cases do not depend on it.
