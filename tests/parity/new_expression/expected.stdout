@@ -1,0 +1,9 @@
+1 1.5 97 text true 7 36.6
+*int *float64 *int32 *string *bool *uint8 *main.Celsius
+4 13
+{1 2} {9 2}
+10 20 2
+false true
+[7 2] [7 2]
+*bool true
+2 1

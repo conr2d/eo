@@ -1323,6 +1323,7 @@ Go `*T` maps to `ptr<T>` from `<eo/ptr.h>`, which `<eo/core.h>` includes:
 | `*p` | `*p` |
 | `p.f` | `p->f` |
 | `new(T)` | `New<T>()` |
+| `new(x)`, where `x` is an expression | `New<T>(x)`, where `T` is the type of `x` |
 | `&T{...}` | `New<T>(...)` with the translated composite literal as the argument |
 | `&x`, where `x` is [boxed](#boxed-variables) | `x` |
 | `&x.f`, where `x` is boxed | `ptr(x, &x->f)` |
@@ -1331,6 +1332,8 @@ Go `*T` maps to `ptr<T>` from `<eo/ptr.h>`, which `<eo/core.h>` includes:
 | `&*p` | `p` |
 | `&p[i]`, where `p` is a pointer to an array | `ptr(p, &eo::at(*p, i))` |
 | `&s[i]`, `&s[i].f`, where `s` is a slice | `ptr(s, &eo::at(s, i))`, `ptr(s, &eo::at(s, i).f)` |
+
+`new(x)` of an expression `x`, which Go 1.26 allows, allocates a new variable of `x`'s type with the value of `x`. `T` is the type that `go/types` records for `x`, which is the default type of an untyped operand. An untyped constant is written as in [Untyped constants](#untyped-constants): `new(1)` is `New<int64_t>(int64_t{1})`, `new(1.5)` is `New<double>(double{1.5})`, `new('a')` is `New<int32_t>(int32_t{97})`, and `new(uint8(7))`, a typed constant, is `New<uint8_t>(uint8_t{7})`. An untyped value that is not constant takes its default type too, so `new(i > 0)` is `New<bool>(i > 0)`. `x` is evaluated once, and the new variable holds a copy of its value, so `new(v)` does not alias `v`, as in Go; for a [boxed](#boxed-variables) `v`, the operand is `*v`. A call `x` is an operand like any other, so [Evaluation order](#evaluation-order) applies to it.
 
 `&x.f` stands for the address of any part of `x`: `x` followed by field selectors and array indexes that stay inside `x`'s own storage, such as `x.f[i].g`. The `ptr(owner, address)` form keeps the whole target of `owner` alive, as Go does for a pointer into the middle of a variable. For a slice, the owner is its backing array, so `&s[i]` stays valid after `s` is assigned or goes out of scope, and still refers to the old array after an `append` past capacity, as in Go.
 

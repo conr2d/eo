@@ -43,7 +43,7 @@ CTest only registers a Go test when `go env GOVERSION` runs at configure time an
 4. Add `eo_add_parity_case(<name>)` to `CMakeLists.txt`. A directory with a `main.go` that is not registered gets a configure warning and a failing `parity.<name>.unregistered` test.
 5. If the translation cannot match Go yet, add `<name>/KNOWN_GAP` with the mismatch kind on the first line and the reason below, and list it under [Known gaps](#known-gaps). Add `KNOWN_GAP.stdout` for a `stdout` or `timeout` gap and `KNOWN_GAP.exitcode` for an `exitcode` gap, and give a `timeout` case `TIMEOUT 10`.
 
-The Go module in this directory pins the language version (`go 1.22`), so semantics such as per-iteration loop variables do not depend on the installed toolchain.
+The Go module in this directory pins the language version (`go 1.22`), so semantics such as per-iteration loop variables do not depend on the installed toolchain. A case that needs a newer language feature says so in a `//go:build go1.N` line in its `main.go`, which gives that file the newer language version, and registers with `GO_VERSION 1.N`, so its Go test is skipped with an older toolchain rather than failing to build.
 
 ## Several files
 
