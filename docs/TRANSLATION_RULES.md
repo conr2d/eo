@@ -2002,6 +2002,25 @@ A package-level `var` follows [Package initialization](#package-initialization).
 
 Go's `h(f())` passes each result of `f` as an argument of `h`. It is `std::apply(h, f())`, where `h` is a package-level function, or an Eo library function such as `fmt.Println`, which is a function object for this reason: `fmt.Println(f())` is `std::apply(fmt::Println, f())`. A coroutine `h` is called as `co_await std::apply(h, f())`, and a coroutine `f` as `std::apply(h, co_await f())`. For [Evaluation order](#evaluation-order), `std::apply(h, f())` is the call of `h`.
 
+A function value `h`, a variable or another operand of function type, is `std::apply(h, f())` too: `std::apply` takes `h` by reference and reads it when it calls it, after `f()`, so a nil `h` panics after `f` runs, as in Go. A method `x.M(f())` is `std::apply` of a lambda that calls the method in the [method form](#methods), with its parameters named `_eo_arg_<n>` and typed as the method's, as in [Method values](#method-values). The lambda captures by reference, `[&]`, so it reads the receiver when `std::apply` calls it, after `f()`, as Go does:
+
+```go
+fmt.Println(q.val(pair("a"))) // func (t T) val(a int, b string) string, q a *T
+v := g.add(two())             // func (g *gate) add(a, b int) int, a coroutine
+fmt.Println(i.val(pair("b"))) // i an interface with val(int, string) string
+```
+
+```cpp
+fmt::Println(std::apply(
+  [&](int64_t _eo_arg_0, std::string _eo_arg_1) { return T::val(*q, _eo_arg_0, _eo_arg_1); }, pair("a"s)));
+auto v = co_await std::apply(
+  [&](int64_t _eo_arg_0, int64_t _eo_arg_1) { return gate::add(g, _eo_arg_0, _eo_arg_1); }, two());
+fmt::Println(std::apply(
+  [&](int64_t _eo_arg_0, std::string _eo_arg_1) { return i.val(_eo_arg_0, _eo_arg_1); }, pair("b"s)));
+```
+
+A value receiver read through a nil pointer, `*q`, and a nil pointer receiver that the method dereferences panic after `f` runs. Go does not specify when a call through a nil interface panics: `gc` has panicked both before and after `f`, depending on the code around the call. The translation panics after `f`.
+
 `go h(f())` and `defer h(f())` evaluate `f()` when the statement runs. Each argument temporary is declared with the value type of the parameter of `h` it is passed to, as `go` temporaries are (see [Argument temporary types](./GOROUTINE.md#argument-temporary-types)), and is then assigned from `f()` by the `std::tie` form. When `h` is an Eo library function object, such as `fmt::Println`, whose parameters are templates, each temporary takes the type of the result of `f` it holds:
 
 ```go
@@ -2024,7 +2043,7 @@ eo_defer([=] { show(_eo_defer_arg_0_0, _eo_defer_arg_0_1); });
 - an assignment that names the same variable twice, as in `x, x = f()` or `x, x = 1, 2`, where Go keeps the last value and `std::tuple` does not specify the order in which it assigns its elements;
 - a `:=` in the init statement of an `if` or `switch` that would need form 3, because one of its variables is boxed or it has `_` and at least two other operands, and a `for` init statement with several results;
 - `return a, b` in a function without a `defer` statement whose named results a function literal or a pointer can reach: Go assigns the named results before returning, and a goroutine that shares them can observe it, while `return {a, b};` leaves them unchanged;
-- `h(f())` where `h` is a method, a function value, or a variadic Go function, and `go` or `defer` statements of such calls.
+- `h(f())` where `h` is a variadic Go function, and `go` or `defer` statements of `h(f())` where `h` is a method, a function value, or a variadic Go function.
 
 ### Errors
 

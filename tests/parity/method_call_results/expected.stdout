@@ -1,0 +1,16 @@
+pair a
+value receiver via nil pointer recovered: runtime error: invalid memory address or nil pointer dereference
+pair b
+ptr 1b
+pointer receiver nil recovered: <nil>
+pair d
+nil func value recovered: runtime error: invalid memory address or nil pointer dereference
+val 2 5x
+val 3 6y
+pair e
+val 4 1e
+pair f
+ptr 1f
+7 <nil>
+5
+26
