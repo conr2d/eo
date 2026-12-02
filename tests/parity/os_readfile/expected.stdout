@@ -1,0 +1,11 @@
+testdata/empty.txt 0 512 0
+testdata/small.txt 6 512 22770
+testdata/511.txt 511 512 903449
+testdata/1000.txt 1000 1001 448719
+/proc/sys/kernel/ostype 6 true 171530
+testdata/missing.txt 0 true open testdata/missing.txt: no such file or directory
+*fs.PathError true
+testdata 0 false read testdata: is a directory
+*fs.PathError false
+ 0 true open : no such file or directory
+*fs.PathError true
