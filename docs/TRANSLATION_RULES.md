@@ -64,7 +64,7 @@ A package-level function named `_`, such as the `func _()` that `stringer` gener
 
 Go lets a local variable hide anything of the same name from an enclosing block or the package: a variable, a constant, a function, or a type. C++ allows the same hiding, with two differences, so a local variable declaration of `x` that hides another `x` is renamed in two cases:
 
-1. The declaration refers to the hidden `x`, at any block depth, as in `x := x`, `x, y := x+1, 0`, `g := g()` for a function `g`, or `point := point{1, 2}` for a type `point`. In C++ the scope of a variable starts at its declarator, so the `x` in its own initializer names the new variable, and `auto x = x;` and `auto g = g();` are ill-formed. An initializer that is written from a constant value does not refer to the hidden name, so `K := K + 1` for a constant `K` is `auto K = int64_t{1025};`.
+1. The declaration refers to the hidden `x`, at any block depth, as in `x := x`, `x, y := x+1, 0`, and `x, y := y, x`, where the statement reads the hidden `x` and `y` and both are renamed, `g := g()` for a function `g`, or `point := point{1, 2}` for a type `point`. In C++ the scope of a variable starts at its declarator, so the `x` in its own initializer names the new variable, and `auto x = x;` and `auto g = g();` are ill-formed. An initializer that is written from a constant value does not refer to the hidden name, so `K := K + 1` for a constant `K` is `auto K = int64_t{1025};`.
 2. The declaration is directly in the body of a statement whose own clause declares `x`. C++ rejects such a declaration. This covers:
    - the body of a three-clause `for` or a `range` loop whose clause declares `x`;
    - the `if` and `else` branches of an `if` whose init statement declares `x`.
@@ -1932,6 +1932,35 @@ for i, j := 0, len(s)-1; i < j; i, j = i+1, j-1 {
 for (auto i = int64_t{0}, j = eo::len(s) - 1; i < j; std::tie(i, j) = std::tuple<int64_t, int64_t>{i + 1, j - 1}) {
 ```
 
+#### Declaring several values
+
+A `:=` or a `var` in a function body that declares several values that are not one call, such as `x, y := 1, 2` and `var x, y = f(), g()`, takes the first of these forms that applies:
+
+1. Every operand on the left is a new variable, and none is `_`: each operand is declared on its own, in order, as a declaration of one value with its right operand. `x, y := 1, 2` is `auto x = int64_t{1};` then `auto y = int64_t{2};`, `var c, d int64 = 5, 6` is `int64_t c = 5;` then `int64_t d = 6;`, and a boxed variable is `auto m = New<int64_t>(7);`. A new variable that hides one that the statement reads is renamed, as described in [Redeclared names](#redeclared-names), so `x, y := y, x` in an inner block is `auto _eo_shadow_x = y;` then `auto _eo_shadow_y = x;`.
+2. Every operand on the left is `_`, which only a `var` allows: the statement declares nothing, and each right operand, in order, is an expression statement `static_cast<void>(e);`, so `var _, _ = f(), g()` is `static_cast<void>(f());` then `static_cast<void>(g());`. It keeps no temporaries, because nothing reads them.
+3. Otherwise, because a `:=` assigns a variable that is not new, or an operand is `_`: the right operands are evaluated first, into a structured binding of temporaries over a braced `std::tuple`, and then each operand on the left is declared or assigned from its temporary, in order. A new variable is `auto v = _eo_value_N;`, or `auto v = New<T>(_eo_value_N);` when it is boxed, a variable that is not new is `v = _eo_value_N;`, or `*v = _eo_value_N;` when it is boxed, and `_` gets no statement.
+
+```go
+x, z := 10, x // x is not new
+_, w := f(), 9
+```
+
+```cpp
+auto [_eo_value_0, _eo_value_1] = std::tuple<int64_t, int64_t>{10, x};
+x = _eo_value_0;
+auto z = _eo_value_1;
+auto [_eo_value_2, _eo_value_3] = std::tuple<int64_t, int64_t>{f(), 9};
+auto w = _eo_value_3;
+```
+
+- The tuple's element types are the translated types of the operands on the left. A new variable has the type that Go gives it, which is the default type for an untyped constant, and `_` takes the type of its right operand. Each right operand is written as it would be in an assignment to its left operand, as in [Assigning several values](#assigning-several-values).
+- `_eo_value_<n>` counts the temporaries from 0 through the enclosing function, in the order they are declared, as `_eo_call_<n>` does, with a count of its own.
+- For [Evaluation order](#evaluation-order), the braced list is one full expression with no outermost operation, as for `return`. Two ordered operations in different operands need no temporary, and an operand that needs one, as in `x, z := g(f(), h()), x`, gets its `_eo_call_<n>` before the binding.
+
+Go evaluates every right operand before it declares or assigns any operand on the left. Form 2 assigns nothing. In form 1, C++ declares each variable right after its operand, but no operand can tell: the new variables are not in scope in Go's right side, and a panic in a later operand leaves the earlier ones unreachable. In form 3, a variable that is not new can be read by a later operand, directly or through a function, and must keep its old value until every operand is evaluated, so the braced list evaluates them all, left to right, before any assignment. A panic in a right operand then leaves every operand on the left unchanged, as in Go.
+
+A package-level `var` follows [Package initialization](#package-initialization). The init statement of a three-clause `for` loop declares its variables in one C++ declaration, as in `for (auto i = int64_t{0}, j = eo::len(s) - 1; ...)`, which follows [Loop clause variables](#loop-clause-variables) and needs every variable to have one C++ type.
+
 #### Calls with the results of another call
 
 Go's `h(f())` passes each result of `f` as an argument of `h`. It is `std::apply(h, f())`, where `h` is a package-level function, or an Eo library function such as `fmt.Println`, which is a function object for this reason: `fmt.Println(f())` is `std::apply(fmt::Println, f())`. A coroutine `h` is called as `co_await std::apply(h, f())`, and a coroutine `f` as `std::apply(h, co_await f())`. For [Evaluation order](#evaluation-order), `std::apply(h, f())` is the call of `h`.
@@ -1953,7 +1982,7 @@ eo_defer([=] { show(_eo_defer_arg_0_0, _eo_defer_arg_0_1); });
 
 #### Multiple results not covered yet
 
-- a declaration statement of several values that are not one call, such as `x, y := 1, 2` and `var x, y = f(), g()` ([#111](https://github.com/conr2d/eo/issues/111)). The init statement of a three-clause `for` loop follows [Loop clause variables](#loop-clause-variables) instead. A structured binding cannot serve, because its names are in scope in its own initializer: `x, y := y, x` in an inner block reads the outer `x` and `y` in Go, and its structured binding does not compile. Declaring the variables first and assigning them with `std::tie` fails too, because the tuple would then read the new, zero `x` and `y`: a working form needs temporaries that are evaluated before the declarations. A package-level `var` follows [Package initialization](#package-initialization) instead;
+- a `:=` of several values that are not one call in the init statement of an `if` or `switch`, such as `if x, y := f(), g(); x < y`, which has room for one declaration only, and in the init statement of a three-clause `for` loop whose variables have different types or include `_`, such as `for i, c := 0, 'a'; ...`;
 - an assignment `=` whose left side has an operand other than a variable or `_`, such as `x.f`, `*p`, or `s[i]`, whether its right side is one call or several values, as in `s[i], s[j] = s[j], s[i]`: Go evaluates the index and pointer operands on the left before the right side and assigns the operands left to right, while C++ evaluates the operands of `std::tie` after the right side, so a nil `*p` or an index out of range would panic before the operands to its left are assigned;
 - an assignment that names the same variable twice, as in `x, x = f()` or `x, x = 1, 2`, where Go keeps the last value and `std::tuple` does not specify the order in which it assigns its elements;
 - a `:=` in the init statement of an `if` or `switch` that would need form 3, because one of its variables is boxed or it has `_` and at least two other operands, and a `for` init statement with several results;
