@@ -247,15 +247,30 @@ template<typename T>
 }
 
 // Go's recover(). Returns the current panic's value and stops the panic, but only in a deferred call
-// that runs because of that panic. Anywhere else, and after the panic was recovered, returns nil.
+// that runs because of that panic. Anywhere else, after the panic was recovered, and during a Goexit,
+// returns nil.
 inline auto recover() -> any {
   auto* state = detail::current_panic;
-  if (!state || state->recovered || !state->panic) {
+  if (!state || state->recovered || !state->panic || state->goexit) {
     return {};
   }
   state->recovered = true;
   return detail::panic_value(state->panic);
 }
+
+namespace runtime {
+
+  // Go's runtime.Goexit: ends the calling goroutine after running all of its deferred calls, which
+  // cannot recover it. It throws an exception that no translated code catches: a function with
+  // deferred calls runs them and throws it on. A goroutine that it leaves ends without a report. Ending
+  // the main goroutine leaves the program running its other goroutines, and when none is left, it
+  // ends with status 2, as Go does, reporting "no goroutines (main called runtime.Goexit) -
+  // deadlock!".
+  [[noreturn]] inline void Goexit() {
+    throw eo::detail::goexit_signal{};
+  }
+
+} // namespace runtime
 
 } // namespace eo
 

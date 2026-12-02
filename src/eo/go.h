@@ -3,6 +3,7 @@
 //
 #pragma once
 #include <eo/config.h>
+#include <eo/defer.h>
 #include <eo/runtime.h>
 #include <boost/asio/awaitable.hpp>
 #include <boost/asio/co_spawn.hpp>
@@ -40,12 +41,13 @@ void go(Executor& ex, F&& f, CompletionToken&& ct) {
   });
 }
 
-// A panic that escapes a goroutine ends the program, as in Go.
+// A panic that escapes a goroutine ends the program, as in Go, and a Goexit ends only the goroutine.
 template<typename Executor, typename F>
 void go(Executor& ex, F&& f) {
   boost::asio::post(ex, [f = std::forward<F>(f)]() mutable {
     try {
       f();
+    } catch (const detail::goexit_signal&) {
     } catch (...) {
       runtime::fatal_panic(std::current_exception());
     }

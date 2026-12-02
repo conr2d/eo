@@ -1,0 +1,24 @@
+deferred
+recover: <nil>
+deferred ended
+inner deferred
+outer deferred
+nested ended
+recovered: during goexit
+still exiting
+panic during ended
+callee deferred
+caller recovered: during goexit in callee
+caller still exiting
+panic during, caller ended
+caller recovered: after goexit
+caller of panicking callee still exiting
+goexit during panic ended
+recovered below: below
+deferred call goes on
+recovered below ended
+printing ended
+*runtime.PanicNilError panic called with nil argument
+once ended
+main deferred
+main has exited

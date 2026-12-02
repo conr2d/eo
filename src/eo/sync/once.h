@@ -69,11 +69,13 @@ namespace detail {
     bool done = false;
     bool valid = false;
     std::optional<any> panic_value;
+    bool goexited = false;
     std::exception_ptr other;
     std::optional<R> result;
 
     template<typename F>
     auto call(F& f) -> R& {
+      auto first = false;
       {
         std::lock_guard lock(m);
         if (!done) {
@@ -88,6 +90,12 @@ namespace detail {
             valid = true;
           } catch (const Panic& p) {
             panic_value = p.value();
+          } catch (const eo::detail::goexit_signal&) {
+            // Go's deferred recover returns nil during a Goexit, and its panic(p) then raises a
+            // *runtime.PanicNilError in place of the Goexit, here and at every later call. The first
+            // is raised during the Goexit, which goes on when it is recovered.
+            goexited = true;
+            first = true;
           } catch (...) {
             other = std::current_exception();
           }
@@ -98,6 +106,14 @@ namespace detail {
       if (!valid) {
         if (panic_value) {
           throw Panic(*panic_value);
+        }
+        if (goexited) {
+          try {
+            panic(nullptr);
+          } catch (const Panic& p) {
+            p.goexit = first;
+            throw;
+          }
         }
         std::rethrow_exception(other);
       }

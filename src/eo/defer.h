@@ -20,6 +20,8 @@ namespace eo::detail {
 struct panic_state {
   std::exception_ptr panic;
   bool recovered = false;
+  // Whether panic is a goexit_signal, which recover() does not stop.
+  bool goexit = false;
 };
 
 inline thread_local panic_state* current_panic = nullptr;
@@ -34,10 +36,15 @@ inline std::atomic<int> running_panic_defers{0};
 // Base of eo::Panic that remembers whether the panic is counted in running_panic_defers.
 // A panic that leaves through a C++ handler outside any drain, such as eo::invoke, is uncounted when
 // the exception object is destroyed. A copy starts uncounted.
+//
+// It also remembers whether the panic was raised during a runtime.Goexit, which goes on when the
+// panic is recovered, in the function where it was raised or in one of its callers, as in Go. A copy
+// keeps that.
 struct counted_panic {
   counted_panic() = default;
-  counted_panic(const counted_panic&) noexcept {}
-  auto operator=(const counted_panic&) noexcept -> counted_panic& {
+  counted_panic(const counted_panic& other) noexcept: goexit(other.goexit) {}
+  auto operator=(const counted_panic& other) noexcept -> counted_panic& {
+    goexit = other.goexit;
     return *this;
   }
   ~counted_panic() {
@@ -47,6 +54,7 @@ struct counted_panic {
   }
 
   mutable bool counted = false;
+  mutable bool goexit = false;
 };
 
 inline auto find_counted_panic(const std::exception_ptr& panic) -> const counted_panic* {
@@ -59,8 +67,42 @@ inline auto find_counted_panic(const std::exception_ptr& panic) -> const counted
   }
 }
 
-// Counts a panic when a frame starts running deferred calls for it.
+// The exception that runtime.Goexit throws. It runs the deferred calls of every function it leaves,
+// as a panic does, but recover() returns nil for it, and the goroutine that it leaves ends quietly.
+struct goexit_signal {};
+
+inline auto is_goexit(const std::exception_ptr& e) -> bool {
+  try {
+    std::rethrow_exception(e);
+  } catch (const goexit_signal&) {
+    return true;
+  } catch (...) {
+    return false;
+  }
+}
+
+// Whether e is a Goexit, or a panic raised during one.
+inline auto goexit_pending(const std::exception_ptr& e) -> bool {
+  if (auto* p = find_counted_panic(e)) {
+    return p->goexit;
+  }
+  return is_goexit(e);
+}
+
+// Marks e as raised during a Goexit. Only an eo::Panic keeps the mark: another C++ exception that a
+// deferred call throws during a Goexit, once recovered by a caller, lets the caller go on.
+inline void mark_goexit(const std::exception_ptr& e) {
+  if (auto* p = find_counted_panic(e)) {
+    p->goexit = true;
+  }
+}
+
+// Counts a panic when a frame starts running deferred calls for it. A Goexit is not a panic, and Go's
+// runningPanicDefers does not count it.
 inline void begin_panic(const std::exception_ptr& panic) {
+  if (is_goexit(panic)) {
+    return;
+  }
   if (auto* p = find_counted_panic(panic)) {
     if (p->counted) {
       return;
@@ -72,6 +114,9 @@ inline void begin_panic(const std::exception_ptr& panic) {
 
 // Uncounts a panic that was recovered or replaced, or any non-Panic exception when its frame is done.
 inline void end_panic(const std::exception_ptr& panic) {
+  if (is_goexit(panic)) {
+    return;
+  }
   if (auto* p = find_counted_panic(panic)) {
     if (!p->counted) {
       return;
@@ -140,8 +185,14 @@ public:
   // A panic. Runs every remaining call, in LIFO order, with the panic recoverable. A deferred call
   // that panics replaces the current panic, and the remaining calls still run. Returns normally if
   // the last panic was recovered; otherwise rethrows it.
+  //
+  // For a goexit_signal, recover() returns nil, so the calls cannot stop it. A deferred call that
+  // panics replaces it, as in Go, and the new panic is marked as raised during the Goexit. When such a
+  // panic is recovered, here or in a caller, the Goexit goes on, as in Go.
   void run_panicking(std::exception_ptr panic) {
     auto state = panic_state{std::move(panic)};
+    state.goexit = is_goexit(state.panic);
+    auto goexiting = goexit_pending(state.panic);
     begin_panic(state.panic);
     {
       auto scope = panic_scope{&state};
@@ -154,6 +205,13 @@ public:
           end_panic(state.panic);
           state.panic = std::current_exception();
           state.recovered = false;
+          state.goexit = is_goexit(state.panic);
+          // A Goexit that replaces a panic is pending from here on, as is one that the replaced
+          // panic was raised during.
+          goexiting = goexiting || state.goexit;
+          if (goexiting) {
+            mark_goexit(state.panic);
+          }
           begin_panic(state.panic);
         }
       }
@@ -163,6 +221,9 @@ public:
     }
     if (!state.recovered) {
       std::rethrow_exception(state.panic);
+    }
+    if (goexiting) {
+      throw goexit_signal{};
     }
   }
 
