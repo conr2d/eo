@@ -6,6 +6,13 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# Optimized by default: a translated goroutine runs on a thread with a fixed stack, and raft's
+# protobuf messages nest as deep as Go's recursion limit of 10000, which an unoptimized build's
+# frames do not fit.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
+endif()
+
 # The Eo checkout to build against. It is a sibling directory by default, so a fix made in Eo is
 # picked up without publishing it first.
 set(EO_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../eo CACHE PATH "Eo source directory")
