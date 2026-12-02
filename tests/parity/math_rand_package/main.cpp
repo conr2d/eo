@@ -33,7 +33,7 @@ func<> eo_main() {
     } else {
       eo::at(seen, n) = true;
     }
-    if (auto m = math::rand::Int63n(int64_t{1} << 40); m < 0 || m >= int64_t{1} << 40) {
+    if (auto m = math::rand::Int63n(int64_t{1099511627776}); m < 0 || m >= int64_t{1099511627776}) {
       ok = false;
     }
     if (math::rand::Int63() < 0 || math::rand::Int() < 0) {

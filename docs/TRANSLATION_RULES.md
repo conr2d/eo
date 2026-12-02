@@ -2592,9 +2592,9 @@ Go's `uint` is `uint64_t`, and its `int` results are `int64_t`. Two results are 
 
 ### The math/rand package
 
-Go's `math/rand` maps, in part, to the namespace `math::rand` from `<eo/math/rand.h>`, since `rand` is the namespace of [crypto/rand](#the-cryptorand-cryptoelliptic-and-cryptoecdsa-packages): `rand.Float64()` is `math::rand::Float64()`. It covers the top-level functions `Int63`, `Int`, `Intn`, `Int63n`, and `Float64`. Go's `int` is `int64_t`, so `Int` and `Intn` take and return `int64_t`, and `Float64` returns a `double` in [0, 1), never 1. `Intn` and `Int63n` panic with `invalid argument to Intn` and `invalid argument to Int63n` for a bound that is not positive, as Go's do.
+Go's `math/rand` maps, in part, to the namespace `math::rand` from `<eo/math/rand.h>`, since `rand` is the namespace of [crypto/rand](#the-cryptorand-cryptoelliptic-and-cryptoecdsa-packages): `rand.Float64()` is `math::rand::Float64()`. It covers the top-level functions `Int63`, `Int`, `Intn`, `Int63n`, and `Float64`. Go's `int` is `int64_t`, so `Intn` takes an `int64_t`, `Int` and `Intn` return one, and `Float64` returns a `double` in [0, 1), never 1. `Intn` and `Int63n` panic with `invalid argument to Intn` and `invalid argument to Int63n` for a bound that is not positive, as Go's do.
 
-Go seeds these functions at random since Go 1.20, so a program cannot depend on their sequence, and Eo's source, a Mersenne Twister seeded from `std::random_device`, gives a different one. Parity cases print only properties of the results. Not covered yet: `rand.Seed`, `rand.New` and `rand.NewSource` with their `Rand` and `Source` types, whose seeded sequences a program can depend on, and the other functions, such as `Perm`, `Shuffle`, `Uint64`, and `Float32`.
+Go seeds these functions at random since Go 1.20, so a program cannot depend on their sequence, and Eo's source, a Mersenne Twister for each thread seeded from `std::random_device`, gives a different one. Parity cases print only properties of the results. Not covered yet: `rand.Seed`, `rand.New` and `rand.NewSource` with their `Rand` and `Source` types, whose seeded sequences a program can depend on, and the other functions, such as `Perm`, `Shuffle`, `Uint64`, and `Float32`.
 
 ### The hash package
 
