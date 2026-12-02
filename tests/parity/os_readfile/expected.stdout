@@ -9,3 +9,4 @@ testdata 0 false read testdata: is a directory
 *fs.PathError false
  0 true open : no such file or directory
 *fs.PathError true
+0 true "open testdata/small.txt\x00.bak: invalid argument"

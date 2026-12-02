@@ -37,4 +37,7 @@ func main() {
 	show("testdata/missing.txt", false)
 	show("testdata", false)
 	show("", false)
+	// A name with a NUL byte fails to open, where C's open would read testdata/small.txt.
+	b, err := os.ReadFile("testdata/small.txt\x00.bak")
+	fmt.Printf("%d %v %q\n", len(b), b == nil, err.Error())
 }

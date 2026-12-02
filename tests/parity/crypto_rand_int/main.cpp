@@ -19,8 +19,7 @@ void intOf(slice<uint8_t> r, int64_t max) {
     });
     auto rd = bytes::NewReader(r);
     auto [n, err] = rand::Int(io::Reader(rd), big::NewInt(max));
-    auto _eo_call_0 = bytes::Reader::Len(rd);
-    fmt::Println(n, err, _eo_call_0);
+    fmt::Println(n, err, bytes::Reader::Len(rd));
     eo_defer_run;
   } catch (...) {
     eo_defer_panic;

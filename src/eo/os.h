@@ -153,11 +153,17 @@ namespace detail {
 } // namespace detail
 
 // Go's os.ReadFile, from Go 1.26's file.go: the whole contents of the named file, read into a buffer
-// of the size that fstat reports plus one byte, or 512 bytes when that is smaller, and grown by 512
-// bytes when it fills, so the result has Go's capacity. A failure to open is a *fs.PathError with the
-// op "open", and a failure to read is one with the op "read", wrapping the syscall.Errno. The file
-// is opened with O_CLOEXEC, retrying on EINTR, as Go opens it.
+// of the size that fstat reports plus one byte, or 512 bytes when that is smaller. The buffer grows
+// by 512 bytes when it fills, or, for a file whose reported size is 0, when less than 512 bytes are
+// left, so the result has Go's capacity until it grows. A failure to open is a *fs.PathError with the
+// op "open", and a failure to read is one with the op "read", wrapping the syscall.Errno; a name with
+// a NUL byte fails to open with EINVAL. The file is opened with O_CLOEXEC, retrying on EINTR, as Go
+// opens it.
 inline auto ReadFile(std::string name) -> std::tuple<slice<uint8_t>, error> {
+  // Go's syscall.BytePtrFromString rejects a name with a NUL byte, which open(2) would truncate.
+  if (name.find('\0') != std::string::npos) {
+    return {nullptr, error(New<fs::PathError>(fs::PathError{"open", name, syscall::Errno(uint64_t{EINVAL})}))};
+  }
   int fd = -1;
   for (;;) {
     fd = ::open(name.c_str(), O_RDONLY | O_CLOEXEC);
@@ -178,14 +184,21 @@ inline auto ReadFile(std::string name) -> std::tuple<slice<uint8_t>, error> {
 
   // Go's statOrZero.
   int64_t statSize = 0;
-  if (struct stat st{}; ::fstat(fd, &st) == 0) {
+  // Go's poll.FD.Fstat retries on EINTR.
+  struct stat st {};
+  auto rc = 0;
+  do {
+    rc = ::fstat(fd, &st);
+  } while (rc != 0 && errno == EINTR);
+  if (rc == 0) {
     statSize = static_cast<int64_t>(st.st_size);
   }
 
   // Go's readFileContents.
   auto zeroSize = statSize == 0;
   auto size = statSize;
-  size++; // one byte for final read at EOF
+  // one byte for final read at EOF, wrapping as Go's int does for a size of MaxInt64
+  size = static_cast<int64_t>(static_cast<uint64_t>(size) + 1);
   constexpr int64_t minBuf = 512;
   if (size < minBuf) {
     size = minBuf;

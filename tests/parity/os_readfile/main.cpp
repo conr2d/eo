@@ -38,5 +38,8 @@ func<> eo_main() {
   show("testdata/missing.txt"s, false);
   show("testdata"s, false);
   show(""s, false);
+  // A name with a NUL byte fails to open, where C's open would read testdata/small.txt.
+  auto [b, err] = os::ReadFile("testdata/small.txt\x00.bak"s);
+  fmt::Printf("%d %v %q\n"s, eo::len(b), b == nullptr, err.Error());
   co_return;
 }
