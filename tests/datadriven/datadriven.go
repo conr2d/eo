@@ -45,8 +45,8 @@ func (arg CmdArg) String() string {
 	}
 }
 
-// Scan parses the i-th value of arg into dest, which is a *string, an *int, or a *uint64, and
-// panics if it cannot.
+// Scan parses the i-th value of arg into dest, which is a *string, an *int, a *uint64, or a *bool,
+// and panics if it cannot.
 func (arg CmdArg) Scan(i int, dest any) {
 	if err := arg.scanErr(i, dest); err != nil {
 		panic(err.Error())
@@ -73,10 +73,41 @@ func (arg CmdArg) scanErr(i int, dest any) error {
 			return err
 		}
 		*dest = n
+	case *bool:
+		b, err := strconv.ParseBool(val)
+		if err != nil {
+			return err
+		}
+		*dest = b
 	default:
 		return fmt.Errorf("unsupported type %T for destination #%d (might be easy to add it)", dest, i+1)
 	}
 	return nil
+}
+
+// ScanArgs scans the values of the argument key into dests, as datadriven's TestData.ScanArgs does,
+// and panics where it calls t.Fatalf: when the argument is missing, when the number of values is not
+// the number of destinations, or when a value cannot be scanned.
+func (td *TestData) ScanArgs(key string, dests ...any) {
+	var arg CmdArg
+	for i := range td.CmdArgs {
+		if td.CmdArgs[i].Key == key {
+			arg = td.CmdArgs[i]
+			break
+		}
+	}
+	if arg.Key == "" {
+		panic(fmt.Sprintf("%s: missing argument: %s", td.Pos, key))
+	}
+	if len(dests) != len(arg.Vals) {
+		panic(fmt.Sprintf("%s: %s: got %d destinations, but %d values", td.Pos, arg.Key, len(dests), len(arg.Vals)))
+	}
+
+	for i := range dests {
+		if err := arg.scanErr(i, dests[i]); err != nil {
+			panic(fmt.Sprintf("%s: %s: failed to scan argument %d: %v", td.Pos, arg.Key, i, err))
+		}
+	}
 }
 
 // ParseLine parses a directive line into its name and arguments, as datadriven does.

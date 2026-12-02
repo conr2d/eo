@@ -45,11 +45,44 @@ auto CmdArg::scanErr(CmdArg arg, int64_t i, any dest) -> error {
       return err;
     }
     *dest = n;
+  } else if (eo::holds<ptr<bool>>(_eo_type_switch)) {
+    auto dest = eo::type_assert<ptr<bool>>(_eo_type_switch);
+    auto [b, err] = strconv::ParseBool(val);
+    if (err != nullptr) {
+      return err;
+    }
+    *dest = b;
   } else {
     auto dest = _eo_type_switch;
     return fmt::Errorf("unsupported type %T for destination #%d (might be easy to add it)"s, dest, i + 1);
   }
   return nullptr;
+}
+
+// ScanArgs scans the values of the argument key into dests, as datadriven's TestData.ScanArgs does,
+// and panics where it calls t.Fatalf: when the argument is missing, when the number of values is not
+// the number of destinations, or when a value cannot be scanned.
+void TestData::ScanArgs(ptr<TestData> td, std::string key, slice<any> dests) {
+  CmdArg arg;
+  for (auto i : eo::range(eo::len(td->CmdArgs))) {
+    if (eo::at(td->CmdArgs, i).Key == key) {
+      arg = eo::at(td->CmdArgs, i);
+      break;
+    }
+  }
+  if (arg.Key == ""s) {
+    panic(fmt::Sprintf("%s: missing argument: %s"s, td->Pos, key));
+  }
+  if (eo::len(dests) != eo::len(arg.Vals)) {
+    panic(
+      fmt::Sprintf("%s: %s: got %d destinations, but %d values"s, td->Pos, arg.Key, eo::len(dests), eo::len(arg.Vals)));
+  }
+
+  for (auto i : eo::range(eo::len(dests))) {
+    if (auto err = CmdArg::scanErr(arg, i, eo::at(dests, i)); err != nullptr) {
+      panic(fmt::Sprintf("%s: %s: failed to scan argument %d: %v"s, td->Pos, arg.Key, i, err));
+    }
+  }
 }
 
 // ParseLine parses a directive line into its name and arguments, as datadriven does.

@@ -35,8 +35,8 @@ struct CmdArg {
   auto operator==(const CmdArg&) const -> bool = default;
 
   static auto String(CmdArg arg) -> std::string;
-  // Scan parses the i-th value of arg into dest, which is a *string, an *int, or a *uint64, and
-  // panics if it cannot.
+  // Scan parses the i-th value of arg into dest, which is a *string, an *int, a *uint64, or a *bool,
+  // and panics if it cannot.
   static void Scan(CmdArg arg, int64_t i, any dest);
   static auto scanErr(CmdArg arg, int64_t i, any dest) -> error;
 
@@ -61,6 +61,13 @@ struct TestData {
   std::string Expected{};
 
   auto operator==(const TestData&) const -> bool = default;
+
+  // ScanArgs scans the values of the argument key into dests, as datadriven's TestData.ScanArgs does,
+  // and panics where it calls t.Fatalf: when the argument is missing, when the number of values is not
+  // the number of destinations, or when a value cannot be scanned.
+  static void ScanArgs(ptr<TestData> td, std::string key, slice<any> dests);
+
+  using _eo_methods = eo::methods<eo::method<&TestData::ScanArgs, "ScanArgs">>;
 };
 
 // lineScanner yields the lines of a file, without their line terminators, and counts them.
