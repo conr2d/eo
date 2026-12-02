@@ -6,6 +6,12 @@ find_program(RAFT_GO_EXECUTABLE go REQUIRED)
 set(RAFT_TEST_MODULE github.com/conr2d/raft/tests)
 file(MAKE_DIRECTORY ${RAFT_INCLUDE_DIR}/${RAFT_TEST_MODULE})
 
+# The translation of the datadriven package that the tests share, in datadriven/cpp.
+file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/datadriven/cpp ${RAFT_INCLUDE_DIR}/${RAFT_TEST_MODULE}/datadriven SYMBOLIC)
+file(GLOB datadriven_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/datadriven/cpp/*.cpp)
+add_library(raft_test_datadriven STATIC ${datadriven_sources})
+target_link_libraries(raft_test_datadriven PUBLIC raft)
+
 # raft_add_test(<name> [TIMEOUT <seconds>] [VARIANT <variant>] [SOURCES <file>...]
 #             [DEFINITIONS <definition>...])
 #
@@ -27,13 +33,21 @@ function(raft_add_test name)
   file(GLOB_RECURSE case_sources CONFIGURE_DEPENDS ${case_dir}/cpp/*.cpp)
   file(CREATE_LINK ${case_dir}/cpp ${RAFT_INCLUDE_DIR}/${RAFT_TEST_MODULE}/${name} SYMBOLIC)
   add_executable(raft_test_${test} ${case_sources} ${arg_SOURCES})
-  target_link_libraries(raft_test_${test} PRIVATE raft eo::main)
+  target_link_libraries(raft_test_${test} PRIVATE raft raft_test_datadriven eo::main)
   target_compile_definitions(raft_test_${test} PRIVATE ${arg_DEFINITIONS})
 
   add_test(
     NAME ${test}
     COMMAND
-      ${CMAKE_COMMAND} -DGO=${RAFT_GO_EXECUTABLE} -DTESTS_DIR=${CMAKE_CURRENT_SOURCE_DIR} -DCASE_NAME=${name}
-      -DGO_PROGRAM=${CMAKE_CURRENT_BINARY_DIR}/${test}-go -DPROGRAM=$<TARGET_FILE:raft_test_${test}>
-      -DTIMEOUT=${arg_TIMEOUT} -P ${CMAKE_CURRENT_SOURCE_DIR}/compare.cmake)
+      ${CMAKE_COMMAND}
+      -DGO=${RAFT_GO_EXECUTABLE}
+      -DTESTS_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+      -DCASE_NAME=${name}
+      -DGO_PROGRAM=${CMAKE_CURRENT_BINARY_DIR}/${test}-go
+      -DPROGRAM=$<TARGET_FILE:raft_test_${test}>
+      -DTIMEOUT=${arg_TIMEOUT}
+      -P
+      ${CMAKE_CURRENT_SOURCE_DIR}/compare.cmake)
 endfunction()
+
+raft_add_test(quorum)
