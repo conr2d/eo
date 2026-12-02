@@ -5,6 +5,7 @@
 #include <eo/strings.h>
 
 #include <cstdint>
+#include <cstdio>
 #include <string>
 #include <string_view>
 
@@ -52,6 +53,7 @@ func<> eo_main() {
   auto _eo_call_2 = fmt::Sprint(eo::spread(none));
   auto _eo_call_3 = fmt::Sprintf("x%d"s, eo::spread(none));
   fmt::Printf("%q %q\n"s, _eo_call_2, _eo_call_3);
+  fmt::Println(v);
 
   auto err = wrap("ctx %d: %w"s, slice<any>::of({int64_t{7}, errBase}));
   auto _eo_call_4 = errors::Is(err, errBase);
@@ -63,11 +65,18 @@ func<> eo_main() {
   fmt::Println(err, _eo_call_6, _eo_call_7);
   err = wrap("%w"s, slice<any>::of({"not an error"s}));
   fmt::Println(err, errors::Unwrap(err) == nullptr);
+  err = wrap("%[2]w %[1]w %[2]w"s, slice<any>::of({errBase, errOther}));
+  auto _eo_call_8 = errors::Is(err, errBase);
+  auto _eo_call_9 = errors::Is(err, errOther);
+  fmt::Println(err, _eo_call_8, _eo_call_9);
+  err = wrap("%w %w"s, slice<any>::of({errBase, "x"s}));
+  fmt::Printf("%T %v\n"s, err, errors::Unwrap(err) == nullptr);
 
   auto b = New<strings::Builder>();
   fmt::Fprint(b, eo::spread(eo::subslice(v, 0, 2)));
   fmt::Fprintln(b, eo::spread(eo::subslice(v, 0, 2)));
   fmt::Fprintf(b, "%v/%v\n"s, eo::spread(eo::subslice(v, 5, 7)));
+  fmt::Fprintln(stdout, eo::spread(eo::subslice(v, 0, 2)));
   fmt::Print(b->String());
   auto n = std::get<0>(fmt::Println(eo::spread(eo::subslice(v, 3, 5))));
   fmt::Print(eo::spread(eo::subslice(v, 1, 2)));

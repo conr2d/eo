@@ -5,6 +5,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 )
 
@@ -42,6 +43,7 @@ func main() {
 	fmt.Printf("%q\n", logs("a", "b", 1, 2, "c"))
 	var none []any
 	fmt.Printf("%q %q\n", fmt.Sprint(none...), fmt.Sprintf("x%d", none...))
+	fmt.Println(v)
 
 	err := wrap("ctx %d: %w", 7, errBase)
 	fmt.Println(err, errors.Is(err, errBase), errors.Unwrap(err) == errBase)
@@ -49,11 +51,16 @@ func main() {
 	fmt.Println(err, errors.Is(err, errBase), errors.Is(err, errOther))
 	err = wrap("%w", "not an error")
 	fmt.Println(err, errors.Unwrap(err) == nil)
+	err = wrap("%[2]w %[1]w %[2]w", errBase, errOther)
+	fmt.Println(err, errors.Is(err, errBase), errors.Is(err, errOther))
+	err = wrap("%w %w", errBase, "x")
+	fmt.Printf("%T %v\n", err, errors.Unwrap(err) == nil)
 
 	var b strings.Builder
 	fmt.Fprint(&b, v[:2]...)
 	fmt.Fprintln(&b, v[:2]...)
 	fmt.Fprintf(&b, "%v/%v\n", v[5:7]...)
+	fmt.Fprintln(os.Stdout, v[:2]...)
 	fmt.Print(b.String())
 	n, _ := fmt.Println(v[3:5]...)
 	fmt.Print(v[1:2]...)
