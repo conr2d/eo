@@ -2,10 +2,13 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"slices"
 )
 
 type Names []string
+
+type ID uint8
 
 func deleteAt(s []int, i, j int) {
 	defer func() {
@@ -63,4 +66,20 @@ func main() {
 	names := Names{"x", "y", "z"}
 	names = slices.Delete(slices.Clone(names), 0, 1)
 	fmt.Printf("%T %v\n", names, names)
+
+	// Sort orders as cmp.Less does: a NaN first, then increasing values.
+	ints := []int{5, -2, 8, 0, -9, 8}
+	slices.Sort(ints)
+	fmt.Println(ints)
+	strs := []string{"b", "", "ab", "a", "B"}
+	slices.Sort(strs)
+	fmt.Printf("%q\n", strs)
+	floats := []float64{2.5, math.NaN(), -1, math.Inf(1), math.Inf(-1), 0.5}
+	slices.Sort(floats)
+	fmt.Println(floats)
+	ids := []ID{3, 1, 200, 2}
+	slices.Sort(ids)
+	fmt.Println(ids)
+	slices.Sort(none)
+	fmt.Println(none == nil)
 }

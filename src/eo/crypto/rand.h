@@ -6,6 +6,7 @@
 #include <eo/core.h>
 #include <eo/errors.h>
 #include <eo/io.h>
+#include <eo/math/big.h>
 #include <eo/runtime.h>
 
 #include <sys/random.h>
@@ -93,6 +94,50 @@ inline auto Read(slice<uint8_t> b) -> std::tuple<int64_t, error> {
       "crypto/rand: failed to read random data (see https://go.dev/issue/66821): " + err.Error());
   }
   return {eo::len(b), nullptr};
+}
+
+// Go's rand.Int, from util.go: a uniform random value in [0, max), read from rand, which it uses as it
+// is given, even under cryptocustomrand=0. It panics if max <= 0. An error from rand is returned
+// with a nil result.
+inline auto Int(io::Reader rand, ptr<big::Int> max) -> std::tuple<ptr<big::Int>, error> {
+  ptr<big::Int> n{};
+  error err{};
+  if (big::Int::Sign(max) <= 0) {
+    eo::panic(std::string{"crypto/rand: argument to Int is <= 0"});
+  }
+  n = New<big::Int>();
+  big::Int::Sub(n, max, big::Int::SetUint64(n, 1));
+  // bitLen is the maximum bit length needed to encode a value < max.
+  auto bitLen = big::Int::BitLen(n);
+  if (bitLen == 0) {
+    // the only valid result is 0
+    return {n, err};
+  }
+  // k is the maximum byte length needed to encode a value < max.
+  auto k = (bitLen + 7) / 8;
+  // b is the number of bits in the most significant byte of max-1.
+  auto b = uint64_t(bitLen % 8);
+  if (b == 0) {
+    b = 8;
+  }
+
+  auto bytes = eo::make_slice<uint8_t>(k);
+
+  for (;;) {
+    std::tie(std::ignore, err) = io::ReadFull(rand, bytes);
+    if (err != nullptr) {
+      return {nullptr, err};
+    }
+
+    // Clear bits in the first byte to increase the probability
+    // that the candidate is < max.
+    eo::at(bytes, 0) &= uint8_t(int64_t(eo::shl(int64_t{1}, b)) - 1);
+
+    big::Int::SetBytes(n, bytes);
+    if (big::Int::Cmp(n, max) < 0) {
+      return {n, err};
+    }
+  }
 }
 
 namespace detail {
