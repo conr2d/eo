@@ -1,0 +1,17 @@
+0 zero true 0
+{zero 0 0 {0 0}}
+{0 0} {x:0 y:0}
+1 one true 3
+{one 1 2 {1 2}}
+{1 2} {x:1 y:2}
+2 bad false 0
+{bad 2 5 {0 0}}
+{0 0} {x:0 y:0}
+{0 } 0 true
+{1 x} true
+1 2 false
+4 {4}
+1 2 0 2
+in literal
+2 true
+2 {{1 2}}

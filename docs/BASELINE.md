@@ -25,7 +25,7 @@ Each area below has a canonical rule and at least one [parity case](../tests/par
 | Arrays | [Arrays](./TRANSLATION_RULES.md#arrays) | `array_values`, `array_slicing`, `array_defined`, `array_field_equality` |
 | The `slices` package, in part | [The slices package](./TRANSLATION_RULES.md#the-slices-package) | `slices_package` |
 | Maps and the `maps` package | [Maps](./TRANSLATION_RULES.md#maps) | `map_values`, `map_nil_panic`, `map_range_mutation`, `maps_package` |
-| Structs and embedding | [Structs](./TRANSLATION_RULES.md#structs) | `struct_copy`, `struct_literal`, `struct_embedding` |
+| Structs and embedding | [Structs](./TRANSLATION_RULES.md#structs) | `struct_copy`, `struct_literal`, `struct_embedding`, `anonymous_structs` |
 | Defined types | [Defined types](./TRANSLATION_RULES.md#defined-types) | `defined_types` |
 | Switch statements | [Switch statements](./TRANSLATION_RULES.md#switch-statements) | `switch_values`, `switch_case_order`, `switch_jumps` |
 | Range loops | [Range loops](./TRANSLATION_RULES.md#range-loops) | `range_loop`, `range_variable_address`, `channel_range` |

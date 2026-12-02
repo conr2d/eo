@@ -916,6 +916,54 @@ static constexpr eo::field _eo_fields[] = {{.embedded = true}, {.embedded = true
 
 A struct type declared inside a function cannot have static data members in C++, so it has no table, and `reflect` reports no tags and no embedded fields for it.
 
+#### Anonymous struct types
+
+An anonymous struct type inside a function body, such as the element type of a table in a table-driven test, is a local struct named `_eo_struct_<n>`. `n` counts the anonymous struct types of the function declaration from 0, in the order of their `struct` keywords in the source, including those inside its function literals. `struct{}`, which is `eo::empty_struct`, and the `struct` keyword of a local type declaration, `type T struct{ ... }`, which declares `T`, are not counted, though an anonymous struct type in the fields of `T` is. An anonymous struct type that is identical to one counted before it in the same function, with the same field names, types, and tags in the same order, is that type and takes no number.
+
+The struct is defined as a struct declared inside a function is, with its fields and `operator==` (see [Declaration order](#declaration-order)):
+
+- in the innermost block that holds every spelling of the type, such as the function body, a nested block, or the body of a function literal, so a field may name a local type declared in that block. When the statements of that block are in the `try` block of the [defer form](#defer), the definition is in the `try` block, as they are;
+- before the statement of that block that first spells it, and before that statement's temporaries and its label, if any, since a temporary's initializer may spell the type first;
+- after every anonymous struct type that its fields spell, by value or inside a pointer, slice, map, channel, or function type, and otherwise in the order of `n`.
+
+An elided literal spells the type, as for any struct:
+
+```go
+for _, tt := range []struct {
+	name     string
+	in, want int
+	pos      struct{ x, y int }
+}{
+	{"zero", 0, 0, struct{ x, y int }{}},
+	{name: "one", in: 1, want: 2},
+} {
+	fmt.Println(tt.name, tt.pos.x)
+}
+```
+
+```cpp
+struct _eo_struct_1 {
+  int64_t x{}, y{};
+
+  auto operator==(const _eo_struct_1&) const -> bool = default;
+};
+struct _eo_struct_0 {
+  std::string name{};
+  int64_t in{}, want{};
+  _eo_struct_1 pos{};
+
+  auto operator==(const _eo_struct_0&) const -> bool = default;
+};
+for (auto [_eo_range_key, tt] : eo::range(slice<_eo_struct_0>::of({
+       _eo_struct_0{"zero"s, 0, 0, _eo_struct_1{}},
+       _eo_struct_0{.name = "one"s, .in = 1, .want = 2},
+     }))) {
+  fmt::Println(tt.name, tt.pos.x);
+}
+```
+
+Like any struct declared inside a function, it has no `_eo_name`, so converting it to an interface is not covered, and `reflect` sees no tags. The same holds for a slice, pointer, map, channel, or function type that contains it, so `%T` and type assertions are not covered for those either.
+
 #### Printing
 
 `fmt::Println` prints a struct as Go's `%v` does: its fields in braces, separated by spaces, with nested structs, slices, and maps printed the same way and a nil pointer as `<nil>`. A struct whose method set has an `Error` or `String` method prints by calling it (see [Printing methods](#printing-methods)). An operand that is a pointer to a struct, slice, or map prints as `&` followed by its target, as `&{1 2}`. A pointer inside another value prints as an address, which differs from Go's, so parity cases do not print one. The fields are visited with Boost.PFR, which needs a struct to be an aggregate without base classes, as every translated struct is.
@@ -923,7 +971,7 @@ A struct type declared inside a function cannot have static data members in C++,
 #### Struct forms not covered yet
 
 - printing a struct with a field whose name starts with an upper-case letter that is not ASCII, which Go exports and Eo does not (see [Printing methods](#printing-methods));
-- anonymous struct types other than `struct{}`, conversions between struct types, and blank fields `_`;
+- anonymous struct types other than `struct{}` outside a function body, as in a package-level declaration, a function signature, or a field of a package-level struct, two identical anonymous struct types in different functions, which are one type in Go, conversions between struct types, assigning a value of an anonymous struct type to a variable of a named struct type with the same underlying type, or the reverse, which Go allows without a conversion, and blank fields `_`;
 - a method named after its own struct, which C++ does not allow, and a local struct type hidden by a member or a local variable where the translation spells it (see [Package-level names hidden by members](#package-level-names-hidden-by-members));
 - generic struct types, such as `type List[T any] struct`, and type aliases, such as `type A = B`.
 
@@ -3579,7 +3627,7 @@ Examples currently requiring additional canonical rules include:
 - printing a pointer inside another value (see [Not covered yet](#not-covered-yet));
 - the forms in [Function values not covered yet](#function-values-not-covered-yet);
 - the interface forms in [Interfaces not covered yet](#interfaces-not-covered-yet);
-- the struct forms in [Struct forms not covered yet](#struct-forms-not-covered-yet), such as anonymous struct types and blank fields;
+- the struct forms in [Struct forms not covered yet](#struct-forms-not-covered-yet), such as anonymous struct types outside a function body and blank fields;
 - untyped complex constant arguments of `go` and `defer`;
 - goroutine launches of method expressions, interface method calls, and variadic calls, and launches with a nil function value (see [Unfrozen launch forms](./GOROUTINE.md#unfrozen-launch-forms));
 - the forms in [Multiple results not covered yet](#multiple-results-not-covered-yet), such as `a, b = b, a`;
