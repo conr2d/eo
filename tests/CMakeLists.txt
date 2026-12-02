@@ -214,6 +214,7 @@ eo_add_mutex_fatal_test(rwmutex "sync: Unlock of unlocked RWMutex")
 eo_add_mutex_fatal_test(rwmutex_reader "sync: RUnlock of unlocked RWMutex")
 eo_add_mutex_fatal_test(rwmutex_writer_while_reader "sync: Unlock of unlocked RWMutex")
 eo_add_mutex_fatal_test(rwmutex_reader_while_writer "sync: RUnlock of unlocked RWMutex")
+eo_add_mutex_fatal_test(move_with_waiter "sync: move of a mutex with waiters")
 
 add_executable(eo_timer timer.cpp)
 target_link_libraries(eo_timer PRIVATE eo::eo)

@@ -3143,7 +3143,8 @@ The following are not frozen:
 
 - a Mutex or RWMutex as a struct field. A package-level one follows [Package-level variables](#package-level-variables), as in `tests/parity/mutex_counter`, and sharing a local one follows the WaitGroup rules above, as in `tests/parity/mutex_local_shared`;
 - `RLocker`, and passing a lock as a `sync.Locker`, have no mapping;
-- `sync::Mutex`, `sync::RWMutex`, and `sync::WaitGroup` cannot be copied or moved. A Go program that copies one, which `go vet` reports, is unsupported.
+- `sync::Mutex`, `sync::RWMutex`, and `sync::WaitGroup` cannot be copied. A Go program that copies one, which `go vet` reports, is unsupported.
+- `sync::Mutex` and `sync::RWMutex` can be moved, so that a literal `&T{...}` of a struct that holds one, embedded or as a field, is `New<T>(T{...})`, as for any struct (see [Composite literals](#composite-literals)), which moves the literal into its allocation: `c := &counter{name: "c"}`, where `counter` embeds `sync.Mutex`, is `auto c = New<counter>(counter{.name = "c"s});`. The literal's lock is new and unlocked. A move keeps whether the lock is held, and its readers for an `RWMutex`, and leaves the source unlocked. A goroutine that waits for a lock holds its address, so moving a lock with waiters is a fatal error, `sync: move of a mutex with waiters`, which a translation cannot reach: only a literal is moved. A struct that holds a `sync::WaitGroup`, or a value of [Atomic values](#atomic-values), still cannot be moved, and its literal `&T{...}` is not covered yet.
 
 #### Locks that never suspend
 
@@ -3227,7 +3228,7 @@ The results are Go's:
 
 `CompareAndSwap` compares the stored value with `old` with `==` of two interfaces, which panics with `runtime error: comparing uncomparable type map[string]int` for an uncomparable type, as Go's does.
 
-The typed values cannot be copied or moved, as for `sync::Mutex`, which matches Go's rule that they are not copied after first use, a rule that `go vet` checks. A struct that holds one is therefore not copyable either. Go still lets such a struct be compared with `==` and printed with `fmt`. Neither is covered: the struct declares no `operator==`. The functions on `unsafe.Pointer`, such as `LoadPointer` and `CompareAndSwapPointer`, are not covered either.
+The typed values cannot be copied or moved, which matches Go's rule that they are not copied after first use, a rule that `go vet` checks. A struct that holds one is therefore not copyable either. Go still lets such a struct be compared with `==` and printed with `fmt`. Neither is covered: the struct declares no `operator==`. The functions on `unsafe.Pointer`, such as `LoadPointer` and `CompareAndSwapPointer`, are not covered either.
 
 ### Package-level variables
 
