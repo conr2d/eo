@@ -3,9 +3,17 @@
 //
 #pragma once
 #include <eo/core.h>
+#include <eo/io.h>
 #include <eo/io/fs.h>
+#include <eo/slices.h>
 #include <eo/syscall.h>
 
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <cerrno>
 #include <cstddef>
 #include <cstdio>
 #include <string>
@@ -117,5 +125,101 @@ struct File {
 // Go's os.Stdout and os.Stderr, which are variables, as in Go.
 inline ptr<File> Stdout = New<File>(File{1, "/dev/stdout"});
 inline ptr<File> Stderr = New<File>(File{2, "/dev/stderr"});
+
+namespace detail {
+
+  // Go's poll.FD.Read on a blocking descriptor: no read for an empty b, at most 1 GiB at a time, a
+  // retry on EINTR, the errno as a syscall.Errno, and io.EOF for a read of 0 bytes.
+  inline auto readFD(int fd, slice<uint8_t> b) -> std::tuple<int64_t, error> {
+    if (eo::len(b) == 0) {
+      return {0, nullptr};
+    }
+    auto want = static_cast<std::size_t>(std::min<int64_t>(eo::len(b), int64_t{1} << 30));
+    for (;;) {
+      auto n = ::read(fd, b.data(), want);
+      if (n < 0) {
+        if (errno == EINTR) {
+          continue;
+        }
+        return {0, syscall::Errno(static_cast<uint64_t>(errno))};
+      }
+      if (n == 0) {
+        return {0, io::EOF_};
+      }
+      return {static_cast<int64_t>(n), nullptr};
+    }
+  }
+
+} // namespace detail
+
+// Go's os.ReadFile, from Go 1.26's file.go: the whole contents of the named file, read into a buffer
+// of the size that fstat reports plus one byte, or 512 bytes when that is smaller. The buffer grows
+// by 512 bytes when it fills, or, for a file whose reported size is 0, when less than 512 bytes are
+// left, so the result has Go's capacity until it grows. A failure to open is a *fs.PathError with the
+// op "open", and a failure to read is one with the op "read", wrapping the syscall.Errno; a name with
+// a NUL byte fails to open with EINVAL. The file is opened with O_CLOEXEC, retrying on EINTR, as Go
+// opens it.
+inline auto ReadFile(std::string name) -> std::tuple<slice<uint8_t>, error> {
+  // Go's syscall.BytePtrFromString rejects a name with a NUL byte, which open(2) would truncate.
+  if (name.find('\0') != std::string::npos) {
+    return {nullptr, error(New<fs::PathError>(fs::PathError{"open", name, syscall::Errno(uint64_t{EINVAL})}))};
+  }
+  int fd = -1;
+  for (;;) {
+    fd = ::open(name.c_str(), O_RDONLY | O_CLOEXEC);
+    if (fd >= 0 || errno != EINTR) {
+      break;
+    }
+  }
+  if (fd < 0) {
+    auto e = syscall::Errno(static_cast<uint64_t>(errno));
+    return {nullptr, error(New<fs::PathError>(fs::PathError{"open", name, e}))};
+  }
+  struct closer {
+    int fd;
+    ~closer() {
+      ::close(fd);
+    }
+  } closeFile{fd};
+
+  // Go's statOrZero.
+  int64_t statSize = 0;
+  // Go's poll.FD.Fstat retries on EINTR.
+  struct stat st {};
+  auto rc = 0;
+  do {
+    rc = ::fstat(fd, &st);
+  } while (rc != 0 && errno == EINTR);
+  if (rc == 0) {
+    statSize = static_cast<int64_t>(st.st_size);
+  }
+
+  // Go's readFileContents.
+  auto zeroSize = statSize == 0;
+  auto size = statSize;
+  // one byte for final read at EOF, wrapping as Go's int does for a size of MaxInt64
+  size = static_cast<int64_t>(static_cast<uint64_t>(size) + 1);
+  constexpr int64_t minBuf = 512;
+  if (size < minBuf) {
+    size = minBuf;
+  }
+  auto data = eo::make_slice<uint8_t>(0, size);
+  for (;;) {
+    auto [n, err] = detail::readFD(fd, eo::subslice(data, eo::len(data), eo::cap(data)));
+    data = eo::subslice(data, 0, eo::len(data) + n);
+    if (err != nullptr) {
+      if (err == io::EOF_) {
+        err = nullptr;
+      } else {
+        err = error(New<fs::PathError>(fs::PathError{"read", name, err}));
+      }
+      return {data, err};
+    }
+    auto capRemain = eo::cap(data) - eo::len(data);
+    if (capRemain == 0 || (zeroSize && capRemain < minBuf)) {
+      data = slices::Grow(data, minBuf);
+    }
+  }
+}
 
 } // namespace eo::os

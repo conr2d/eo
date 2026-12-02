@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"strconv"
 )
 
 // Celsius is a temperature, with a String method.
@@ -90,6 +91,35 @@ func (c Code) Error() string {
 type Reading struct {
 	T   Celsius
 	Day Weekday
+}
+
+// Level is an enumeration whose String method is the one that stringer generates.
+type Level uint8
+
+const (
+	Low Level = 1 + iota
+	Mid
+	High
+)
+
+func _() {
+	// An "invalid array index" compiler error signifies that the constant values have changed.
+	var x [1]struct{}
+	_ = x[Low-1]
+	_ = x[Mid-2]
+	_ = x[High-3]
+}
+
+const _Level_name = "LowMidHigh"
+
+var _Level_index = [...]uint8{0, 3, 6, 10}
+
+func (i Level) String() string {
+	i -= 1
+	if i >= Level(len(_Level_index)-1) {
+		return "Level(" + strconv.FormatInt(int64(i+1), 10) + ")"
+	}
+	return _Level_name[_Level_index[i]:_Level_index[i+1]]
 }
 
 func main() {
@@ -185,4 +215,8 @@ func main() {
 		fmt.Println(i, ch)
 	}
 	fmt.Println(string(rune(letter)), string(letter), keys)
+
+	// An index, a slice bound, and a length of a defined integer type.
+	fmt.Println(Low, Mid, High, Level(0), Level(9))
+	fmt.Println(make([]int, Mid), []string{"a", "b", "c", "d"}[Mid:High])
 }

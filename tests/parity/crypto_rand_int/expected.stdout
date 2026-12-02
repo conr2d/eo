@@ -1,0 +1,14 @@
+5 <nil> 0
+5 <nil> 0
+43 <nil> 0
+2 <nil> 0
+299 <nil> 0
+255 <nil> 1
+128 <nil> 0
+128 <nil> 3
+0 <nil> 1
+<nil> EOF 0
+<nil> unexpected EOF 0
+recovered: crypto/rand: argument to Int is <= 0
+recovered: crypto/rand: argument to Int is <= 0
+true

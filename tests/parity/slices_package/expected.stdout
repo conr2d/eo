@@ -13,3 +13,8 @@ true
 [9 8 5 2 1]
 [al:1 di:1 ed:2 bob:3 cy:3]
 main.Names [y z]
+[-9 -2 0 5 8 8]
+["" "B" "a" "ab" "b"]
+[NaN -Inf -1 0.5 2.5 +Inf]
+[1 2 3 200]
+true

@@ -162,6 +162,14 @@ auto DeleteFunc(slice<E> s, F del) -> slice<E> {
   return eo::subslice(s, 0, i);
 }
 
+// slices.Sort(s): sorts s in place in increasing order, as cmp.Less orders the elements, so a NaN
+// sorts before any other number. Elements that are not less than each other, such as 0.0 and -0.0,
+// can end in another order than Go's, which Go leaves unspecified too.
+template<cmp::Ordered E>
+void Sort(slice<E> s) {
+  std::sort(s.begin(), s.end(), [](const E& a, const E& b) { return cmp::Less(a, b); });
+}
+
 // slices.SortFunc(s, cmp): sorts s in place by cmp, which returns a negative number, zero, or a
 // positive number. Go leaves the order of equal elements unspecified, and so does Eo, whose order can
 // differ from Go's. cmp must be a strict weak order, as Go requires for a meaningful result.

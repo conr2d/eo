@@ -1,11 +1,15 @@
 #include <eo/errors.h>
 #include <eo/fmt.h>
+#include <eo/strconv.h>
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <string_view>
 
 using namespace eo;
+
+const std::string _Level_name = "LowMidHigh"s;
 
 struct Celsius;
 struct Fahrenheit;
@@ -20,6 +24,7 @@ struct Op;
 struct Kelvin;
 struct Code;
 struct Reading;
+struct Level;
 
 // Celsius is a temperature, with a String method.
 struct Celsius : eo::defined<Celsius, double> {
@@ -126,11 +131,27 @@ struct Reading {
   auto operator==(const Reading&) const -> bool = default;
 };
 
+// Level is an enumeration whose String method is the one that stringer generates.
+struct Level : eo::defined<Level, uint8_t> {
+  using defined::defined;
+  static constexpr std::string_view _eo_name = "main.Level";
+
+  static auto String(Level i) -> std::string;
+
+  using _eo_methods = eo::methods<eo::method<&Level::String, "String">>;
+};
+
 constexpr Weekday Sunday = Weekday{0};
 constexpr Weekday Monday = Weekday{1};
 constexpr Weekday Tuesday = Weekday{2};
 
 const Name Default = Name{"anon"s};
+
+constexpr Level Low = Level{1};
+constexpr Level Mid = Level{2};
+constexpr Level High = Level{3};
+
+std::array<uint8_t, 4> _Level_index{};
 
 auto Celsius::ToF(Celsius c) -> Fahrenheit {
   return Fahrenheit(c * Celsius{9.0} / Celsius{5.0} + Celsius{32.0});
@@ -177,6 +198,14 @@ auto Op::Twice(Op f, int64_t x) -> int64_t {
 
 auto Code::Error(Code c) -> std::string {
   return fmt::Sprintf("code %d"s, uint8_t(c));
+}
+
+auto Level::String(Level i) -> std::string {
+  i -= Level{1};
+  if (i >= Level{3}) {
+    return "Level("s + strconv::FormatInt(int64_t(i + Level{1}), 10) + ")"s;
+  }
+  return eo::substr(_Level_name, eo::at(_Level_index, uint8_t(i)), eo::at(_Level_index, uint8_t(i + Level{1})));
 }
 
 func<> eo_main() {
@@ -273,5 +302,15 @@ func<> eo_main() {
     fmt::Println(i, ch);
   }
   fmt::Println(eo::string_from_rune(int32_t(letter)), eo::string_from_rune(int64_t(letter)), keys);
+
+  // An index, a slice bound, and a length of a defined integer type.
+  fmt::Println(Low, Mid, High, Level{0}, Level{9});
+  fmt::Println(eo::make_slice<int64_t>(uint8_t(Mid)),
+    eo::subslice(slice<std::string>::of({"a"s, "b"s, "c"s, "d"s}), uint8_t(Mid), uint8_t(High)));
+  co_return;
+}
+
+func<> eo_init() {
+  _Level_index = std::array<uint8_t, 4>{0, 3, 6, 10};
   co_return;
 }

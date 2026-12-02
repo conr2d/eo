@@ -1,4 +1,5 @@
 #include <eo/fmt.h>
+#include <eo/math.h>
 #include <eo/slices.h>
 
 #include <cstdint>
@@ -10,6 +11,11 @@ using namespace eo;
 struct Names : eo::defined<Names, slice<std::string>> {
   using defined::defined;
   static constexpr std::string_view _eo_name = "main.Names";
+};
+
+struct ID : eo::defined<ID, uint8_t> {
+  using defined::defined;
+  static constexpr std::string_view _eo_name = "main.ID";
 };
 
 void deleteAt(slice<int64_t> s, int64_t i, int64_t j) {
@@ -84,5 +90,24 @@ func<> eo_main() {
   auto names = Names(slice<std::string>::of({"x"s, "y"s, "z"s}));
   names = Names(slices::Delete(slices::Clone(names), 0, 1));
   fmt::Printf("%T %v\n"s, names, names);
+
+  // Sort orders as cmp.Less does: a NaN first, then increasing values.
+  auto ints = slice<int64_t>::of({5, -2, 8, 0, -9, 8});
+  slices::Sort(ints);
+  fmt::Println(ints);
+  auto strs = slice<std::string>::of({"b"s, ""s, "ab"s, "a"s, "B"s});
+  slices::Sort(strs);
+  fmt::Printf("%q\n"s, strs);
+  auto _eo_call_11 = math::NaN();
+  auto _eo_call_12 = math::Inf(1);
+  auto _eo_call_13 = math::Inf(-1);
+  auto floats = slice<double>::of({2.5, _eo_call_11, -1.0, _eo_call_12, _eo_call_13, 0.5});
+  slices::Sort(floats);
+  fmt::Println(floats);
+  auto ids = slice<ID>::of({ID{3}, ID{1}, ID{200}, ID{2}});
+  slices::Sort(ids);
+  fmt::Println(ids);
+  slices::Sort(none);
+  fmt::Println(none == nullptr);
   co_return;
 }
