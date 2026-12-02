@@ -3,5 +3,12 @@ missing d0
 missing d0
 *main.chanStore 14850 0
 7
+recovered: boom
+true 8
+3 <nil>
 7 <nil>
+recovered: <nil>
+7 <nil>
+a Getter that is a Store
+false false
 recovered: runtime error: invalid memory address or nil pointer dereference

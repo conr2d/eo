@@ -1791,10 +1791,10 @@ auto [v, err] = co_await s.Get("a"s);
 ```
 
 - The table matches a method by its translated signature, so a coroutine method `func<R>(A...)` implements the interface method of that signature, for a conversion and for a type assertion `x.(I)` alike.
-- The coroutine copies its receiver and arguments into its frame when it is called, so it does not depend on the interface value after the call.
+- The coroutine of a translated method copies its receiver and arguments into its frame when it is called, so it does not depend on the interface value after the call.
 - A call through a nil interface panics when the call is made, before it is awaited, as Go panics at the call.
-- A forwarder of a promoted coroutine method returns the coroutine of the call in the same way, as `return _eo_receiver->Mutex.Lock();` for a promoted `sync.Mutex`'s `Lock`, which returns `func<>`.
-- Every method that implements a coroutine interface method must then be a coroutine. A type with a method of that name that is a plain function cannot be converted to the interface, which does not compile, and is not covered yet.
+- A forwarder of a promoted coroutine method returns the coroutine of the call in the same way, as `return _eo_receiver->Mutex.Lock();` for a promoted `sync.Mutex`'s `Lock`, which returns `func<>`. That coroutine refers to the embedded field, not to a copy of the receiver, so it relies on the object staying alive while it runs. A translation awaits the call in the full expression that makes it, as `co_await l.Lock()`, where the interface value or the pointer that the call goes through holds the object.
+- Every method that implements a coroutine interface method must then be a coroutine. A type with a method of that name that is a plain function is not covered yet: its conversion to the interface does not compile, and a type assertion `x.(I)` of it fails at run time, where Go's succeeds.
 
 #### Interface values
 
