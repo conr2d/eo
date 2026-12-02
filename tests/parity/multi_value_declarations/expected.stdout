@@ -14,5 +14,6 @@ v [a b blank var]
 new old [a b blank var mid]
 1 10
 [a b blank var mid p q]
+3 new! [a b blank var mid p q s1 s2]
 recovered: boom
 1

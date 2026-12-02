@@ -1944,6 +1944,7 @@ auto w = _eo_value_3;
 
 - The tuple's element types are the translated types of the operands on the left. A new variable has the type that Go gives it, which is the default type for an untyped constant, and `_` takes the type of its right operand. Each right operand is written as it would be in an assignment to its left operand, as in [Assigning several values](#assigning-several-values).
 - `_eo_value_<n>` counts the temporaries from 0 through the enclosing function, in the order they are declared, as `_eo_call_<n>` does, with a count of its own.
+- For [Evaluation order](#evaluation-order), the braced list is one full expression with no outermost operation, as for `return`. Two ordered operations in different operands need no temporary, and an operand that needs one, as in `x, z := g(f(), h()), x`, gets its `_eo_call_<n>` before the binding.
 
 Go evaluates every right operand before it declares or assigns any operand on the left. Form 2 assigns nothing. In form 1, C++ declares each variable right after its operand, but no operand can tell: the new variables are not in scope in Go's right side, and a panic in a later operand leaves the earlier ones unreachable. In form 3, a variable that is not new can be read by a later operand, directly or through a function, and must keep its old value until every operand is evaluated, so the braced list evaluates them all, left to right, before any assignment. A panic in a right operand then leaves every operand on the left unchanged, as in Go.
 

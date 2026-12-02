@@ -19,6 +19,10 @@ func f(s string, v int) int {
 	return v
 }
 
+func add(a, b int) int {
+	return a + b
+}
+
 func boom() int {
 	panic("boom")
 }
@@ -95,6 +99,10 @@ func main() {
 	// All blank: each operand is still evaluated, in order.
 	var _, _ = f("p", 0), f("q", 0)
 	fmt.Println(calls)
+
+	// Temporaries: an operand that needs temporaries of its own gets them before the binding.
+	sum, msg := add(f("s1", 1), f("s2", 2)), msg+"!"
+	fmt.Println(sum, msg, calls)
 
 	// Temporaries: a panic on the right leaves the reused variable unchanged.
 	fmt.Println(partial())

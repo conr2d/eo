@@ -21,6 +21,10 @@ auto f(std::string s, int64_t v) -> int64_t {
   return v;
 }
 
+auto add(int64_t a, int64_t b) -> int64_t {
+  return a + b;
+}
+
 auto boom() -> int64_t {
   panic("boom"s);
 }
@@ -129,6 +133,15 @@ func<> eo_main() {
   static_cast<void>(f("p"s, 0));
   static_cast<void>(f("q"s, 0));
   fmt::Println(calls);
+
+  // Temporaries: an operand that needs temporaries of its own gets them before the binding.
+  auto _eo_call_0 = f("s1"s, 1);
+  auto _eo_call_1 = f("s2"s, 2);
+  auto _eo_call_2 = add(_eo_call_0, _eo_call_1);
+  auto [_eo_value_13, _eo_value_14] = std::tuple<int64_t, std::string>{_eo_call_2, msg + "!"s};
+  auto sum = _eo_value_13;
+  msg = _eo_value_14;
+  fmt::Println(sum, msg, calls);
 
   // Temporaries: a panic on the right leaves the reused variable unchanged.
   fmt::Println(partial());
