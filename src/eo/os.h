@@ -122,6 +122,10 @@ struct File {
     eo::method<&File::WriteString, "WriteString">>;
 };
 
+// Go's os.Args: the command-line arguments, starting with the program name, which eo::main stores
+// before the program's initialization runs.
+inline slice<std::string> Args{};
+
 // Go's os.Stdout and os.Stderr, which are variables, as in Go.
 inline ptr<File> Stdout = New<File>(File{1, "/dev/stdout"});
 inline ptr<File> Stderr = New<File>(File{2, "/dev/stderr"});

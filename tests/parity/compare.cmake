@@ -45,6 +45,13 @@ execute_process(
   ERROR_VARIABLE actual_stderr
   TIMEOUT ${TIMEOUT})
 
+# A case whose output holds what a translation cannot reproduce, such as Go's source positions or
+# timings, rewrites it in normalize.cmake, which edits actual_stdout. expected.stdout holds Go's
+# output rewritten the same way.
+if(EXISTS "${CASE_DIR}/normalize.cmake")
+  include("${CASE_DIR}/normalize.cmake")
+endif()
+
 file(READ "${CASE_DIR}/expected.stdout" expected_stdout)
 set(expected_exitcode 0)
 if(EXISTS "${CASE_DIR}/expected.exitcode")

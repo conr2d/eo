@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 //
 #include <eo/go.h>
+#include <eo/os.h>
 
 #include <cstdlib>
 
@@ -26,6 +27,10 @@ func<> run_main() {
 } // namespace
 
 int main(int argc, char** argv) {
+  os::Args = slice<std::string>::allocate(argc, argc);
+  for (auto i = 0; i < argc; i++) {
+    os::Args.data()[i] = argv[i];
+  }
   // When main returns, a Go program exits at once without waiting for other goroutines. An uncaught
   // panic exits with status 2. A runtime.Goexit in the main goroutine leaves the other goroutines
   // running.

@@ -8,6 +8,7 @@ Each directory here is one behavioral parity case:
 | `main.cpp` | C++ translation, written by following [the deterministic translation rules](../../docs/TRANSLATION_RULES.md). A case of several files has a `cpp` directory instead (see [Several files](#several-files)). |
 | `expected.stdout` | Golden stdout, generated from `main.go`. |
 | `expected.exitcode` | Golden exit status, present only when it is not 0. |
+| `normalize.cmake` | Optional. A CMake script that rewrites `actual_stdout` before it is compared, for output that a translation cannot reproduce, such as the source positions and timings in a `testing` report. `expected.stdout` holds Go's output rewritten the same way. |
 | `KNOWN_GAP` | Optional. Marks the C++ translation as a known gap. The first line names the one expected mismatch (`exitcode`, `stdout`, or `timeout`). The rest says why. |
 | `KNOWN_GAP.<variant>` | Same as `KNOWN_GAP`, for a variant registered with `eo_add_parity_variant`. |
 | `KNOWN_GAP.stdout`, `KNOWN_GAP.<variant>.stdout` | The exact stdout the C++ side writes, before it is killed for a `timeout` gap. Required for `stdout` and `timeout` gaps, and compared whenever present. |

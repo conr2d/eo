@@ -1,0 +1,161 @@
+// The testing package: logs, errors, Fatal and Skip with deferred calls, a skip after a failure,
+// subtests with rewritten, duplicate, and empty names, a failing nested subtest, cleanups, Helper, a
+// subtest that calls FailNow on its parent, and the -test.v and -test.skip flags, which main adds to
+// os.Args. normalize.cmake rewrites Go's source positions and the durations.
+#include <eo/fmt.h>
+#include <eo/os.h>
+#include <eo/regexp.h>
+#include <eo/testing.h>
+
+#include <string>
+#include <tuple>
+
+using namespace eo;
+
+auto matchString(std::string pat, std::string str) -> std::tuple<bool, error> {
+  auto [re, err] = regexp::Compile(pat);
+  if (err != nullptr) {
+    return {false, err};
+  }
+  return {regexp::Regexp::MatchString(re, str), nullptr};
+}
+
+auto TestPass(ptr<testing::T> t) -> func<> {
+  testing::T::Log(t, "one"s, int64_t{2});
+  testing::T::Logf(t, "multi\nline %d"s, int64_t{3});
+  testing::T::Logf(t, "no newline added\n"s);
+  co_return;
+}
+
+auto TestErrors(ptr<testing::T> t) -> func<> {
+  eo_defer_scope;
+  try {
+    auto _eo_defer_arg_0_0 = std::string{"deferred in TestErrors"s};
+    eo_defer([=] { fmt::Println(_eo_defer_arg_0_0); });
+    testing::T::Error(t, "first"s, "error"s);
+    testing::T::Errorf(t, "second %q"s, "error"s);
+    fmt::Println("failed:"s, testing::T::Failed(t));
+    eo_defer_run;
+  } catch (...) {
+    eo_defer_panic;
+  }
+  co_return;
+}
+
+auto TestFatal(ptr<testing::T> t) -> func<> {
+  eo_defer_scope;
+  try {
+    auto _eo_defer_arg_0_0 = std::string{"deferred after Fatal"s};
+    eo_defer([=] { fmt::Println(_eo_defer_arg_0_0); });
+    testing::T::Fatalf(t, "stop %d"s, int64_t{1});
+    fmt::Println("unreachable"s);
+    eo_defer_run;
+  } catch (...) {
+    eo_defer_panic;
+  }
+  co_return;
+}
+
+auto TestSkip(ptr<testing::T> t) -> func<> {
+  testing::T::Skip(t, "skipping"s, "now"s);
+  fmt::Println("unreachable"s);
+  co_return;
+}
+
+auto TestSkipAfterFail(ptr<testing::T> t) -> func<> {
+  testing::T::Error(t, "fail first"s);
+  testing::T::SkipNow(t);
+  co_return;
+}
+
+auto TestSubtests(ptr<testing::T> t) -> func<> {
+  testing::T::Cleanup(t, [=]() mutable -> func<> {
+    fmt::Println("cleanup 1 of"s, testing::T::Name(t));
+    co_return;
+  });
+  testing::T::Cleanup(t, [=]() mutable -> func<> {
+    fmt::Println("cleanup 2 of"s, testing::T::Name(t));
+    co_return;
+  });
+  auto ok = co_await testing::T::Run(t, "a b"s, [=](ptr<testing::T> t) mutable -> func<> {
+    fmt::Println("in"s, testing::T::Name(t));
+    co_return;
+  });
+  fmt::Println("a b ok:"s, ok);
+  co_await testing::T::Run(t, "dup"s, [=](ptr<testing::T> t) mutable -> func<> {
+    fmt::Println("in"s, testing::T::Name(t));
+    co_return;
+  });
+  co_await testing::T::Run(t, "dup"s, [=](ptr<testing::T> t) mutable -> func<> {
+    fmt::Println("in"s, testing::T::Name(t));
+    co_return;
+  });
+  co_await testing::T::Run(t, "dup#01"s, [=](ptr<testing::T> t) mutable -> func<> {
+    fmt::Println("in"s, testing::T::Name(t));
+    co_return;
+  });
+  co_await testing::T::Run(t, ""s, [=](ptr<testing::T> t) mutable -> func<> {
+    fmt::Println("in"s, testing::T::Name(t));
+    co_return;
+  });
+  co_await testing::T::Run(t, "tab\tandé"s, [=](ptr<testing::T> t) mutable -> func<> {
+    fmt::Println("in"s, testing::T::Name(t));
+    co_return;
+  });
+  ok = co_await testing::T::Run(t, "fails"s, [=](ptr<testing::T> t) mutable -> func<> {
+    testing::T::Cleanup(t, [=]() mutable -> func<> {
+      fmt::Println("cleanup of"s, testing::T::Name(t));
+      co_return;
+    });
+    co_await testing::T::Run(t, "nested"s, [=](ptr<testing::T> t) mutable -> func<> {
+      testing::T::Log(t, "nested log"s);
+      testing::T::Fatal(t, "nested fatal"s);
+      co_return;
+    });
+    testing::T::Log(t, "after nested"s);
+  });
+  fmt::Println("fails ok:"s, ok);
+  co_await testing::T::Run(t, "excluded"s, [=](ptr<testing::T> t) mutable -> func<> {
+    fmt::Println("unreachable"s);
+    co_return;
+  });
+  testing::T::Log(t, "end of subtests"s);
+}
+
+auto TestHelper(ptr<testing::T> t) -> func<> {
+  auto helper = [=]() mutable {
+    testing::T::Helper(t);
+    testing::T::Log(t, "from helper"s);
+  };
+  helper();
+  co_return;
+}
+
+auto TestFailNowParent(ptr<testing::T> t) -> func<> {
+  co_await testing::T::Run(t, "child"s, [=](ptr<testing::T> c) mutable -> func<> {
+    testing::T::FailNow(t);
+    co_return;
+  });
+  fmt::Println("unreachable"s);
+}
+
+auto TestLast(ptr<testing::T> t) -> func<> {
+  fmt::Println("last ran"s);
+  co_return;
+}
+
+func<> eo_main() {
+  os::Args = eo::append(os::Args, {"-test.v"s, "-test.skip=TestSubtests/excluded"s});
+  auto _eo_list_0 = slice<testing::InternalTest>::of({
+    testing::InternalTest{"TestPass"s, TestPass},
+    testing::InternalTest{"TestErrors"s, TestErrors},
+    testing::InternalTest{"TestFatal"s, TestFatal},
+    testing::InternalTest{"TestSkip"s, TestSkip},
+    testing::InternalTest{"TestSkipAfterFail"s, TestSkipAfterFail},
+    testing::InternalTest{"TestSubtests"s, TestSubtests},
+    testing::InternalTest{"TestHelper"s, TestHelper},
+    testing::InternalTest{"TestFailNowParent"s, TestFailNowParent},
+    testing::InternalTest{"TestLast"s, TestLast},
+  });
+  co_await testing::Main(matchString, _eo_list_0, nullptr, nullptr);
+}
