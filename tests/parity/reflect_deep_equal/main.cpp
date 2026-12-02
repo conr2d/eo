@@ -92,6 +92,26 @@ func<> eo_main() {
     map<std::string, slice<int64_t>>::of({{"a"s, slice<int64_t>::of({1})}}));
   check("maps keys differ"s, map<std::string, int64_t>::of({{"a"s, 1}}), map<std::string, int64_t>::of({{"b"s, 1}}));
   check("nil and empty map"s, map<std::string, int64_t>{}, map<std::string, int64_t>::of({}));
+  // Values that differ after equal ones, whose copies an implementation might find at the
+  // addresses of copies it already compared.
+  check("maps of slices"s,
+    map<std::string, slice<int64_t>>::of({{"a"s, slice<int64_t>::of({1})},
+      {"b"s, slice<int64_t>::of({2})},
+      {"c"s, slice<int64_t>::of({3})},
+      {"d"s, slice<int64_t>::of({4})}}),
+    map<std::string, slice<int64_t>>::of({{"a"s, slice<int64_t>::of({1})},
+      {"b"s, slice<int64_t>::of({2})},
+      {"c"s, slice<int64_t>::of({3})},
+      {"d"s, slice<int64_t>::of({5})}}));
+  check("maps of interfaces"s,
+    map<std::string, any>::of({{"a"s, slice<int64_t>::of({1})},
+      {"b"s, slice<int64_t>::of({2})},
+      {"c"s, slice<int64_t>::of({3})},
+      {"d"s, slice<int64_t>::of({4})}}),
+    map<std::string, any>::of({{"a"s, slice<int64_t>::of({1})},
+      {"b"s, slice<int64_t>::of({2})},
+      {"c"s, slice<int64_t>::of({3})},
+      {"d"s, slice<int64_t>::of({5})}}));
 
   check("arrays"s, std::array<int64_t, 2>{1, 2}, std::array<int64_t, 2>{1, 2});
   check("arrays differ"s, std::array<int64_t, 2>{1, 2}, std::array<int64_t, 2>{2, 1});

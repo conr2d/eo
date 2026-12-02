@@ -57,6 +57,14 @@ func main() {
 	check("maps", map[string][]int{"a": {1}}, map[string][]int{"a": {1}})
 	check("maps keys differ", map[string]int{"a": 1}, map[string]int{"b": 1})
 	check("nil and empty map", map[string]int(nil), map[string]int{})
+	// Values that differ after equal ones, whose copies an implementation might find at the
+	// addresses of copies it already compared.
+	check("maps of slices",
+		map[string][]int{"a": {1}, "b": {2}, "c": {3}, "d": {4}},
+		map[string][]int{"a": {1}, "b": {2}, "c": {3}, "d": {5}})
+	check("maps of interfaces",
+		map[string]any{"a": []int{1}, "b": []int{2}, "c": []int{3}, "d": []int{4}},
+		map[string]any{"a": []int{1}, "b": []int{2}, "c": []int{3}, "d": []int{5}})
 
 	check("arrays", [2]int{1, 2}, [2]int{1, 2})
 	check("arrays differ", [2]int{1, 2}, [2]int{2, 1})

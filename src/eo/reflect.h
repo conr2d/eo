@@ -1360,10 +1360,18 @@ namespace detail {
   // Visited comparisons are stored in a map indexed by visit.
   using visit = std::tuple<uintptr_t, uintptr_t, const eo::detail::rtype*>;
 
+  // The visited comparisons, and the storage of their values. Go's map keeps the pointers alive, so
+  // no later value can be found at the address of one already visited. A Value from MapIndex or
+  // MapRange holds a copy, which would otherwise be freed and its address reused.
+  struct visited_set {
+    std::set<visit> visits;
+    std::vector<std::shared_ptr<void>> storage;
+  };
+
   // Tests for deep equality using reflected types. The map argument tracks
   // comparisons that have already been seen, which allows short circuiting on
   // recursive types.
-  inline auto deepValueEqual(Value v1, Value v2, std::set<visit>& visited) -> bool {
+  inline auto deepValueEqual(Value v1, Value v2, visited_set& visited) -> bool {
     if (!Value::IsValid(v1) || !Value::IsValid(v2)) {
       return Value::IsValid(v1) == Value::IsValid(v2);
     }
@@ -1409,12 +1417,14 @@ namespace detail {
 
       // Short circuit if references are already seen.
       auto v = visit{addr1, addr2, v1._eo_typ};
-      if (visited.contains(v)) {
+      if (visited.visits.contains(v)) {
         return true;
       }
 
       // Remember for later.
-      visited.insert(v);
+      visited.visits.insert(v);
+      visited.storage.push_back(v1._eo_ptr);
+      visited.storage.push_back(v2._eo_ptr);
     }
 
     switch (Value::kind(v1)) {
@@ -1583,7 +1593,7 @@ inline auto DeepEqual(const any& x, const any& y) -> bool {
   if (v1._eo_typ != v2._eo_typ) {
     return false;
   }
-  auto visited = std::set<detail::visit>{};
+  auto visited = detail::visited_set{};
   return detail::deepValueEqual(v1, v2, visited);
 }
 

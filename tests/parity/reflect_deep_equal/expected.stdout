@@ -18,6 +18,8 @@ NaN maps false
 maps true
 maps keys differ false
 nil and empty map false
+maps of slices false
+maps of interfaces false
 arrays true
 arrays differ false
 bytes true
