@@ -1,6 +1,7 @@
 // Anonymous struct types inside functions: the table of a table-driven loop, with grouped fields
 // and a nested anonymous struct, a zero value assigned from a literal of the identical type, ==,
-// a pointer, a map value, a copy, a type first spelled in a function literal, and printing.
+// a pointer, a map value, a copy, a type spelled only in a function literal, which is defined in
+// the literal's body, a field of a local type declared in a nested block, and printing.
 package main
 
 import "fmt"
@@ -57,6 +58,12 @@ func values() {
 
 	ss := []struct{ v []int }{{[]int{1, 2}}, {nil}}
 	fmt.Println(len(ss[0].v), ss[1].v == nil)
+
+	{
+		type pair struct{ l, r int }
+		w := struct{ p pair }{pair{1, 2}}
+		fmt.Println(w.p.r, w)
+	}
 }
 
 func main() {

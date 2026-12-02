@@ -1,6 +1,7 @@
 // Anonymous struct types inside functions: the table of a table-driven loop, with grouped fields
 // and a nested anonymous struct, a zero value assigned from a literal of the identical type, ==,
-// a pointer, a map value, a copy, a type first spelled in a function literal, and printing.
+// a pointer, a map value, a copy, a type spelled only in a function literal, which is defined in
+// the literal's body, a field of a local type declared in a nested block, and printing.
 #include <eo/fmt.h>
 
 #include <cstdint>
@@ -69,12 +70,12 @@ void values() {
   auto m = map<std::string, _eo_struct_2>::of({{"a"s, _eo_struct_2{1}}, {"b"s, _eo_struct_2{.c = 2}}});
   fmt::Println(eo::map_get(m, "a"s).c, eo::map_get(m, "b"s).c, eo::map_get(m, "z"s).c, eo::len(m));
 
-  struct _eo_struct_3 {
-    std::string k{};
+  auto f = [=]() mutable -> std::string {
+    struct _eo_struct_3 {
+      std::string k{};
 
-    auto operator==(const _eo_struct_3&) const -> bool = default;
-  };
-  auto f = [=]() -> std::string {
+      auto operator==(const _eo_struct_3&) const -> bool = default;
+    };
     auto s = _eo_struct_3{"in literal"s};
     return s.k;
   };
@@ -87,6 +88,21 @@ void values() {
   };
   auto ss = slice<_eo_struct_4>::of({_eo_struct_4{slice<int64_t>::of({1, 2})}, _eo_struct_4{nullptr}});
   fmt::Println(eo::len(eo::at(ss, 0).v), eo::at(ss, 1).v == nullptr);
+
+  {
+    struct pair {
+      int64_t l{}, r{};
+
+      auto operator==(const pair&) const -> bool = default;
+    };
+    struct _eo_struct_5 {
+      pair p{};
+
+      auto operator==(const _eo_struct_5&) const -> bool = default;
+    };
+    auto w = _eo_struct_5{pair{1, 2}};
+    fmt::Println(w.p.r, w);
+  }
 }
 
 func<> eo_main() {

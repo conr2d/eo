@@ -882,7 +882,15 @@ A struct type declared inside a function cannot have static data members in C++,
 
 #### Anonymous struct types
 
-An anonymous struct type inside a function body, such as the element type of a table in a table-driven test, is a local struct named `_eo_struct_<n>`. `n` counts the anonymous struct types of the function declaration from 0, in the order of their `struct` keywords in the source, including those inside its function literals. An anonymous struct type that is identical to one counted before it in the same function, with the same field names, types, and tags in the same order, is that type and takes no number. The struct is defined as a struct declared inside a function is, with its fields and `operator==` (see [Declaration order](#declaration-order)), immediately before the statement at the top level of the function body that first spells it, so the rest of the function and its function literals see it. A struct that holds another anonymous struct by value is defined after it, as in [Declaration order](#declaration-order). An elided literal spells the type, as for any struct:
+An anonymous struct type inside a function body, such as the element type of a table in a table-driven test, is a local struct named `_eo_struct_<n>`. `n` counts the anonymous struct types of the function declaration from 0, in the order of their `struct` keywords in the source, including those inside its function literals. `struct{}`, which is `eo::empty_struct`, and the `struct` keyword of a local type declaration, `type T struct{ ... }`, which declares `T`, are not counted, though an anonymous struct type in the fields of `T` is. An anonymous struct type that is identical to one counted before it in the same function, with the same field names, types, and tags in the same order, is that type and takes no number.
+
+The struct is defined as a struct declared inside a function is, with its fields and `operator==` (see [Declaration order](#declaration-order)):
+
+- in the innermost block that holds every spelling of the type, such as the function body, a nested block, or the body of a function literal, so a field may name a local type declared in that block. When the statements of that block are in the `try` block of the [defer form](#defer), the definition is in the `try` block, as they are;
+- before the statement of that block that first spells it, and before that statement's temporaries and its label, if any, since a temporary's initializer may spell the type first;
+- after every anonymous struct type that its fields spell, by value or inside a pointer, slice, map, channel, or function type, and otherwise in the order of `n`.
+
+An elided literal spells the type, as for any struct:
 
 ```go
 for _, tt := range []struct {
@@ -918,7 +926,7 @@ for (auto [_eo_range_key, tt] : eo::range(slice<_eo_struct_0>::of({
 }
 ```
 
-Like any struct declared inside a function, it has no `_eo_name`, so converting it to an interface is not covered, and `reflect` sees no tags.
+Like any struct declared inside a function, it has no `_eo_name`, so converting it to an interface is not covered, and `reflect` sees no tags. The same holds for a slice, pointer, map, channel, or function type that contains it, so `%T` and type assertions are not covered for those either.
 
 #### Printing
 
@@ -927,7 +935,7 @@ Like any struct declared inside a function, it has no `_eo_name`, so converting 
 #### Struct forms not covered yet
 
 - printing a struct with a field whose name starts with an upper-case letter that is not ASCII, which Go exports and Eo does not (see [Printing methods](#printing-methods));
-- anonymous struct types other than `struct{}` outside a function body, as in a package-level declaration, a function signature, or a field of a package-level struct, two identical anonymous struct types in different functions, which are one type in Go, conversions between struct types, and blank fields `_`;
+- anonymous struct types other than `struct{}` outside a function body, as in a package-level declaration, a function signature, or a field of a package-level struct, two identical anonymous struct types in different functions, which are one type in Go, conversions between struct types, assigning a value of an anonymous struct type to a variable of a named struct type with the same underlying type, or the reverse, which Go allows without a conversion, and blank fields `_`;
 - a method named after its own struct, which C++ does not allow, and a local struct type hidden by a member or a local variable where the translation spells it (see [Package-level names hidden by members](#package-level-names-hidden-by-members));
 - generic struct types, such as `type List[T any] struct`, and type aliases, such as `type A = B`.
 
