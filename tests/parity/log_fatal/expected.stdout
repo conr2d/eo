@@ -1,0 +1,5 @@
+start
+level=INFO msg="to stdout" n=1
+fatal: print
+true
+fatal: bye 1

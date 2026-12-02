@@ -1,0 +1,557 @@
+-- kinds
+0 Any Any
+1 Bool Bool
+2 Duration Duration
+3 Float64 Float64
+4 Int64 Int64
+5 String String
+6 Time Time
+7 Uint64 Uint64
+8 Group Group
+9 LogValuer LogValuer
+10 <unknown slog.Kind> <unknown slog.Kind>
+<unknown slog.Kind>
+-- value equal
+0 Any ........................
+1 Int64 ........................
+2 Int64 ........................
+3 Float64 ........................
+4 Float64 ........................
+5 Bool ........................
+6 Bool ........................
+7 Time ........................
+8 Time ........................
+9 Time ........................
+10 Time ........................
+11 Time ........................
+12 Any ........................
+13 Any ........................
+14 Group ........................
+15 Group ........................
+16 Group ........................
+17 Duration ........................
+18 Duration ........................
+19 String ........................
+20 String ........................
+21 Float64 .....................x..
+22 Any ........................
+23 Uint64 ........................
+uncomparable: runtime error: comparing uncomparable type []int
+-- value string
+Int64 "-3"
+Uint64 "1"
+Float64 "0.15"
+Float64 "1e+21"
+Float64 "-Inf"
+Bool "true"
+String "foo"
+Time "2000-01-02 03:04:05 +0000 UTC"
+Time "2300-01-01 00:00:00 +0000 UTC"
+Time "0001-01-01 00:00:00 +0000 UTC"
+Duration "3s"
+Group "[a=1 b=true]"
+Group "[]"
+Any "<nil>"
+Any "[x y]"
+Any "Hoek, Ren"
+LogValuer "{a b}"
+Any "WARN"
+Any "6"
+Any "<nil>"
+-- any value
+Int64 1 true
+Float64 1.5 true
+Float64 2.5 true
+String s true
+Bool true true
+Time 2000-01-02 03:04:05 +0000 UTC true
+Duration 1h0m0s true
+Group [i=3] true
+Int64 4 true
+Uint64 2 true
+Uint64 3 true
+Uint64 4 true
+Uint64 5 true
+Uint64 6 true
+Uint64 7 true
+Int64 8 true
+Int64 9 true
+Int64 10 true
+Int64 11 true
+-- value any
+Any <nil>
+Any ERROR+88
+Any UTC
+Any Bool
+Group [a=1]
+Int64 2
+Uint64 3
+Bool true
+Duration 1m0s
+Time 0001-01-01 00:00:00 +0000 UTC
+Float64 3.14
+String foo
+Any b, a
+slog.Kind slog.Level *time.Location
+-- accessors
+-5 5 2.5 true
+1m0s 2000-01-02 03:04:05 +0000 UTC
+Value kind is String, not Int64
+Value kind is Int64, not Uint64
+Value kind is Int64, not Bool
+Value kind is Int64, not Float64
+Value kind is Int64, not Duration
+Value kind is Int64, not Time
+Group: bad kind
+interface conversion: slog.Kind is not slog.LogValuer: missing method LogValue
+nil Handler
+-- log value
+LogValuer replaced replaced String
+true LogValue called too many times on Value of type *main.replace
+2 a=1 LogValuer
+true true
+-- value time
+0001-01-01 00:00:00 +0000 UTC true true
+1970-01-12 13:46:40 +0000 UTC true true
+2300-01-01 00:00:00 +0000 UTC true true
+2000-01-02 03:04:05.000000006 +0100 X true true
+-- empty group
+[a=1 g3=[g4=[b=2]]] 2 2
+x=[a=1]
+args=[a=1 b=c=2 !BADKEY=3 !BADKEY=d]
+-- attrs
+s=v String false true
+i64=-1 Int64 false true
+i=2 Int64 false true
+u=3 Uint64 false true
+f=1.5 Float64 false true
+b=false Bool false true
+t=2000-01-02 03:04:05 +0000 UTC Time false true
+d=1m30s Duration false true
+a=<nil> Any false true
+=<nil> Any true true
+true
+-- levels
+0 INFO INFO INFO
+8 ERROR ERROR ERROR
+10 ERROR+2 ERROR+2 ERROR+2
+6 WARN+2 WARN+2 WARN+2
+4 WARN WARN WARN
+3 INFO+3 INFO+3 INFO+3
+0 INFO INFO INFO
+1 INFO+1 INFO+1 INFO+1
+-3 DEBUG+1 DEBUG+1 DEBUG+1
+-4 DEBUG DEBUG DEBUG
+-6 DEBUG-2 DEBUG-2 DEBUG-2
+-104 DEBUG-100 DEBUG-100 DEBUG-100
+108 ERROR+100 ERROR+100 ERROR+100
+"INFO+1" <nil>
+INFO+1 <nil>
+INFO+1 <nil>
+WARN+3 <nil>
+"\x00\x00\x00\x00INFO+1" <nil>
+"DEBUG" -4 <nil>
+"INFO" 0 <nil>
+"WARN" 4 <nil>
+"ERROR" 8 <nil>
+"debug" -4 <nil>
+"iNfo" 0 <nil>
+"INFO+87" 87 <nil>
+"Error-18" -10 <nil>
+"Error-8" 0 <nil>
+"" 0 slog: level string "": unknown name
+"dbg" 0 slog: level string "dbg": unknown name
+"INFO+" 0 slog: level string "INFO+": strconv.Atoi: parsing "+": invalid syntax
+"INFO-" 0 slog: level string "INFO-": strconv.Atoi: parsing "-": invalid syntax
+"ERROR+23x" 0 slog: level string "ERROR+23x": strconv.Atoi: parsing "+23x": invalid syntax
+"warn+1" 5 <nil>
+"INFO+-1" 0 slog: level string "INFO+-1": strconv.Atoi: parsing "+-1": invalid syntax
+"INFO++1" 0 slog: level string "INFO++1": strconv.Atoi: parsing "++1": invalid syntax
+"x+1" 0 slog: level string "x+1": unknown name
+"WARN+2" 6 <nil>
+WARN 0 invalid syntax
+"\u0049NFO" 0 <nil>
+"bogus" 0 slog: level string "bogus": unknown name
+"ERROR+3" <nil>
+DEBUG-1 <nil>
+INFO LevelVar(INFO)
+WARN LevelVar(WARN) LevelVar(WARN)
+WARN <nil>
+WARN <nil>
+WARN slog: level string "nope": unknown name
+"\x00\x00\x00\x00WARN" <nil>
+LevelVar(ERROR)
+WARN+1 LevelVar(WARN+1)
+-- records
+6 [k1=1 k2=foo k3=3 k4=-1 f=3.1 u=999] true
+[k1=1 k2=foo]
+[k1=1 k2=foo k3=3 k4=-1 f=3.1 u=999]
+true 6
+0 []
+1 [a=1]
+2 [a=1 b=two]
+1 [!BADKEY=a]
+2 [a=1 !BADKEY=b]
+3 [a=1 !BADKEY=2 !BADKEY=3]
+3 [x=1 y=g=[] h=[i=2]]
+7 [a=1 b=2 c=3 d=4 e=5 f=6 g=7]
+6 [a=1 b=2 c=3 d=4 e=5 f=6]
+[k0=0 k1=1 k2=2 k3=3 k4=4 k5=5]
+[k0=0 k1=1 k2=2 k3=3 k4=4 k5=5 p=0]
+[k0=0 k1=1 k2=2 k3=3 k4=4 k5=5 !BUG=AddAttrs unsafely called on copy of Record made without using Record.Clone p=1]
+true [k0=0 k1=1 k2=2 k3=3 k4=4 k5=5 p=0 p=2]
+[k0=0 k1=1 k2=2 k3=3 k4=4 p=3]
+[k0=0 k1=1 k2=2 k3=3 k4=4 p=4]
+-- handlers
+basic: time=2000-01-02T03:04:05.000Z level=INFO msg=message a=one b=2
+basic: {"time":"2000-01-02T03:04:05Z","level":"INFO","msg":"message","a":"one","b":2}
+empty key: time=2000-01-02T03:04:05.000Z level=INFO msg=message a=one b=2 ""=v
+empty key: {"time":"2000-01-02T03:04:05Z","level":"INFO","msg":"message","a":"one","b":2,"":"v"}
+cap keys: TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG=message A=one B=2
+cap keys: {"TIME":"2000-01-02T03:04:05Z","LEVEL":"INFO","MSG":"message","A":"one","B":2}
+remove all: 
+remove all: {}
+preformatted: time=2000-01-02T03:04:05.000Z level=INFO msg=message pre=3 x=y a=one b=2
+preformatted: {"time":"2000-01-02T03:04:05Z","level":"INFO","msg":"message","pre":3,"x":"y","a":"one","b":2}
+preformatted cap keys: TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG=message PRE=3 X=y A=one B=2
+preformatted cap keys: {"TIME":"2000-01-02T03:04:05Z","LEVEL":"INFO","MSG":"message","PRE":3,"X":"y","A":"one","B":2}
+preformatted remove all: 
+preformatted remove all: {}
+remove built-in: a=one b=2
+remove built-in: {"a":"one","b":2}
+preformatted remove built-in: pre=3 x=y a=one b=2
+preformatted remove built-in: {"pre":3,"x":"y","a":"one","b":2}
+groups: msg=message a=1 g.b=2 g.h.c=3 g.d=4 e=5
+groups: {"msg":"message","a":1,"g":{"b":2,"h":{"c":3},"d":4},"e":5}
+empty group: msg=message h.a=1
+empty group: {"msg":"message","h":{"a":1}}
+nested empty group: msg=message
+nested empty group: {"msg":"message"}
+nested non-empty group: msg=message g.h.j.a=1
+nested non-empty group: {"msg":"message","g":{"h":{"j":{"a":1}}}}
+escapes: msg=message "a b"="x\t\n\x00y" " b.c=\"\\x2E\t.d=e"="f.g\"" " b.c=\"\\x2E\t.m.d"=1
+escapes: {"msg":"message","a b":"x\t\n\u0000y"," b.c=\"\\x2E\t":{"d=e":"f.g\"","m.d":1}}
+LogValuer: msg=message a=1 name.first=Ren name.last=Hoek b=2
+LogValuer: {"msg":"message","a":1,"name":{"first":"Ren","last":"Hoek"},"b":2}
+resolve: time=2000-01-02T03:04:05.000Z level=INFO msg=message name.first=Ren name.last=Hoek
+resolve: {"time":"2000-01-02T03:04:05Z","level":"INFO","msg":"message","name":{"first":"Ren","last":"Hoek"}}
+with-group: msg=message pre=3 x=y s.a=one s.b=2
+with-group: {"msg":"message","pre":3,"x":"y","s":{"a":"one","b":2}}
+preformatted with-groups: msg=message p1=1 s1.p2=2 s1.s2.p3=3 s1.s2.a=one s1.s2.b=2
+preformatted with-groups: {"msg":"message","p1":1,"s1":{"p2":2,"s2":{"p3":3,"a":"one","b":2}}}
+two with-groups: msg=message p1=1 s1.s2.a=one s1.s2.b=2
+two with-groups: {"msg":"message","p1":1,"s1":{"s2":{"a":"one","b":2}}}
+empty with-groups: msg=message
+empty with-groups: {"msg":"message"}
+empty with-groups, no non-empty attrs: msg=message
+empty with-groups, no non-empty attrs: {"msg":"message"}
+one empty with-group: msg=message x.a=1
+one empty with-group: {"msg":"message","x":{"a":1}}
+GroupValue as Attr value: msg=message v=3
+GroupValue as Attr value: {"msg":"message","v":3}
+byte slice: msg=message bs="\x01\x02\x03\x04"
+byte slice: {"msg":"message","bs":"AQIDBA=="}
+json.RawMessage: msg=message bs="1234"
+json.RawMessage: {"msg":"message","bs":1234}
+inline group: msg=message a=1 b=2 c=3 d=4
+inline group: {"msg":"message","a":1,"b":2,"c":3,"d":4}
+unavailable source: time=2000-01-02T03:04:05.000Z msg=message a=one b=2
+unavailable source: {"time":"2000-01-02T03:04:05Z","msg":"message","a":"one","b":2}
+replace built-in with group: time.mins=3 time.secs=2 msg=message
+replace built-in with group: {"time":{"mins":3,"secs":2},"msg":"message"}
+replace empty: 
+replace empty: {}
+replace empty 1: 
+replace empty 1: {}
+replace empty 2: 
+replace empty 2: {}
+replace empty 3: 
+replace empty 3: {}
+replace empty inline: 
+replace empty inline: {}
+replace partial empty attrs 1: g.h.b=2 g.h.i.c=3
+replace partial empty attrs 1: {"g":{"h":{"b":2,"i":{"c":3}}}}
+replace partial empty attrs 2: g.n=4 g.h.i.c=3
+replace partial empty attrs 2: {"g":{"n":4,"h":{"i":{"c":3}}}}
+replace partial empty attrs 3: g.x=0 g.n=4 g.h.b=2
+replace partial empty attrs 3: {"g":{"x":0,"n":4,"h":{"b":2}}}
+replace resolved group: name.first=Perry name.last=Platypus
+replace resolved group: {"name":{"first":"Perry","last":"Platypus"}}
+group and key (or both) needs quoting: msg=message "prefix. needs quoting "=v prefix.NotNeedsQuoting=v "prefix needs quoting. needs quoting "=v "prefix needs quoting.NotNeedsQuoting"=v
+group and key (or both) needs quoting: {"msg":"message","prefix":{" needs quoting ":"v","NotNeedsQuoting":"v"},"prefix needs quoting":{" needs quoting ":"v","NotNeedsQuoting":"v"}}
+group emptied by ReplaceAttr: level=INFO msg=message g.b=2 g.h.c=3
+group emptied by ReplaceAttr: {"level":"INFO","msg":"message""b":2,"h":{"c":3}}
+replace with LogValuer: time=2000-01-02T03:04:05.000Z level=INFO msg=resolved b.first=X b.last=Y
+replace with LogValuer: {"time":"2000-01-02T03:04:05Z","level":"INFO","msg":"resolved","b":{"first":"X","last":"Y"}}
+replace sees groups: time=2000-01-02T03:04:05.000Z level=INFO msg=message p1=1 s1.s1:p2=2 s1.s2.s1/s2:p3=3 s1.s2.g.s1/s2/g:x=1 s1.s2.g.h.s1/s2/g/h:y=2 s1.s2.s1/s2:z=3
+replace sees groups: {"time":"2000-01-02T03:04:05Z","level":"INFO","msg":"message","p1":1,"s1":{"s1:p2":2,"s2":{"s1/s2:p3":3,"g":{"s1/s2/g:x":1,"h":{"s1/s2/g/h:y":2}},"s1/s2:z":3}}}
+empty WithAttrs: level=INFO msg=message .z=9 .a=one .b=2
+empty WithAttrs: {"level":"INFO","msg":"message","":{"z":9,"a":"one","b":2}}
+-- text handler
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" a=1
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" A=1
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" "x = y"="qu\"o"
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" "X = Y"="qu\"o"
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" name="Hoek, Ren"
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" NAME="Hoek, Ren"
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" x="&{A:1 b:2}"
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" X="&{A:1 b:2}"
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" t="text{\"abc\"}"
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" T="text{\"abc\"}"
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" t="!ERROR:text: empty string"
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" T="!ERROR:text: empty string"
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" t=<nil>
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" T=<nil>
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" a=<nil>
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" A=<nil>
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" e=EOF
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" E=EOF
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" s="[a b c]"
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" S="[a b c]"
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" m="map[a:2 z:1]"
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" M="map[a:2 z:1]"
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" l=WARN+1
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" L=WARN+1
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" k=Group
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" K=Group
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" f=1e-07
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" F=1e-07
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" nan=NaN
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" NAN=NaN
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" d=1.5s
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" D=1.5s
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" t=2000-01-02T03:04:05.123-07:00
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" T=2000-01-02T03:04:05.123-07:00
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" t0=0001-01-01T00:00:00.000Z
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" T0=0001-01-01T00:00:00.000Z
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" empty=""
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" EMPTY=""
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" utf8=µåπ
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" UTF8=µåπ
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" bad="badutf8\xf6"
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" BAD="badutf8\xf6"
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" nbsp="a\u00a0b"
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" NBSP="a\u00a0b"
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" ctl="\u0085"
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" CTL="\u0085"
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" repl="�"
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" REPL="�"
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" bs=a\b
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" BS=a\b
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" bytes="a\"b"
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" BYTES="a\"b"
+time=2000-01-02T03:04:05.000Z level=INFO msg="a message" rawjson="{\"a\":1}"
+TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG="a message" RAWJSON="{\"a\":1}"
+level=INFO msg=m dur=1m0s b=true a=1
+time=2000-01-02T03:04:05.000Z level=DEBUG msg=t
+{"time":"2000-01-02T03:04:05Z","level":"DEBUG","msg":"t"}
+time=2000-01-02T03:04:05.000+05:30 level=DEBUG msg=t
+{"time":"2000-01-02T03:04:05.0000004+05:30","level":"DEBUG","msg":"t"}
+time=2000-11-12T03:12:20.050Z level=DEBUG msg=t
+{"time":"2000-11-12T03:12:20.05Z","level":"DEBUG","msg":"t"}
+time=2000-11-12T03:04:05.999Z level=DEBUG msg=t
+{"time":"2000-11-12T03:04:05.999999999Z","level":"DEBUG","msg":"t"}
+time=-0001-01-01T00:00:00.001Z level=DEBUG msg=t
+{"time":"!ERROR:time.Time year outside of range [0,9999]""-0001-01-01T00:00:00Z","level":"DEBUG","msg":"t"}
+time=12345-01-01T00:00:00.001Z level=DEBUG msg=t
+{"time":"!ERROR:time.Time year outside of range [0,9999]""12345-01-01T00:00:00Z","level":"DEBUG","msg":"t"}
+-- json handler
+{"time":"2000-01-02T03:04:05Z","level":"INFO","msg":"m","a":1,"m":{"b":2}}
+{"TIME":"2000-01-02T03:04:05Z","LEVEL":"INFO","MSG":"m","A":1,"M":{"b":2}}
+{"v":"hello\r\n\t\u0007"} "hello\r\n\t\u0007" <nil>
+{"v":"\"[{escape}]\""} "\"[{escape}]\"" <nil>
+{"v":"<escapeHTML&>"} "<escapeHTML&>" <nil>
+{"v":"θ\u2028\u2029￿\ufffd"} "θ\u2028\u2029￿\ufffd" <nil>
+{"v":"-123"} "-123" <nil>
+{"v":-9200123456789123456} -9200123456789123456 <nil>
+{"v":9200123456789123456} 9200123456789123456 <nil>
+{"v":-12.75} -12.75 <nil>
+{"v":1.23e-9} 1.23e-9 <nil>
+{"v":1e+21} 1e+21 <nil>
+{"v":100000000000000000000} 100000000000000000000 <nil>
+{"v":0.000001} 0.000001 <nil>
+{"v":0.10000000149011612} 0.1 <nil>
+{"v":false} false <nil>
+{"v":60000000000} 60000000000 <nil>
+{"v":"2000-01-02T03:04:05Z"} "2000-01-02T03:04:05Z" <nil>
+{"v":["xyz"]} ["xyz"] <nil>
+{"v":["pqr"]} ["pqr"] <nil>
+{"v":"WARN"} "WARN" <nil>
+{"v":[1,2]} [1,2] <nil>
+{"v":{"a":"eA==","b":null}} {"a":"eA==","b":null} <nil>
+{"v":{"A":1}} {"A":1} <nil>
+{"v":"!ERROR:json: unsupported value: NaN"}  json: unsupported value: NaN
+{"v":"!ERROR:json: unsupported value: +Inf"}  json: unsupported value: +Inf
+{"v":"!ERROR:json: unsupported value: -Inf"}  json: unsupported value: -Inf
+{"v":"EOF"} {} <nil>
+{"v":"!ERROR:json: error calling MarshalJSON for type main.jsonMarshaler: json: empty string"}  json: error calling MarshalJSON for type main.jsonMarshaler: json: empty string
+{"v":["p"]} ["p"] <nil>
+{"v":null} null <nil>
+{"v":null} null <nil>
+-- handler enabled
+true true true
+false false true
+true true true
+false false true
+true true true
+true true true
+false
+true
+false <nil> true true
+-- loggers
+level=INFO msg=msg a=1 b=2
+level=WARN msg=w dur=3s
+level=ERROR msg=bad a=1
+level=WARN+1 msg=w a=1 b=two
+level=INFO+1 msg="a b c" a=1 b=two
+level=INFO msg=info a.i=1
+level=INFO msg=info a.i=1
+level=INFO msg=ic k=v
+level=WARN msg=wc
+level=ERROR msg=ec err=EOF c=3
+level=ERROR msg=msg err=EOF !BADKEY=a
+false true
+level=INFO msg=foo app=playground role=tester data_version=2 type=log
+level=INFO msg=bar app=playground role=tester data_version=2 g.a=1 g.h.b=2
+level=INFO msg=baz app=playground role=tester data_version=2
+"" "a" "1"
+"g1" "b" "2"
+"g1,g2" "c" "3"
+"g1,g2,g3" "d" "4"
+"g1,g2" "e" "5"
+"" "time" "<now>"
+"" "level" "INFO"
+"" "msg" "m"
+"g1,g2" "f" "6"
+"g1,g2,g4" "h" "7"
+"g1,g2" "i" "8"
+[a=1 b=2] [c=3] [G] m INFO false
+DEBUG true
+INFO true
+WARN true
+ERROR true
+level=WARN msg=hello
+level=WARN msg="1 two"
+level=WARN msg="x 3"
+true 0
+true true true
+-- multi handlers
+level=INFO msg="hello world" user=test
+level=INFO msg="request processed" request_id=123
+level=INFO msg="user login" req.user_id=42
+{"level":"INFO","msg":"hello world","user":"test"}
+{"level":"INFO","msg":"request processed","request_id":"123"}
+{"level":"INFO","msg":"user login","req":{"user_id":42}}
+true true false
+true mock failing
+mock failing
+level=INFO msg="test message"
+{"time":"2000-01-02T03:04:05Z","level":"INFO","msg":"test message"}
+{"time":"2000-01-02T03:04:05Z","level":"INFO","msg":"test message"}
+<nil> false
+<nil>
+level=INFO msg="test message"
+-- bridge
+3 false
+INFO msg a=1
+INFO msg p=<nil>
+INFO msg r=<nil>
+WARN msg b=2
+ERROR msg err=EOF c=3
+INFO+1 log d=4
+INFO+3 logattrs e=5
+INFO ic
+WARN wc
+ERROR ec
+INFO with w=1 g.x=2
+pfx: INFO prefixed
+pfx: INFO msgprefix
+INFO msg d=4
+INFO
+DEBUG
+INFO
+DEBUG a
+INFO a
+INFO a
+INFO msg p=<nil>
+INFO msg p="!PANIC: unexpected EOF"
+INFO msg p="!PANIC: panicking"
+INFO msg p="!PANIC: 42"
+0 true
+level=INFO msg=msg2
+level=INFO msg="two newlines 2\n"
+level=INFO msg="ln 3"
+level=INFO msg=output
+level=INFO msg=direct a=1
+level=ERROR msg=error
+{"level":"INFO","msg":"msg","p":null}
+{"level":"INFO","msg":"msg","p":"!PANIC: unexpected EOF"}
+{"level":"INFO","msg":"msg","p":"!PANIC: panicking"}
+{"level":"INFO","msg":"msg","p":"!PANIC: 42"}
+{"level":"INFO","msg":"via log"}
+""
+INFO A
+B
+"msg3\n" ""
+-- log
+Test:hello 23 world
+Test:hello 23 world
+Test:hello23world
+Test:ab1 2c
+Test:
+Test:
+Test:
+Test:out
+Test:msgprefix
+noprefix
+true 64 true
+P 9999/99/99 99:99:99.999999 timed
+
+9999/99/99 99:99:99 P timed
+
+P 99:99:99 timed
+
+P 9999/99/99 timed
+
+P 99:99:99.999999 timed
+
+"a1 2b"
+"1-2"
+"x 1\n"
+p:a1 2b
+p:1-2
+p:x 1
+"x"
+"true"
+"y\n"
+std p1
+std ff
+std ln
+std output
+std x
+std true
+std y
+std  0 true true std 
+true
+zero logger
+-- slogtest
+built-ins 0 map[level:INFO msg:message]
+attrs 0 map[k:v level:INFO msg:message]
+empty-attr 0 map[a:b c:d level:INFO msg:msg]
+zero-time 0 map[k:v level:INFO msg:msg]
+WithAttrs 0 map[a:b k:v level:INFO msg:msg]
+groups 0 map[G:map[c:d] a:b e:f level:INFO msg:msg]
+empty-group 0 map[a:b e:f level:INFO msg:msg]
+inline-group 0 map[a:b c:d e:f level:INFO msg:msg]
+WithGroup 0 map[G:map[a:b] level:INFO msg:msg]
+multi-With 0 map[G:map[H:map[e:f] c:d] a:b level:INFO msg:msg]
+empty-group-record 0 map[G:map[c:d] a:b level:INFO msg:msg]
+nested-empty-group-record 0 map[G:map[c:d] a:b level:INFO msg:msg]
+resolve 0 map[k:replaced level:INFO msg:msg]
+resolve-groups 0 map[G:map[a:v1 b:v2] level:INFO msg:msg]
+resolve-WithAttrs 0 map[k:replaced level:INFO msg:msg]
+resolve-WithAttrs-groups 0 map[G:map[a:v1 b:v2] level:INFO msg:msg]
+empty-PC 0 map[level:INFO msg:message]
+-- concurrent writes
+false 500 500 1000
+true 500 500 1000

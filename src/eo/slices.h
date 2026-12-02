@@ -121,6 +121,13 @@ auto Grow(slice<E> s, int64_t n) -> slice<E> {
   return s;
 }
 
+// slices.Clip(s): s[:len(s):len(s)], which shares s's array but has no capacity past its length, so
+// an append to it copies the elements into a new array. A nil s stays nil.
+template<typename E>
+auto Clip(slice<E> s) -> slice<E> {
+  return eo::subslice(s, 0, eo::len(s), eo::len(s));
+}
+
 // slices.Delete(s, i, j): removes s[i:j] in place, zeroes the elements between the new length and
 // the old one, and returns s shortened. Bounds outside s panic as s[i:j:len(s)] does.
 template<typename E>

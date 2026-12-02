@@ -439,4 +439,41 @@ namespace eo {
 
 namespace fmt = ::fmt;
 
+namespace detail {
+
+  // Go's fmt functions called with a ...any argument passed on, as in fmt.Sprint(v...) and
+  // fmt.Sprintf(format, v...): each element of the slice is an operand, as an interface value. For the
+  // library's ports, such as log's; a translation does not pass a slice to fmt yet.
+  inline auto sprint_slice(bool line, const slice<any>& args) -> std::string {
+    auto p = printer{};
+    auto first = true;
+    auto previous_string = false;
+    for (const auto& arg : args) {
+      auto string = is_string_operand(arg);
+      if (!first && (line || (!string && !previous_string))) {
+        p.buf += ' ';
+      }
+      print_arg(p, arg, 'v', 0);
+      first = false;
+      previous_string = string;
+    }
+    if (line) {
+      p.buf += '\n';
+    }
+    return std::move(p.buf);
+  }
+
+  inline auto sprintf_slice(const std::string& format, const slice<any>& args) -> std::string {
+    auto p = printer{};
+    auto operands = std::vector<operand>{};
+    operands.reserve(static_cast<std::size_t>(eo::len(args)));
+    for (const auto& arg : args) {
+      operands.push_back(make_operand(arg));
+    }
+    print_format(p, format, operands, nullptr);
+    return std::move(p.buf);
+  }
+
+} // namespace detail
+
 } // namespace eo
