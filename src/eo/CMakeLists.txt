@@ -10,6 +10,7 @@ add_library(
     regexp/syntax.cpp
     runtime.cpp
     syscall.cpp
+    testing.cpp
     time.cpp)
 
 target_include_directories(eo PUBLIC ${PROJECT_SOURCE_DIR}/src ${Boost_INCLUDE_DIRS})

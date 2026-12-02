@@ -1,0 +1,83 @@
+=== RUN   TestPass
+    ???:1: one 2
+    ???:1: multi
+        line 3
+    ???:1: no newline added
+--- PASS: TestPass (0.00s)
+=== RUN   TestErrors
+    ???:1: first error
+    ???:1: second "error"
+failed: true
+deferred in TestErrors
+--- FAIL: TestErrors (0.00s)
+=== RUN   TestFatal
+    ???:1: stop 1
+deferred after Fatal
+--- FAIL: TestFatal (0.00s)
+=== RUN   TestSkip
+    ???:1: skipping now
+--- SKIP: TestSkip (0.00s)
+=== RUN   TestSkipAfterFail
+    ???:1: fail first
+--- FAIL: TestSkipAfterFail (0.00s)
+=== RUN   TestSubtests
+=== RUN   TestSubtests/a_b
+in TestSubtests/a_b
+a b ok: true
+=== RUN   TestSubtests/dup
+in TestSubtests/dup
+=== RUN   TestSubtests/dup#01
+in TestSubtests/dup#01
+=== RUN   TestSubtests/dup#01#01
+in TestSubtests/dup#01#01
+=== RUN   TestSubtests/#00
+in TestSubtests/#00
+=== RUN   TestSubtests/tab_andé
+in TestSubtests/tab_andé
+=== RUN   TestSubtests/fails
+=== RUN   TestSubtests/fails/nested
+    ???:1: nested log
+    ???:1: nested fatal
+=== NAME  TestSubtests/fails
+    ???:1: after nested
+cleanup of TestSubtests/fails
+fails ok: false
+=== NAME  TestSubtests
+    ???:1: end of subtests
+cleanup 2 of TestSubtests
+cleanup 1 of TestSubtests
+--- FAIL: TestSubtests (0.00s)
+    --- PASS: TestSubtests/a_b (0.00s)
+    --- PASS: TestSubtests/dup (0.00s)
+    --- PASS: TestSubtests/dup#01 (0.00s)
+    --- PASS: TestSubtests/dup#01#01 (0.00s)
+    --- PASS: TestSubtests/#00 (0.00s)
+    --- PASS: TestSubtests/tab_andé (0.00s)
+    --- FAIL: TestSubtests/fails (0.00s)
+        --- FAIL: TestSubtests/fails/nested (0.00s)
+=== RUN   TestHelper
+    ???:1: from helper
+--- PASS: TestHelper (0.00s)
+=== RUN   TestFailNowParent
+=== RUN   TestFailNowParent/child
+    ???:1: test executed panic(nil) or runtime.Goexit: subtest may have called FailNow on a parent test
+--- FAIL: TestFailNowParent (0.00s)
+    --- FAIL: TestFailNowParent/child (0.00s)
+=== RUN   TestInterface
+    ???:1: via interface
+--- FAIL: TestInterface (0.00s)
+=== RUN   TestTB
+    ???:1: second: check failed in TestTB
+cleanup through TB of TestTB true
+cleanup through TB of TestTB true
+--- FAIL: TestTB (0.00s)
+=== RUN   TestCleanupGoexit
+cleanup after goexit
+--- PASS: TestCleanupGoexit (0.00s)
+=== RUN   TestCleanupFailNowPanic
+cleanup after FailNow
+--- FAIL: TestCleanupFailNowPanic (0.00s)
+=== RUN   TestLast
+last ran
+--- PASS: TestLast (0.00s)
+FAIL
