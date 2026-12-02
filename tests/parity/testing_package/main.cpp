@@ -21,9 +21,9 @@ auto matchString(std::string pat, std::string str) -> std::tuple<bool, error> {
 }
 
 auto TestPass(ptr<testing::T> t) -> func<> {
-  testing::T::Log(t, "one"s, int64_t{2});
-  testing::T::Logf(t, "multi\nline %d"s, int64_t{3});
-  testing::T::Logf(t, "no newline added\n"s);
+  testing::T::Log(t, slice<any>::of({"one"s, int64_t{2}}));
+  testing::T::Logf(t, "multi\nline %d"s, slice<any>::of({int64_t{3}}));
+  testing::T::Logf(t, "no newline added\n"s, slice<any>{});
   co_return;
 }
 
@@ -32,8 +32,8 @@ auto TestErrors(ptr<testing::T> t) -> func<> {
   try {
     auto _eo_defer_arg_0_0 = std::string{"deferred in TestErrors"s};
     eo_defer([=] { fmt::Println(_eo_defer_arg_0_0); });
-    testing::T::Error(t, "first"s, "error"s);
-    testing::T::Errorf(t, "second %q"s, "error"s);
+    testing::T::Error(t, slice<any>::of({"first"s, "error"s}));
+    testing::T::Errorf(t, "second %q"s, slice<any>::of({"error"s}));
     fmt::Println("failed:"s, testing::T::Failed(t));
     eo_defer_run;
   } catch (...) {
@@ -47,7 +47,7 @@ auto TestFatal(ptr<testing::T> t) -> func<> {
   try {
     auto _eo_defer_arg_0_0 = std::string{"deferred after Fatal"s};
     eo_defer([=] { fmt::Println(_eo_defer_arg_0_0); });
-    testing::T::Fatalf(t, "stop %d"s, int64_t{1});
+    testing::T::Fatalf(t, "stop %d"s, slice<any>::of({int64_t{1}}));
     fmt::Println("unreachable"s);
     eo_defer_run;
   } catch (...) {
@@ -57,13 +57,13 @@ auto TestFatal(ptr<testing::T> t) -> func<> {
 }
 
 auto TestSkip(ptr<testing::T> t) -> func<> {
-  testing::T::Skip(t, "skipping"s, "now"s);
+  testing::T::Skip(t, slice<any>::of({"skipping"s, "now"s}));
   fmt::Println("unreachable"s);
   co_return;
 }
 
 auto TestSkipAfterFail(ptr<testing::T> t) -> func<> {
-  testing::T::Error(t, "fail first"s);
+  testing::T::Error(t, slice<any>::of({"fail first"s}));
   testing::T::SkipNow(t);
   co_return;
 }
@@ -108,24 +108,24 @@ auto TestSubtests(ptr<testing::T> t) -> func<> {
       co_return;
     });
     co_await testing::T::Run(t, "nested"s, [=](ptr<testing::T> t) mutable -> func<> {
-      testing::T::Log(t, "nested log"s);
-      testing::T::Fatal(t, "nested fatal"s);
+      testing::T::Log(t, slice<any>::of({"nested log"s}));
+      testing::T::Fatal(t, slice<any>::of({"nested fatal"s}));
       co_return;
     });
-    testing::T::Log(t, "after nested"s);
+    testing::T::Log(t, slice<any>::of({"after nested"s}));
   });
   fmt::Println("fails ok:"s, ok);
   co_await testing::T::Run(t, "excluded"s, [=](ptr<testing::T> t) mutable -> func<> {
     fmt::Println("unreachable"s);
     co_return;
   });
-  testing::T::Log(t, "end of subtests"s);
+  testing::T::Log(t, slice<any>::of({"end of subtests"s}));
 }
 
 auto TestHelper(ptr<testing::T> t) -> func<> {
   auto helper = [=]() mutable {
     testing::T::Helper(t);
-    testing::T::Log(t, "from helper"s);
+    testing::T::Log(t, slice<any>::of({"from helper"s}));
   };
   helper();
   co_return;

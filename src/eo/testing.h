@@ -122,57 +122,49 @@ struct T {
   // Log formats its arguments using default formatting, analogous to Println, and records the text
   // in the error log. For tests, the text will be printed only if the test fails or the -test.v flag
   // is set.
-  template<typename... A>
-  static void Log(ptr<T> c, A&&... args) {
-    detail::log(c, fmt::Sprintln(std::forward<A>(args)...));
+  static void Log(ptr<T> c, slice<any> args) {
+    detail::log(c, fmt::Sprintln(eo::spread(args)));
   }
 
   // Logf formats its arguments according to the format, analogous to Printf, and records the text
   // in the error log. A final newline is added if not provided.
-  template<typename... A>
-  static void Logf(ptr<T> c, std::string format, A&&... args) {
-    detail::log(c, fmt::Sprintf(format, std::forward<A>(args)...));
+  static void Logf(ptr<T> c, std::string format, slice<any> args) {
+    detail::log(c, fmt::Sprintf(format, eo::spread(args)));
   }
 
   // Error is equivalent to Log followed by Fail.
-  template<typename... A>
-  static void Error(ptr<T> c, A&&... args) {
-    detail::log(c, fmt::Sprintln(std::forward<A>(args)...));
+  static void Error(ptr<T> c, slice<any> args) {
+    detail::log(c, fmt::Sprintln(eo::spread(args)));
     Fail(c);
   }
 
   // Errorf is equivalent to Logf followed by Fail.
-  template<typename... A>
-  static void Errorf(ptr<T> c, std::string format, A&&... args) {
-    detail::log(c, fmt::Sprintf(format, std::forward<A>(args)...));
+  static void Errorf(ptr<T> c, std::string format, slice<any> args) {
+    detail::log(c, fmt::Sprintf(format, eo::spread(args)));
     Fail(c);
   }
 
   // Fatal is equivalent to Log followed by FailNow.
-  template<typename... A>
-  [[noreturn]] static void Fatal(ptr<T> c, A&&... args) {
-    detail::log(c, fmt::Sprintln(std::forward<A>(args)...));
+  [[noreturn]] static void Fatal(ptr<T> c, slice<any> args) {
+    detail::log(c, fmt::Sprintln(eo::spread(args)));
     FailNow(c);
   }
 
   // Fatalf is equivalent to Logf followed by FailNow.
-  template<typename... A>
-  [[noreturn]] static void Fatalf(ptr<T> c, std::string format, A&&... args) {
-    detail::log(c, fmt::Sprintf(format, std::forward<A>(args)...));
+  [[noreturn]] static void Fatalf(ptr<T> c, std::string format, slice<any> args) {
+    detail::log(c, fmt::Sprintf(format, eo::spread(args)));
     FailNow(c);
   }
 
   // Skip is equivalent to Log followed by SkipNow.
-  template<typename... A>
-  [[noreturn]] static void Skip(ptr<T> c, A&&... args) {
-    detail::log(c, fmt::Sprintln(std::forward<A>(args)...));
+  [[noreturn]] static void Skip(ptr<T> c, slice<any> args) {
+    detail::log(c, fmt::Sprintln(eo::spread(args)));
     SkipNow(c);
   }
 
   // Skipf is equivalent to Logf followed by SkipNow.
-  template<typename... A>
-  [[noreturn]] static void Skipf(ptr<T> c, std::string format, A&&... args) {
-    detail::log(c, fmt::Sprintf(format, std::forward<A>(args)...));
+  [[noreturn]] static void Skipf(ptr<T> c, std::string format, slice<any> args) {
+    detail::log(c, fmt::Sprintf(format, eo::spread(args)));
     SkipNow(c);
   }
 };

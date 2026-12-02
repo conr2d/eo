@@ -374,7 +374,7 @@ namespace {
           finished = p->finished;
         }
         if (finished) {
-          T::Errorf(t, "%v: subtest may have called FailNow on a parent test"s, errNilPanicOrGoexit);
+          T::Errorf(t, "%v: subtest may have called FailNow on a parent test"s, slice<any>::of({errNilPanicOrGoexit}));
           nilPanicOrGoexit = false;
           signal = false;
           break;
@@ -387,7 +387,7 @@ namespace {
       T::Fail(t);
       auto cleanedAgain = co_await runCleanup(t);
       if (cleanedAgain.panic != nullptr) {
-        T::Logf(t, "cleanup panicked with %v"s, eo::detail::panic_value(cleanedAgain.panic));
+        T::Logf(t, "cleanup panicked with %v"s, slice<any>::of({eo::detail::panic_value(cleanedAgain.panic)}));
       }
       // Flush the output log up to the root before dying.
       for (auto root = t; root->parent != nullptr; root = root->parent) {
