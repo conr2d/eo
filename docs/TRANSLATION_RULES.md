@@ -489,13 +489,14 @@ for (auto i = int64_t{0};; i++) {
 
 Five helpers take a braced list, which C++ passes as a `std::initializer_list`: `slice<T>::of`, `slice<T>::keyed`, `map<K, V>::of`, `eo::keyed_array`, and `eo::append`. GCC 13, which builds Eo in CI, stops with an internal compiler error on a statement that contains a `co_await` and such a list of elements that have a destructor, such as `std::string`, `ptr<T>`, a slice, or `any` ([GCC bug 109227](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=109227)). So the translation moves each call of one of these helpers out of a statement that contains a `co_await`:
 
-- The call is saved in a temporary, `auto _eo_list_<n> = ...;`, immediately before the statement, after the statement's other temporaries. The temporary takes the call's place.
+- The call is saved in a temporary, `auto _eo_list_<n> = ...;`, immediately before the statement, after the statement's other temporaries. The temporary takes the call's place. When the statement is the assignment of a short-circuit operand inside its `if` (see [Short-circuit operands](#short-circuit-operands)), the temporary is declared inside the `if` too, so the list is built only when the operand runs.
+- Each ordered operation in the elements of a `slice<T>::keyed` or `eo::keyed_array` list is saved first, in Go's order, `auto _eo_call_<n> = ...;`, as condition 2 of [Saving ordered operations](#saving-ordered-operations) does for the elements of `slice<T>::of` and `map<K, V>::of`, which are the only lists it names. Otherwise a `co_await` in an element would move with the call, and the temporary's declaration would still be a statement that suspends.
 - A temporary's own declaration, such as `auto _eo_call_0 = co_await f(...);`, is such a statement too, and so is an `if` or a loop whose condition contains the `co_await`. A condition with no place for a statement before it takes the form of [Positions that no statement can precede](#positions-that-no-statement-can-precede).
 - The rule applies whatever the element type, and whatever the element count, including none.
-- A helper call inside another helper call's list is saved with it, as part of the outer call. A call inside a function literal belongs to the literal's own statements.
+- A helper call inside another helper call, in its list or in another argument, is saved with it, as part of the outer call. A call inside a function literal belongs to the literal's own statements, and a `co_await` inside a function literal does not make the statement around the literal one that suspends.
 - `<n>` counts these temporaries from 0 through the enclosing function, in the order they are declared, as `_eo_call_<n>` does, with a count of its own.
 
-Moving the call does not change what Go observes. A statement that contains one of these helpers already saves every nested ordered operation, by condition 2 of [Saving ordered operations](#saving-ordered-operations). The list's elements therefore contain no ordered operation, and building the list earlier runs nothing whose order Go defines.
+Moving the call does not change what Go observes. A statement that contains `slice<T>::of`, `map<K, V>::of`, or `eo::append` already saves every nested ordered operation, by condition 2 of [Saving ordered operations](#saving-ordered-operations), and the rule above saves those in the elements of `slice<T>::keyed` and `eo::keyed_array`. The list's elements therefore contain no ordered operation, and building the list earlier runs nothing whose order Go defines.
 
 ```go
 fmt.Println(total(ch, []string{"a", "b"}))

@@ -1,5 +1,6 @@
 // Calls of coroutines, sends, and conditions whose operands build slices, maps, and arrays from
-// braced lists of strings: each list is built before the statement that suspends.
+// braced lists of strings: each list is built before the statement that suspends. A receive in an
+// element of a keyed list is saved before the list.
 package main
 
 import "fmt"
@@ -53,6 +54,10 @@ func main() {
 	fmt.Println(total(ch, []string{3: "z"}), countArr(ch, [3]string{1: "kk"}))
 	fmt.Println(total(ch, []string{name(), "b"}))
 	fmt.Println(calls)
+	names := make(chan string, 1)
+	names <- "w"
+	fmt.Println(total(ch, []string{2: <-names}))
+	fmt.Println(total(ch, append([]string{"a"}, "b")), total(ch, []string{}))
 
 	lists := make(chan []string, 1)
 	y := "y"

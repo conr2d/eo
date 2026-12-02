@@ -1,5 +1,6 @@
 // Calls of coroutines, sends, and conditions whose operands build slices, maps, and arrays from
-// braced lists of strings: each list is built before the statement that suspends.
+// braced lists of strings: each list is built before the statement that suspends. A receive in an
+// element of a keyed list is saved before the list.
 #include <eo/fmt.h>
 
 #include <array>
@@ -16,6 +17,8 @@ struct item {
 
   std::string name{};
   slice<std::string> tags{};
+
+  auto operator==(const item&) const -> bool = default;
 };
 
 int64_t calls{};
@@ -75,25 +78,35 @@ func<> eo_main() {
   auto _eo_call_4 = co_await total(ch, _eo_list_6);
   fmt::Println(_eo_call_4);
   fmt::Println(calls);
+  auto names = eo::make_chan<std::string>(1);
+  co_await (names << "w"s);
+  auto _eo_call_5 = co_await *names;
+  auto _eo_list_7 = slice<std::string>::keyed(3, {{2, _eo_call_5}});
+  fmt::Println(co_await total(ch, _eo_list_7));
+  auto _eo_list_8 = eo::append(slice<std::string>::of({"a"s}), {"b"s});
+  auto _eo_call_6 = co_await total(ch, _eo_list_8);
+  auto _eo_list_9 = slice<std::string>::of({});
+  auto _eo_call_7 = co_await total(ch, _eo_list_9);
+  fmt::Println(_eo_call_6, _eo_call_7);
 
   auto lists = eo::make_chan<slice<std::string>>(1);
   auto y = "y"s;
-  auto _eo_list_7 = slice<std::string>::of({"x"s, y});
-  co_await (lists << _eo_list_7);
+  auto _eo_list_10 = slice<std::string>::of({"x"s, y});
+  co_await (lists << _eo_list_10);
   fmt::Println(co_await *lists);
 
-  auto _eo_list_8 = slice<std::string>::of({"q"s});
-  if (co_await total(ch, _eo_list_8) > 3) {
+  auto _eo_list_11 = slice<std::string>::of({"q"s});
+  if (co_await total(ch, _eo_list_11) > 3) {
     fmt::Println("big"s);
   } else {
-    auto _eo_list_9 = slice<std::string>::of({"r"s});
-    if (co_await total(ch, _eo_list_9) == 2) {
+    auto _eo_list_12 = slice<std::string>::of({"r"s});
+    if (co_await total(ch, _eo_list_12) == 2) {
       fmt::Println("two"s);
     }
   }
   for (auto i = int64_t{0};; i++) {
-    auto _eo_list_10 = slice<std::string>::of({"s"s});
-    if (!(co_await total(ch, _eo_list_10) > i)) {
+    auto _eo_list_13 = slice<std::string>::of({"s"s});
+    if (!(co_await total(ch, _eo_list_13) > i)) {
       break;
     }
     fmt::Println("loop"s, i);
