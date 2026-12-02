@@ -212,6 +212,23 @@ eo_add_parity_case(io_package)
 eo_add_parity_case(buffer_readers)
 eo_add_parity_case(bufio_package)
 eo_add_parity_case(reflect_package)
+eo_add_parity_case(regexp_package)
+eo_add_parity_variant(regexp_package maxprocs1 ENVIRONMENT EOMAXPROCS=1 GO_ENVIRONMENT GOMAXPROCS=1)
+eo_add_parity_case(regexp_random TIMEOUT 300)
+eo_add_parity_case(regexp_vectors TIMEOUT 300)
+set(regexp_vectors_dir ${CMAKE_CURRENT_SOURCE_DIR}/regexp_vectors)
+eo_embed(eo_parity_regexp_vectors VARIABLE re2Search BASE_DIR ${regexp_vectors_dir} FILES testdata/re2-search.txt)
+eo_embed(
+  eo_parity_regexp_vectors
+  VARIABLE
+  re2Exhaustive
+  BASE_DIR
+  ${regexp_vectors_dir}
+  FILES
+  testdata/re2-exhaustive-sample.txt)
+eo_embed(eo_parity_regexp_vectors VARIABLE basicDat BASE_DIR ${regexp_vectors_dir} FILES testdata/basic.dat)
+eo_embed(eo_parity_regexp_vectors VARIABLE nullsubexprDat BASE_DIR ${regexp_vectors_dir} FILES testdata/nullsubexpr.dat)
+eo_embed(eo_parity_regexp_vectors VARIABLE repetitionDat BASE_DIR ${regexp_vectors_dir} FILES testdata/repetition.dat)
 eo_add_parity_case(method_goroutine ENVIRONMENT EOMAXPROCS=4)
 eo_add_parity_variant(method_goroutine maxprocs1 TIMEOUT 10 ENVIRONMENT EOMAXPROCS=1 GO_ENVIRONMENT GOMAXPROCS=1)
 eo_add_parity_case(multi_value_defer ENVIRONMENT EOMAXPROCS=4)

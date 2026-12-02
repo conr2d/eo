@@ -1,0 +1,1735 @@
+`` `` String=true
+ Find ""/0 FindString ""
+ FindIndex [0 0] [0 0] [0 0]
+ FindAll [""/0 ] [""]
+ FindAllIndex [[0 0]] [[0 0]]
+ FindSubmatch [""/0 ] [""]
+ FindSubmatchIndex [0 0] [0 0] [0 0]
+ FindAllSubmatch [""/0 ] [[""]]
+ FindAllSubmatchIndex [[0 0]] [[0 0]] true
+ FindAll 1 [""/0 ] [""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`^abcdefg` `abcdefg` String=true
+ Find "abcdefg"/0 FindString "abcdefg"
+ FindIndex [0 7] [0 7] [0 7]
+ FindAll ["abcdefg"/0 ] ["abcdefg"]
+ FindAllIndex [[0 7]] [[0 7]]
+ FindSubmatch ["abcdefg"/0 ] ["abcdefg"]
+ FindSubmatchIndex [0 7] [0 7] [0 7]
+ FindAllSubmatch ["abcdefg"/0 ] [["abcdefg"]]
+ FindAllSubmatchIndex [[0 7]] [[0 7]] true
+ FindAll 1 ["abcdefg"/0 ] ["abcdefg"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`a+` `baaab` String=true
+ Find "aaa"/0 FindString "aaa"
+ FindIndex [1 4] [1 4] [1 4]
+ FindAll ["aaa"/0 ] ["aaa"]
+ FindAllIndex [[1 4]] [[1 4]]
+ FindSubmatch ["aaa"/0 ] ["aaa"]
+ FindSubmatchIndex [1 4] [1 4] [1 4]
+ FindAllSubmatch ["aaa"/0 ] [["aaa"]]
+ FindAllSubmatchIndex [[1 4]] [[1 4]] true
+ FindAll 1 ["aaa"/0 ] ["aaa"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`abcd..` `abcdef` String=true
+ Find "abcdef"/0 FindString "abcdef"
+ FindIndex [0 6] [0 6] [0 6]
+ FindAll ["abcdef"/0 ] ["abcdef"]
+ FindAllIndex [[0 6]] [[0 6]]
+ FindSubmatch ["abcdef"/0 ] ["abcdef"]
+ FindSubmatchIndex [0 6] [0 6] [0 6]
+ FindAllSubmatch ["abcdef"/0 ] [["abcdef"]]
+ FindAllSubmatchIndex [[0 6]] [[0 6]] true
+ FindAll 1 ["abcdef"/0 ] ["abcdef"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`a` `a` String=true
+ Find "a"/0 FindString "a"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["a"/0 ] ["a"]
+ FindAllIndex [[0 1]] [[0 1]]
+ FindSubmatch ["a"/0 ] ["a"]
+ FindSubmatchIndex [0 1] [0 1] [0 1]
+ FindAllSubmatch ["a"/0 ] [["a"]]
+ FindAllSubmatchIndex [[0 1]] [[0 1]] true
+ FindAll 1 ["a"/0 ] ["a"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`x` `y` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`b` `abc` String=true
+ Find "b"/0 FindString "b"
+ FindIndex [1 2] [1 2] [1 2]
+ FindAll ["b"/0 ] ["b"]
+ FindAllIndex [[1 2]] [[1 2]]
+ FindSubmatch ["b"/0 ] ["b"]
+ FindSubmatchIndex [1 2] [1 2] [1 2]
+ FindAllSubmatch ["b"/0 ] [["b"]]
+ FindAllSubmatchIndex [[1 2]] [[1 2]] true
+ FindAll 1 ["b"/0 ] ["b"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`.` `a` String=true
+ Find "a"/0 FindString "a"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["a"/0 ] ["a"]
+ FindAllIndex [[0 1]] [[0 1]]
+ FindSubmatch ["a"/0 ] ["a"]
+ FindSubmatchIndex [0 1] [0 1] [0 1]
+ FindAllSubmatch ["a"/0 ] [["a"]]
+ FindAllSubmatchIndex [[0 1]] [[0 1]] true
+ FindAll 1 ["a"/0 ] ["a"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`.*` `abcdef` String=true
+ Find "abcdef"/0 FindString "abcdef"
+ FindIndex [0 6] [0 6] [0 6]
+ FindAll ["abcdef"/0 ] ["abcdef"]
+ FindAllIndex [[0 6]] [[0 6]]
+ FindSubmatch ["abcdef"/0 ] ["abcdef"]
+ FindSubmatchIndex [0 6] [0 6] [0 6]
+ FindAllSubmatch ["abcdef"/0 ] [["abcdef"]]
+ FindAllSubmatchIndex [[0 6]] [[0 6]] true
+ FindAll 1 ["abcdef"/0 ] ["abcdef"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`^` `abcde` String=true
+ Find ""/0 FindString ""
+ FindIndex [0 0] [0 0] [0 0]
+ FindAll [""/0 ] [""]
+ FindAllIndex [[0 0]] [[0 0]]
+ FindSubmatch [""/0 ] [""]
+ FindSubmatchIndex [0 0] [0 0] [0 0]
+ FindAllSubmatch [""/0 ] [[""]]
+ FindAllSubmatchIndex [[0 0]] [[0 0]] true
+ FindAll 1 [""/0 ] [""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`$` `abcde` String=true
+ Find ""/0 FindString ""
+ FindIndex [5 5] [5 5] [5 5]
+ FindAll [""/0 ] [""]
+ FindAllIndex [[5 5]] [[5 5]]
+ FindSubmatch [""/0 ] [""]
+ FindSubmatchIndex [5 5] [5 5] [5 5]
+ FindAllSubmatch [""/0 ] [[""]]
+ FindAllSubmatchIndex [[5 5]] [[5 5]] true
+ FindAll 1 [""/0 ] [""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`^abcd$` `abcd` String=true
+ Find "abcd"/0 FindString "abcd"
+ FindIndex [0 4] [0 4] [0 4]
+ FindAll ["abcd"/0 ] ["abcd"]
+ FindAllIndex [[0 4]] [[0 4]]
+ FindSubmatch ["abcd"/0 ] ["abcd"]
+ FindSubmatchIndex [0 4] [0 4] [0 4]
+ FindAllSubmatch ["abcd"/0 ] [["abcd"]]
+ FindAllSubmatchIndex [[0 4]] [[0 4]] true
+ FindAll 1 ["abcd"/0 ] ["abcd"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`^bcd'` `abcdef` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`^abcd$` `abcde` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`a+` `baaab` String=true
+ Find "aaa"/0 FindString "aaa"
+ FindIndex [1 4] [1 4] [1 4]
+ FindAll ["aaa"/0 ] ["aaa"]
+ FindAllIndex [[1 4]] [[1 4]]
+ FindSubmatch ["aaa"/0 ] ["aaa"]
+ FindSubmatchIndex [1 4] [1 4] [1 4]
+ FindAllSubmatch ["aaa"/0 ] [["aaa"]]
+ FindAllSubmatchIndex [[1 4]] [[1 4]] true
+ FindAll 1 ["aaa"/0 ] ["aaa"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`a*` `baaab` String=true
+ Find ""/0 FindString ""
+ FindIndex [0 0] [0 0] [0 0]
+ FindAll [""/0 "aaa"/0 ""/0 ] ["" "aaa" ""]
+ FindAllIndex [[0 0] [1 4] [5 5]] [[0 0] [1 4] [5 5]]
+ FindSubmatch [""/0 ] [""]
+ FindSubmatchIndex [0 0] [0 0] [0 0]
+ FindAllSubmatch [""/0 ]["aaa"/0 ][""/0 ] [[""] ["aaa"] [""]]
+ FindAllSubmatchIndex [[0 0] [1 4] [5 5]] [[0 0] [1 4] [5 5]] true
+ FindAll 1 [""/0 ] ["" "aaa"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`[a-z]+` `abcd` String=true
+ Find "abcd"/0 FindString "abcd"
+ FindIndex [0 4] [0 4] [0 4]
+ FindAll ["abcd"/0 ] ["abcd"]
+ FindAllIndex [[0 4]] [[0 4]]
+ FindSubmatch ["abcd"/0 ] ["abcd"]
+ FindSubmatchIndex [0 4] [0 4] [0 4]
+ FindAllSubmatch ["abcd"/0 ] [["abcd"]]
+ FindAllSubmatchIndex [[0 4]] [[0 4]] true
+ FindAll 1 ["abcd"/0 ] ["abcd"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`[^a-z]+` `ab1234cd` String=true
+ Find "1234"/0 FindString "1234"
+ FindIndex [2 6] [2 6] [2 6]
+ FindAll ["1234"/0 ] ["1234"]
+ FindAllIndex [[2 6]] [[2 6]]
+ FindSubmatch ["1234"/0 ] ["1234"]
+ FindSubmatchIndex [2 6] [2 6] [2 6]
+ FindAllSubmatch ["1234"/0 ] [["1234"]]
+ FindAllSubmatchIndex [[2 6]] [[2 6]] true
+ FindAll 1 ["1234"/0 ] ["1234"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`[a\-\]z]+` `az]-bcz` String=true
+ Find "az]-"/0 FindString "az]-"
+ FindIndex [0 4] [0 4] [0 4]
+ FindAll ["az]-"/0 "z"/0 ] ["az]-" "z"]
+ FindAllIndex [[0 4] [6 7]] [[0 4] [6 7]]
+ FindSubmatch ["az]-"/0 ] ["az]-"]
+ FindSubmatchIndex [0 4] [0 4] [0 4]
+ FindAllSubmatch ["az]-"/0 ]["z"/0 ] [["az]-"] ["z"]]
+ FindAllSubmatchIndex [[0 4] [6 7]] [[0 4] [6 7]] true
+ FindAll 1 ["az]-"/0 ] ["az]-" "z"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`[^\n]+` "abcd\n" String=true
+ Find "abcd"/0 FindString "abcd"
+ FindIndex [0 4] [0 4] [0 4]
+ FindAll ["abcd"/0 ] ["abcd"]
+ FindAllIndex [[0 4]] [[0 4]]
+ FindSubmatch ["abcd"/0 ] ["abcd"]
+ FindSubmatchIndex [0 4] [0 4] [0 4]
+ FindAllSubmatch ["abcd"/0 ] [["abcd"]]
+ FindAllSubmatchIndex [[0 4]] [[0 4]] true
+ FindAll 1 ["abcd"/0 ] ["abcd"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`[日本語]+` `日本語日本語` String=true
+ Find "日本語日本語"/0 FindString "日本語日本語"
+ FindIndex [0 18] [0 18] [0 18]
+ FindAll ["日本語日本語"/0 ] ["日本語日本語"]
+ FindAllIndex [[0 18]] [[0 18]]
+ FindSubmatch ["日本語日本語"/0 ] ["日本語日本語"]
+ FindSubmatchIndex [0 18] [0 18] [0 18]
+ FindAllSubmatch ["日本語日本語"/0 ] [["日本語日本語"]]
+ FindAllSubmatchIndex [[0 18]] [[0 18]] true
+ FindAll 1 ["日本語日本語"/0 ] ["日本語日本語"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`日本語+` `日本語` String=true
+ Find "日本語"/0 FindString "日本語"
+ FindIndex [0 9] [0 9] [0 9]
+ FindAll ["日本語"/0 ] ["日本語"]
+ FindAllIndex [[0 9]] [[0 9]]
+ FindSubmatch ["日本語"/0 ] ["日本語"]
+ FindSubmatchIndex [0 9] [0 9] [0 9]
+ FindAllSubmatch ["日本語"/0 ] [["日本語"]]
+ FindAllSubmatchIndex [[0 9]] [[0 9]] true
+ FindAll 1 ["日本語"/0 ] ["日本語"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`日本語+` `日本語語語語` String=true
+ Find "日本語語語語"/0 FindString "日本語語語語"
+ FindIndex [0 18] [0 18] [0 18]
+ FindAll ["日本語語語語"/0 ] ["日本語語語語"]
+ FindAllIndex [[0 18]] [[0 18]]
+ FindSubmatch ["日本語語語語"/0 ] ["日本語語語語"]
+ FindSubmatchIndex [0 18] [0 18] [0 18]
+ FindAllSubmatch ["日本語語語語"/0 ] [["日本語語語語"]]
+ FindAllSubmatchIndex [[0 18]] [[0 18]] true
+ FindAll 1 ["日本語語語語"/0 ] ["日本語語語語"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`()` `` String=true
+ Find ""/0 FindString ""
+ FindIndex [0 0] [0 0] [0 0]
+ FindAll [""/0 ] [""]
+ FindAllIndex [[0 0]] [[0 0]]
+ FindSubmatch [""/0 ""/0 ] ["" ""]
+ FindSubmatchIndex [0 0 0 0] [0 0 0 0] [0 0 0 0]
+ FindAllSubmatch [""/0 ""/0 ] [["" ""]]
+ FindAllSubmatchIndex [[0 0 0 0]] [[0 0 0 0]] true
+ FindAll 1 [""/0 ] [""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(a)` `a` String=true
+ Find "a"/0 FindString "a"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["a"/0 ] ["a"]
+ FindAllIndex [[0 1]] [[0 1]]
+ FindSubmatch ["a"/0 "a"/0 ] ["a" "a"]
+ FindSubmatchIndex [0 1 0 1] [0 1 0 1] [0 1 0 1]
+ FindAllSubmatch ["a"/0 "a"/0 ] [["a" "a"]]
+ FindAllSubmatchIndex [[0 1 0 1]] [[0 1 0 1]] true
+ FindAll 1 ["a"/0 ] ["a"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(.)(.)` `日a` String=true
+ Find "日a"/0 FindString "日a"
+ FindIndex [0 4] [0 4] [0 4]
+ FindAll ["日a"/0 ] ["日a"]
+ FindAllIndex [[0 4]] [[0 4]]
+ FindSubmatch ["日a"/0 "日"/0 "a"/0 ] ["日a" "日" "a"]
+ FindSubmatchIndex [0 4 0 3 3 4] [0 4 0 3 3 4] [0 4 0 3 3 4]
+ FindAllSubmatch ["日a"/0 "日"/0 "a"/0 ] [["日a" "日" "a"]]
+ FindAllSubmatchIndex [[0 4 0 3 3 4]] [[0 4 0 3 3 4]] true
+ FindAll 1 ["日a"/0 ] ["日a"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(.*)` `` String=true
+ Find ""/0 FindString ""
+ FindIndex [0 0] [0 0] [0 0]
+ FindAll [""/0 ] [""]
+ FindAllIndex [[0 0]] [[0 0]]
+ FindSubmatch [""/0 ""/0 ] ["" ""]
+ FindSubmatchIndex [0 0 0 0] [0 0 0 0] [0 0 0 0]
+ FindAllSubmatch [""/0 ""/0 ] [["" ""]]
+ FindAllSubmatchIndex [[0 0 0 0]] [[0 0 0 0]] true
+ FindAll 1 [""/0 ] [""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(.*)` `abcd` String=true
+ Find "abcd"/0 FindString "abcd"
+ FindIndex [0 4] [0 4] [0 4]
+ FindAll ["abcd"/0 ] ["abcd"]
+ FindAllIndex [[0 4]] [[0 4]]
+ FindSubmatch ["abcd"/0 "abcd"/0 ] ["abcd" "abcd"]
+ FindSubmatchIndex [0 4 0 4] [0 4 0 4] [0 4 0 4]
+ FindAllSubmatch ["abcd"/0 "abcd"/0 ] [["abcd" "abcd"]]
+ FindAllSubmatchIndex [[0 4 0 4]] [[0 4 0 4]] true
+ FindAll 1 ["abcd"/0 ] ["abcd"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(..)(..)` `abcd` String=true
+ Find "abcd"/0 FindString "abcd"
+ FindIndex [0 4] [0 4] [0 4]
+ FindAll ["abcd"/0 ] ["abcd"]
+ FindAllIndex [[0 4]] [[0 4]]
+ FindSubmatch ["abcd"/0 "ab"/0 "cd"/0 ] ["abcd" "ab" "cd"]
+ FindSubmatchIndex [0 4 0 2 2 4] [0 4 0 2 2 4] [0 4 0 2 2 4]
+ FindAllSubmatch ["abcd"/0 "ab"/0 "cd"/0 ] [["abcd" "ab" "cd"]]
+ FindAllSubmatchIndex [[0 4 0 2 2 4]] [[0 4 0 2 2 4]] true
+ FindAll 1 ["abcd"/0 ] ["abcd"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(([^xyz]*)(d))` `abcd` String=true
+ Find "abcd"/0 FindString "abcd"
+ FindIndex [0 4] [0 4] [0 4]
+ FindAll ["abcd"/0 ] ["abcd"]
+ FindAllIndex [[0 4]] [[0 4]]
+ FindSubmatch ["abcd"/0 "abcd"/0 "abc"/0 "d"/0 ] ["abcd" "abcd" "abc" "d"]
+ FindSubmatchIndex [0 4 0 4 0 3 3 4] [0 4 0 4 0 3 3 4] [0 4 0 4 0 3 3 4]
+ FindAllSubmatch ["abcd"/0 "abcd"/0 "abc"/0 "d"/0 ] [["abcd" "abcd" "abc" "d"]]
+ FindAllSubmatchIndex [[0 4 0 4 0 3 3 4]] [[0 4 0 4 0 3 3 4]] true
+ FindAll 1 ["abcd"/0 ] ["abcd"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`((a|b|c)*(d))` `abcd` String=true
+ Find "abcd"/0 FindString "abcd"
+ FindIndex [0 4] [0 4] [0 4]
+ FindAll ["abcd"/0 ] ["abcd"]
+ FindAllIndex [[0 4]] [[0 4]]
+ FindSubmatch ["abcd"/0 "abcd"/0 "c"/0 "d"/0 ] ["abcd" "abcd" "c" "d"]
+ FindSubmatchIndex [0 4 0 4 2 3 3 4] [0 4 0 4 2 3 3 4] [0 4 0 4 2 3 3 4]
+ FindAllSubmatch ["abcd"/0 "abcd"/0 "c"/0 "d"/0 ] [["abcd" "abcd" "c" "d"]]
+ FindAllSubmatchIndex [[0 4 0 4 2 3 3 4]] [[0 4 0 4 2 3 3 4]] true
+ FindAll 1 ["abcd"/0 ] ["abcd"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(((a|b|c)*)(d))` `abcd` String=true
+ Find "abcd"/0 FindString "abcd"
+ FindIndex [0 4] [0 4] [0 4]
+ FindAll ["abcd"/0 ] ["abcd"]
+ FindAllIndex [[0 4]] [[0 4]]
+ FindSubmatch ["abcd"/0 "abcd"/0 "abc"/0 "c"/0 "d"/0 ] ["abcd" "abcd" "abc" "c" "d"]
+ FindSubmatchIndex [0 4 0 4 0 3 2 3 3 4] [0 4 0 4 0 3 2 3 3 4] [0 4 0 4 0 3 2 3 3 4]
+ FindAllSubmatch ["abcd"/0 "abcd"/0 "abc"/0 "c"/0 "d"/0 ] [["abcd" "abcd" "abc" "c" "d"]]
+ FindAllSubmatchIndex [[0 4 0 4 0 3 2 3 3 4]] [[0 4 0 4 0 3 2 3 3 4]] true
+ FindAll 1 ["abcd"/0 ] ["abcd"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`\a\f\n\r\t\v` "\a\f\n\r\t\v" String=true
+ Find "\a\f\n\r\t\v"/0 FindString "\a\f\n\r\t\v"
+ FindIndex [0 6] [0 6] [0 6]
+ FindAll ["\a\f\n\r\t\v"/0 ] ["\a\f\n\r\t\v"]
+ FindAllIndex [[0 6]] [[0 6]]
+ FindSubmatch ["\a\f\n\r\t\v"/0 ] ["\a\f\n\r\t\v"]
+ FindSubmatchIndex [0 6] [0 6] [0 6]
+ FindAllSubmatch ["\a\f\n\r\t\v"/0 ] [["\a\f\n\r\t\v"]]
+ FindAllSubmatchIndex [[0 6]] [[0 6]] true
+ FindAll 1 ["\a\f\n\r\t\v"/0 ] ["\a\f\n\r\t\v"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`[\a\f\n\r\t\v]+` "\a\f\n\r\t\v" String=true
+ Find "\a\f\n\r\t\v"/0 FindString "\a\f\n\r\t\v"
+ FindIndex [0 6] [0 6] [0 6]
+ FindAll ["\a\f\n\r\t\v"/0 ] ["\a\f\n\r\t\v"]
+ FindAllIndex [[0 6]] [[0 6]]
+ FindSubmatch ["\a\f\n\r\t\v"/0 ] ["\a\f\n\r\t\v"]
+ FindSubmatchIndex [0 6] [0 6] [0 6]
+ FindAllSubmatch ["\a\f\n\r\t\v"/0 ] [["\a\f\n\r\t\v"]]
+ FindAllSubmatchIndex [[0 6]] [[0 6]] true
+ FindAll 1 ["\a\f\n\r\t\v"/0 ] ["\a\f\n\r\t\v"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`a*(|(b))c*` `aacc` String=true
+ Find "aacc"/0 FindString "aacc"
+ FindIndex [0 4] [0 4] [0 4]
+ FindAll ["aacc"/0 ] ["aacc"]
+ FindAllIndex [[0 4]] [[0 4]]
+ FindSubmatch ["aacc"/0 ""/0 nil ] ["aacc" "" ""]
+ FindSubmatchIndex [0 4 2 2 -1 -1] [0 4 2 2 -1 -1] [0 4 2 2 -1 -1]
+ FindAllSubmatch ["aacc"/0 ""/0 nil ] [["aacc" "" ""]]
+ FindAllSubmatchIndex [[0 4 2 2 -1 -1]] [[0 4 2 2 -1 -1]] true
+ FindAll 1 ["aacc"/0 ] ["aacc"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(.*).*` `ab` String=true
+ Find "ab"/0 FindString "ab"
+ FindIndex [0 2] [0 2] [0 2]
+ FindAll ["ab"/0 ] ["ab"]
+ FindAllIndex [[0 2]] [[0 2]]
+ FindSubmatch ["ab"/0 "ab"/0 ] ["ab" "ab"]
+ FindSubmatchIndex [0 2 0 2] [0 2 0 2] [0 2 0 2]
+ FindAllSubmatch ["ab"/0 "ab"/0 ] [["ab" "ab"]]
+ FindAllSubmatchIndex [[0 2 0 2]] [[0 2 0 2]] true
+ FindAll 1 ["ab"/0 ] ["ab"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`[.]` `.` String=true
+ Find "."/0 FindString "."
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["."/0 ] ["."]
+ FindAllIndex [[0 1]] [[0 1]]
+ FindSubmatch ["."/0 ] ["."]
+ FindSubmatchIndex [0 1] [0 1] [0 1]
+ FindAllSubmatch ["."/0 ] [["."]]
+ FindAllSubmatchIndex [[0 1]] [[0 1]] true
+ FindAll 1 ["."/0 ] ["."] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`/$` `/abc/` String=true
+ Find "/"/0 FindString "/"
+ FindIndex [4 5] [4 5] [4 5]
+ FindAll ["/"/0 ] ["/"]
+ FindAllIndex [[4 5]] [[4 5]]
+ FindSubmatch ["/"/0 ] ["/"]
+ FindSubmatchIndex [4 5] [4 5] [4 5]
+ FindAllSubmatch ["/"/0 ] [["/"]]
+ FindAllSubmatchIndex [[4 5]] [[4 5]] true
+ FindAll 1 ["/"/0 ] ["/"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`/$` `/abc` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`.` `abc` String=true
+ Find "a"/0 FindString "a"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["a"/0 "b"/0 "c"/0 ] ["a" "b" "c"]
+ FindAllIndex [[0 1] [1 2] [2 3]] [[0 1] [1 2] [2 3]]
+ FindSubmatch ["a"/0 ] ["a"]
+ FindSubmatchIndex [0 1] [0 1] [0 1]
+ FindAllSubmatch ["a"/0 ]["b"/0 ]["c"/0 ] [["a"] ["b"] ["c"]]
+ FindAllSubmatchIndex [[0 1] [1 2] [2 3]] [[0 1] [1 2] [2 3]] true
+ FindAll 1 ["a"/0 ] ["a" "b"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(.)` `abc` String=true
+ Find "a"/0 FindString "a"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["a"/0 "b"/0 "c"/0 ] ["a" "b" "c"]
+ FindAllIndex [[0 1] [1 2] [2 3]] [[0 1] [1 2] [2 3]]
+ FindSubmatch ["a"/0 "a"/0 ] ["a" "a"]
+ FindSubmatchIndex [0 1 0 1] [0 1 0 1] [0 1 0 1]
+ FindAllSubmatch ["a"/0 "a"/0 ]["b"/0 "b"/0 ]["c"/0 "c"/0 ] [["a" "a"] ["b" "b"] ["c" "c"]]
+ FindAllSubmatchIndex [[0 1 0 1] [1 2 1 2] [2 3 2 3]] [[0 1 0 1] [1 2 1 2] [2 3 2 3]] true
+ FindAll 1 ["a"/0 ] ["a" "b"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`.(.)` `abcd` String=true
+ Find "ab"/0 FindString "ab"
+ FindIndex [0 2] [0 2] [0 2]
+ FindAll ["ab"/0 "cd"/0 ] ["ab" "cd"]
+ FindAllIndex [[0 2] [2 4]] [[0 2] [2 4]]
+ FindSubmatch ["ab"/0 "b"/0 ] ["ab" "b"]
+ FindSubmatchIndex [0 2 1 2] [0 2 1 2] [0 2 1 2]
+ FindAllSubmatch ["ab"/0 "b"/0 ]["cd"/0 "d"/0 ] [["ab" "b"] ["cd" "d"]]
+ FindAllSubmatchIndex [[0 2 1 2] [2 4 3 4]] [[0 2 1 2] [2 4 3 4]] true
+ FindAll 1 ["ab"/0 ] ["ab" "cd"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`ab*` `abbaab` String=true
+ Find "abb"/0 FindString "abb"
+ FindIndex [0 3] [0 3] [0 3]
+ FindAll ["abb"/0 "a"/0 "ab"/0 ] ["abb" "a" "ab"]
+ FindAllIndex [[0 3] [3 4] [4 6]] [[0 3] [3 4] [4 6]]
+ FindSubmatch ["abb"/0 ] ["abb"]
+ FindSubmatchIndex [0 3] [0 3] [0 3]
+ FindAllSubmatch ["abb"/0 ]["a"/0 ]["ab"/0 ] [["abb"] ["a"] ["ab"]]
+ FindAllSubmatchIndex [[0 3] [3 4] [4 6]] [[0 3] [3 4] [4 6]] true
+ FindAll 1 ["abb"/0 ] ["abb" "a"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`a(b*)` `abbaab` String=true
+ Find "abb"/0 FindString "abb"
+ FindIndex [0 3] [0 3] [0 3]
+ FindAll ["abb"/0 "a"/0 "ab"/0 ] ["abb" "a" "ab"]
+ FindAllIndex [[0 3] [3 4] [4 6]] [[0 3] [3 4] [4 6]]
+ FindSubmatch ["abb"/0 "bb"/0 ] ["abb" "bb"]
+ FindSubmatchIndex [0 3 1 3] [0 3 1 3] [0 3 1 3]
+ FindAllSubmatch ["abb"/0 "bb"/0 ]["a"/0 ""/0 ]["ab"/0 "b"/0 ] [["abb" "bb"] ["a" ""] ["ab" "b"]]
+ FindAllSubmatchIndex [[0 3 1 3] [3 4 4 4] [4 6 5 6]] [[0 3 1 3] [3 4 4 4] [4 6 5 6]] true
+ FindAll 1 ["abb"/0 ] ["abb" "a"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`ab$` `cab` String=true
+ Find "ab"/0 FindString "ab"
+ FindIndex [1 3] [1 3] [1 3]
+ FindAll ["ab"/0 ] ["ab"]
+ FindAllIndex [[1 3]] [[1 3]]
+ FindSubmatch ["ab"/0 ] ["ab"]
+ FindSubmatchIndex [1 3] [1 3] [1 3]
+ FindAllSubmatch ["ab"/0 ] [["ab"]]
+ FindAllSubmatchIndex [[1 3]] [[1 3]] true
+ FindAll 1 ["ab"/0 ] ["ab"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`axxb$` `axxcb` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`data` `daXY data` String=true
+ Find "data"/0 FindString "data"
+ FindIndex [5 9] [5 9] [5 9]
+ FindAll ["data"/0 ] ["data"]
+ FindAllIndex [[5 9]] [[5 9]]
+ FindSubmatch ["data"/0 ] ["data"]
+ FindSubmatchIndex [5 9] [5 9] [5 9]
+ FindAllSubmatch ["data"/0 ] [["data"]]
+ FindAllSubmatchIndex [[5 9]] [[5 9]] true
+ FindAll 1 ["data"/0 ] ["data"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`da(.)a$` `daXY data` String=true
+ Find "data"/0 FindString "data"
+ FindIndex [5 9] [5 9] [5 9]
+ FindAll ["data"/0 ] ["data"]
+ FindAllIndex [[5 9]] [[5 9]]
+ FindSubmatch ["data"/0 "t"/0 ] ["data" "t"]
+ FindSubmatchIndex [5 9 7 8] [5 9 7 8] [5 9 7 8]
+ FindAllSubmatch ["data"/0 "t"/0 ] [["data" "t"]]
+ FindAllSubmatchIndex [[5 9 7 8]] [[5 9 7 8]] true
+ FindAll 1 ["data"/0 ] ["data"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`zx+` `zzx` String=true
+ Find "zx"/0 FindString "zx"
+ FindIndex [1 3] [1 3] [1 3]
+ FindAll ["zx"/0 ] ["zx"]
+ FindAllIndex [[1 3]] [[1 3]]
+ FindSubmatch ["zx"/0 ] ["zx"]
+ FindSubmatchIndex [1 3] [1 3] [1 3]
+ FindAllSubmatch ["zx"/0 ] [["zx"]]
+ FindAllSubmatchIndex [[1 3]] [[1 3]] true
+ FindAll 1 ["zx"/0 ] ["zx"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`ab$` `abcab` String=true
+ Find "ab"/0 FindString "ab"
+ FindIndex [3 5] [3 5] [3 5]
+ FindAll ["ab"/0 ] ["ab"]
+ FindAllIndex [[3 5]] [[3 5]]
+ FindSubmatch ["ab"/0 ] ["ab"]
+ FindSubmatchIndex [3 5] [3 5] [3 5]
+ FindAllSubmatch ["ab"/0 ] [["ab"]]
+ FindAllSubmatchIndex [[3 5]] [[3 5]] true
+ FindAll 1 ["ab"/0 ] ["ab"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(aa)*$` `a` String=true
+ Find ""/0 FindString ""
+ FindIndex [1 1] [1 1] [1 1]
+ FindAll [""/0 ] [""]
+ FindAllIndex [[1 1]] [[1 1]]
+ FindSubmatch [""/0 nil ] ["" ""]
+ FindSubmatchIndex [1 1 -1 -1] [1 1 -1 -1] [1 1 -1 -1]
+ FindAllSubmatch [""/0 nil ] [["" ""]]
+ FindAllSubmatchIndex [[1 1 -1 -1]] [[1 1 -1 -1]] true
+ FindAll 1 [""/0 ] [""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(?:.|(?:.a))` `` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`(?:A(?:A|a))` `Aa` String=true
+ Find "Aa"/0 FindString "Aa"
+ FindIndex [0 2] [0 2] [0 2]
+ FindAll ["Aa"/0 ] ["Aa"]
+ FindAllIndex [[0 2]] [[0 2]]
+ FindSubmatch ["Aa"/0 ] ["Aa"]
+ FindSubmatchIndex [0 2] [0 2] [0 2]
+ FindAllSubmatch ["Aa"/0 ] [["Aa"]]
+ FindAllSubmatchIndex [[0 2]] [[0 2]] true
+ FindAll 1 ["Aa"/0 ] ["Aa"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(?:A|(?:A|a))` `a` String=true
+ Find "a"/0 FindString "a"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["a"/0 ] ["a"]
+ FindAllIndex [[0 1]] [[0 1]]
+ FindSubmatch ["a"/0 ] ["a"]
+ FindSubmatchIndex [0 1] [0 1] [0 1]
+ FindAllSubmatch ["a"/0 ] [["a"]]
+ FindAllSubmatchIndex [[0 1]] [[0 1]] true
+ FindAll 1 ["a"/0 ] ["a"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(a){0}` `` String=true
+ Find ""/0 FindString ""
+ FindIndex [0 0] [0 0] [0 0]
+ FindAll [""/0 ] [""]
+ FindAllIndex [[0 0]] [[0 0]]
+ FindSubmatch [""/0 nil ] ["" ""]
+ FindSubmatchIndex [0 0 -1 -1] [0 0 -1 -1] [0 0 -1 -1]
+ FindAllSubmatch [""/0 nil ] [["" ""]]
+ FindAllSubmatchIndex [[0 0 -1 -1]] [[0 0 -1 -1]] true
+ FindAll 1 [""/0 ] [""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(?-s)(?:(?:^).)` "\n" String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`(?s)(?:(?:^).)` "\n" String=true
+ Find "\n"/0 FindString "\n"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["\n"/0 ] ["\n"]
+ FindAllIndex [[0 1]] [[0 1]]
+ FindSubmatch ["\n"/0 ] ["\n"]
+ FindSubmatchIndex [0 1] [0 1] [0 1]
+ FindAllSubmatch ["\n"/0 ] [["\n"]]
+ FindAllSubmatchIndex [[0 1]] [[0 1]] true
+ FindAll 1 ["\n"/0 ] ["\n"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(?:(?:^).)` "\n" String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`\b` `x` String=true
+ Find ""/0 FindString ""
+ FindIndex [0 0] [0 0] [0 0]
+ FindAll [""/0 ""/0 ] ["" ""]
+ FindAllIndex [[0 0] [1 1]] [[0 0] [1 1]]
+ FindSubmatch [""/0 ] [""]
+ FindSubmatchIndex [0 0] [0 0] [0 0]
+ FindAllSubmatch [""/0 ][""/0 ] [[""] [""]]
+ FindAllSubmatchIndex [[0 0] [1 1]] [[0 0] [1 1]] true
+ FindAll 1 [""/0 ] ["" ""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`\b` `xx` String=true
+ Find ""/0 FindString ""
+ FindIndex [0 0] [0 0] [0 0]
+ FindAll [""/0 ""/0 ] ["" ""]
+ FindAllIndex [[0 0] [2 2]] [[0 0] [2 2]]
+ FindSubmatch [""/0 ] [""]
+ FindSubmatchIndex [0 0] [0 0] [0 0]
+ FindAllSubmatch [""/0 ][""/0 ] [[""] [""]]
+ FindAllSubmatchIndex [[0 0] [2 2]] [[0 0] [2 2]] true
+ FindAll 1 [""/0 ] ["" ""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`\b` `x y` String=true
+ Find ""/0 FindString ""
+ FindIndex [0 0] [0 0] [0 0]
+ FindAll [""/0 ""/0 ""/0 ""/0 ] ["" "" "" ""]
+ FindAllIndex [[0 0] [1 1] [2 2] [3 3]] [[0 0] [1 1] [2 2] [3 3]]
+ FindSubmatch [""/0 ] [""]
+ FindSubmatchIndex [0 0] [0 0] [0 0]
+ FindAllSubmatch [""/0 ][""/0 ][""/0 ][""/0 ] [[""] [""] [""] [""]]
+ FindAllSubmatchIndex [[0 0] [1 1] [2 2] [3 3]] [[0 0] [1 1] [2 2] [3 3]] true
+ FindAll 1 [""/0 ] ["" ""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`\b` `xx yy` String=true
+ Find ""/0 FindString ""
+ FindIndex [0 0] [0 0] [0 0]
+ FindAll [""/0 ""/0 ""/0 ""/0 ] ["" "" "" ""]
+ FindAllIndex [[0 0] [2 2] [3 3] [5 5]] [[0 0] [2 2] [3 3] [5 5]]
+ FindSubmatch [""/0 ] [""]
+ FindSubmatchIndex [0 0] [0 0] [0 0]
+ FindAllSubmatch [""/0 ][""/0 ][""/0 ][""/0 ] [[""] [""] [""] [""]]
+ FindAllSubmatchIndex [[0 0] [2 2] [3 3] [5 5]] [[0 0] [2 2] [3 3] [5 5]] true
+ FindAll 1 [""/0 ] ["" ""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`\B` `x` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`\B` `xx` String=true
+ Find ""/0 FindString ""
+ FindIndex [1 1] [1 1] [1 1]
+ FindAll [""/0 ] [""]
+ FindAllIndex [[1 1]] [[1 1]]
+ FindSubmatch [""/0 ] [""]
+ FindSubmatchIndex [1 1] [1 1] [1 1]
+ FindAllSubmatch [""/0 ] [[""]]
+ FindAllSubmatchIndex [[1 1]] [[1 1]] true
+ FindAll 1 [""/0 ] [""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`\B` `x y` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`\B` `xx yy` String=true
+ Find ""/0 FindString ""
+ FindIndex [1 1] [1 1] [1 1]
+ FindAll [""/0 ""/0 ] ["" ""]
+ FindAllIndex [[1 1] [4 4]] [[1 1] [4 4]]
+ FindSubmatch [""/0 ] [""]
+ FindSubmatchIndex [1 1] [1 1] [1 1]
+ FindAllSubmatch [""/0 ][""/0 ] [[""] [""]]
+ FindAllSubmatchIndex [[1 1] [4 4]] [[1 1] [4 4]] true
+ FindAll 1 [""/0 ] ["" ""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`(|a)*` `aa` String=true
+ Find ""/0 FindString ""
+ FindIndex [0 0] [0 0] [0 0]
+ FindAll [""/0 ""/0 ""/0 ] ["" "" ""]
+ FindAllIndex [[0 0] [1 1] [2 2]] [[0 0] [1 1] [2 2]]
+ FindSubmatch [""/0 ""/0 ] ["" ""]
+ FindSubmatchIndex [0 0 0 0] [0 0 0 0] [0 0 0 0]
+ FindAllSubmatch [""/0 ""/0 ][""/0 ""/0 ][""/0 ""/0 ] [["" ""] ["" ""] ["" ""]]
+ FindAllSubmatchIndex [[0 0 0 0] [1 1 1 1] [2 2 2 2]] [[0 0 0 0] [1 1 1 1] [2 2 2 2]] true
+ FindAll 1 [""/0 ] ["" ""] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`0A|0[aA]` `0a` String=true
+ Find "0a"/0 FindString "0a"
+ FindIndex [0 2] [0 2] [0 2]
+ FindAll ["0a"/0 ] ["0a"]
+ FindAllIndex [[0 2]] [[0 2]]
+ FindSubmatch ["0a"/0 ] ["0a"]
+ FindSubmatchIndex [0 2] [0 2] [0 2]
+ FindAllSubmatch ["0a"/0 ] [["0a"]]
+ FindAllSubmatchIndex [[0 2]] [[0 2]] true
+ FindAll 1 ["0a"/0 ] ["0a"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`0[aA]|0A` `0a` String=true
+ Find "0a"/0 FindString "0a"
+ FindIndex [0 2] [0 2] [0 2]
+ FindAll ["0a"/0 ] ["0a"]
+ FindAllIndex [[0 2]] [[0 2]]
+ FindSubmatch ["0a"/0 ] ["0a"]
+ FindSubmatchIndex [0 2] [0 2] [0 2]
+ FindAllSubmatch ["0a"/0 ] [["0a"]]
+ FindAllSubmatchIndex [[0 2]] [[0 2]] true
+ FindAll 1 ["0a"/0 ] ["0a"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`[^\S\s]` `abcd` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`[^\S[:space:]]` `abcd` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`[^\D\d]` `abcd` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`[^\D[:digit:]]` `abcd` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`(?i)\W` `x` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`(?i)\W` `k` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`(?i)\W` `s` String=true
+ Find nil FindString ""
+ FindIndex nil nil nil
+ FindAll nil nil
+ FindAllIndex nil nil
+ FindSubmatch nil nil
+ FindSubmatchIndex nil nil nil
+ FindAllSubmatch nil nil
+ FindAllSubmatchIndex nil nil true
+ FindAll 1 nil nil nil
+ Match false false false false false <nil> false <nil> false <nil>
+`\!\"\#\$\%\&\'\(\)\*\+\,\-\.\/\:\;\<\=\>\?\@\[\\\]\^\_\{\|\}\~` `!"#$%&'()*+,-./:;<=>?@[\]^_{|}~` String=true
+ Find "!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"/0 FindString "!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"
+ FindIndex [0 31] [0 31] [0 31]
+ FindAll ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"/0 ] ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"]
+ FindAllIndex [[0 31]] [[0 31]]
+ FindSubmatch ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"/0 ] ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"]
+ FindSubmatchIndex [0 31] [0 31] [0 31]
+ FindAllSubmatch ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"/0 ] [["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"]]
+ FindAllSubmatchIndex [[0 31]] [[0 31]] true
+ FindAll 1 ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"/0 ] ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`[\!\"\#\$\%\&\'\(\)\*\+\,\-\.\/\:\;\<\=\>\?\@\[\\\]\^\_\{\|\}\~]+` `!"#$%&'()*+,-./:;<=>?@[\]^_{|}~` String=true
+ Find "!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"/0 FindString "!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"
+ FindIndex [0 31] [0 31] [0 31]
+ FindAll ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"/0 ] ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"]
+ FindAllIndex [[0 31]] [[0 31]]
+ FindSubmatch ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"/0 ] ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"]
+ FindSubmatchIndex [0 31] [0 31] [0 31]
+ FindAllSubmatch ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"/0 ] [["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"]]
+ FindAllSubmatchIndex [[0 31]] [[0 31]] true
+ FindAll 1 ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"/0 ] ["!\"#$%&'()*+,-./:;<=>?@[\\]^_{|}~"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+"\\`" "`" String=true
+ Find "`"/0 FindString "`"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["`"/0 ] ["`"]
+ FindAllIndex [[0 1]] [[0 1]]
+ FindSubmatch ["`"/0 ] ["`"]
+ FindSubmatchIndex [0 1] [0 1] [0 1]
+ FindAllSubmatch ["`"/0 ] [["`"]]
+ FindAllSubmatchIndex [[0 1]] [[0 1]] true
+ FindAll 1 ["`"/0 ] ["`"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+"[\\`]+" "`" String=true
+ Find "`"/0 FindString "`"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["`"/0 ] ["`"]
+ FindAllIndex [[0 1]] [[0 1]]
+ FindSubmatch ["`"/0 ] ["`"]
+ FindSubmatchIndex [0 1] [0 1] [0 1]
+ FindAllSubmatch ["`"/0 ] [["`"]]
+ FindAllSubmatchIndex [[0 1]] [[0 1]] true
+ FindAll 1 ["`"/0 ] ["`"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`�` "\xff" String=true
+ Find "\xff"/0 FindString "\xff"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["\xff"/0 ] ["\xff"]
+ FindAllIndex [[0 1]] [[0 1]]
+ FindSubmatch ["\xff"/0 ] ["\xff"]
+ FindSubmatchIndex [0 1] [0 1] [0 1]
+ FindAllSubmatch ["\xff"/0 ] [["\xff"]]
+ FindAllSubmatchIndex [[0 1]] [[0 1]] true
+ FindAll 1 ["\xff"/0 ] ["\xff"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`�` "hello\xffworld" String=true
+ Find "\xff"/0 FindString "\xff"
+ FindIndex [5 6] [5 6] [5 6]
+ FindAll ["\xff"/0 ] ["\xff"]
+ FindAllIndex [[5 6]] [[5 6]]
+ FindSubmatch ["\xff"/0 ] ["\xff"]
+ FindSubmatchIndex [5 6] [5 6] [5 6]
+ FindAllSubmatch ["\xff"/0 ] [["\xff"]]
+ FindAllSubmatchIndex [[5 6]] [[5 6]] true
+ FindAll 1 ["\xff"/0 ] ["\xff"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`.*` "hello\xffworld" String=true
+ Find "hello\xffworld"/0 FindString "hello\xffworld"
+ FindIndex [0 11] [0 11] [0 11]
+ FindAll ["hello\xffworld"/0 ] ["hello\xffworld"]
+ FindAllIndex [[0 11]] [[0 11]]
+ FindSubmatch ["hello\xffworld"/0 ] ["hello\xffworld"]
+ FindSubmatchIndex [0 11] [0 11] [0 11]
+ FindAllSubmatch ["hello\xffworld"/0 ] [["hello\xffworld"]]
+ FindAllSubmatchIndex [[0 11]] [[0 11]] true
+ FindAll 1 ["hello\xffworld"/0 ] ["hello\xffworld"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`\x{fffd}` "\xc2\x00" String=true
+ Find "\xc2"/0 FindString "\xc2"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["\xc2"/0 ] ["\xc2"]
+ FindAllIndex [[0 1]] [[0 1]]
+ FindSubmatch ["\xc2"/0 ] ["\xc2"]
+ FindSubmatchIndex [0 1] [0 1] [0 1]
+ FindAllSubmatch ["\xc2"/0 ] [["\xc2"]]
+ FindAllSubmatchIndex [[0 1]] [[0 1]] true
+ FindAll 1 ["\xc2"/0 ] ["\xc2"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`[�]` "\xff" String=true
+ Find "\xff"/0 FindString "\xff"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["\xff"/0 ] ["\xff"]
+ FindAllIndex [[0 1]] [[0 1]]
+ FindSubmatch ["\xff"/0 ] ["\xff"]
+ FindSubmatchIndex [0 1] [0 1] [0 1]
+ FindAllSubmatch ["\xff"/0 ] [["\xff"]]
+ FindAllSubmatchIndex [[0 1]] [[0 1]] true
+ FindAll 1 ["\xff"/0 ] ["\xff"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`[\x{fffd}]` "\xc2\x00" String=true
+ Find "\xc2"/0 FindString "\xc2"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["\xc2"/0 ] ["\xc2"]
+ FindAllIndex [[0 1]] [[0 1]]
+ FindSubmatch ["\xc2"/0 ] ["\xc2"]
+ FindSubmatchIndex [0 1] [0 1] [0 1]
+ FindAllSubmatch ["\xc2"/0 ] [["\xc2"]]
+ FindAllSubmatchIndex [[0 1]] [[0 1]] true
+ FindAll 1 ["\xc2"/0 ] ["\xc2"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+`.` `qwertyuiopasdfghjklzxcvbnm1234567890` String=true
+ Find "q"/0 FindString "q"
+ FindIndex [0 1] [0 1] [0 1]
+ FindAll ["q"/0 "w"/0 "e"/0 "r"/0 "t"/0 "y"/0 "u"/0 "i"/0 "o"/0 "p"/0 "a"/0 "s"/0 "d"/0 "f"/0 "g"/0 "h"/0 "j"/0 "k"/0 "l"/0 "z"/0 "x"/0 "c"/0 "v"/0 "b"/0 "n"/0 "m"/0 "1"/0 "2"/0 "3"/0 "4"/0 "5"/0 "6"/0 "7"/0 "8"/0 "9"/0 "0"/0 ] ["q" "w" "e" "r" "t" "y" "u" "i" "o" "p" "a" "s" "d" "f" "g" "h" "j" "k" "l" "z" "x" "c" "v" "b" "n" "m" "1" "2" "3" "4" "5" "6" "7" "8" "9" "0"]
+ FindAllIndex [[0 1] [1 2] [2 3] [3 4] [4 5] [5 6] [6 7] [7 8] [8 9] [9 10] [10 11] [11 12] [12 13] [13 14] [14 15] [15 16] [16 17] [17 18] [18 19] [19 20] [20 21] [21 22] [22 23] [23 24] [24 25] [25 26] [26 27] [27 28] [28 29] [29 30] [30 31] [31 32] [32 33] [33 34] [34 35] [35 36]] [[0 1] [1 2] [2 3] [3 4] [4 5] [5 6] [6 7] [7 8] [8 9] [9 10] [10 11] [11 12] [12 13] [13 14] [14 15] [15 16] [16 17] [17 18] [18 19] [19 20] [20 21] [21 22] [22 23] [23 24] [24 25] [25 26] [26 27] [27 28] [28 29] [29 30] [30 31] [31 32] [32 33] [33 34] [34 35] [35 36]]
+ FindSubmatch ["q"/0 ] ["q"]
+ FindSubmatchIndex [0 1] [0 1] [0 1]
+ FindAllSubmatch ["q"/0 ]["w"/0 ]["e"/0 ]["r"/0 ]["t"/0 ]["y"/0 ]["u"/0 ]["i"/0 ]["o"/0 ]["p"/0 ]["a"/0 ]["s"/0 ]["d"/0 ]["f"/0 ]["g"/0 ]["h"/0 ]["j"/0 ]["k"/0 ]["l"/0 ]["z"/0 ]["x"/0 ]["c"/0 ]["v"/0 ]["b"/0 ]["n"/0 ]["m"/0 ]["1"/0 ]["2"/0 ]["3"/0 ]["4"/0 ]["5"/0 ]["6"/0 ]["7"/0 ]["8"/0 ]["9"/0 ]["0"/0 ] [["q"] ["w"] ["e"] ["r"] ["t"] ["y"] ["u"] ["i"] ["o"] ["p"] ["a"] ["s"] ["d"] ["f"] ["g"] ["h"] ["j"] ["k"] ["l"] ["z"] ["x"] ["c"] ["v"] ["b"] ["n"] ["m"] ["1"] ["2"] ["3"] ["4"] ["5"] ["6"] ["7"] ["8"] ["9"] ["0"]]
+ FindAllSubmatchIndex [[0 1] [1 2] [2 3] [3 4] [4 5] [5 6] [6 7] [7 8] [8 9] [9 10] [10 11] [11 12] [12 13] [13 14] [14 15] [15 16] [16 17] [17 18] [18 19] [19 20] [20 21] [21 22] [22 23] [23 24] [24 25] [25 26] [26 27] [27 28] [28 29] [29 30] [30 31] [31 32] [32 33] [33 34] [34 35] [35 36]] [[0 1] [1 2] [2 3] [3 4] [4 5] [5 6] [6 7] [7 8] [8 9] [9 10] [10 11] [11 12] [12 13] [13 14] [14 15] [15 16] [16 17] [17 18] [18 19] [19 20] [20 21] [21 22] [22 23] [23 24] [24 25] [25 26] [26 27] [27 28] [28 29] [29 30] [30 31] [31 32] [32 33] [33 34] [34 35] [35 36]] true
+ FindAll 1 ["q"/0 ] ["q" "w"] nil
+ Match true true true true true <nil> true <nil> true <nil>
+good ``  <nil>
+good `.` . <nil>
+good `^.$` ^.$ <nil>
+good `a` a <nil>
+good `a*` a* <nil>
+good `a+` a+ <nil>
+good `a?` a? <nil>
+good `a|b` a|b <nil>
+good `a*|b*` a*|b* <nil>
+good `(a*|b)(c*|d)` (a*|b)(c*|d) <nil>
+good `[a-z]` [a-z] <nil>
+good `[a-abc-c\-\]\[]` [a-abc-c\-\]\[] <nil>
+good `[a-z]+` [a-z]+ <nil>
+good `[abc]` [abc] <nil>
+good `[^1234]` [^1234] <nil>
+good `[^\n]` [^\n] <nil>
+good `\!\\` \!\\ <nil>
+bad 1 true true 66 error parsing regexp: missing argument to repetition operator: `*`
+  syntax.Error missing argument to repetition operator 1 false
+  posix true true
+bad 1 true true 66 error parsing regexp: missing argument to repetition operator: `+`
+  syntax.Error missing argument to repetition operator 1 false
+  posix true true
+bad 1 true true 66 error parsing regexp: missing argument to repetition operator: `?`
+  syntax.Error missing argument to repetition operator 1 false
+  posix true true
+bad 4 true true 47 error parsing regexp: missing closing ): `(abc`
+  syntax.Error missing closing ) 4 false
+  posix true true
+bad 4 true true 42 error parsing regexp: unexpected ): `abc)`
+  syntax.Error unexpected ) 4 false
+  posix true true
+bad 5 true true 47 error parsing regexp: missing closing ]: `[a-z`
+  syntax.Error missing closing ] 4 false
+  posix true true
+bad 5 true true 58 error parsing regexp: invalid character class range: `z-a`
+  syntax.Error invalid character class range 3 false
+  posix true true
+bad 4 true true 65 error parsing regexp: trailing backslash at end of expression: ``
+  syntax.Error trailing backslash at end of expression 0 false
+  posix true true
+bad 3 true true 62 error parsing regexp: invalid nested repetition operator: `**`
+  syntax.Error invalid nested repetition operator 2 false
+  posix false false
+bad 3 true true 62 error parsing regexp: invalid nested repetition operator: `*+`
+  syntax.Error invalid nested repetition operator 2 false
+  posix false false
+bad 2 true true 51 error parsing regexp: invalid escape sequence: `\x`
+  syntax.Error invalid escape sequence 2 false
+  posix true true
+bad 81000 true true 81046 error parsing regexp: expression too large: `\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL\pL
+  syntax.Error expression too large 81000 true
+  posix true true
+a+b
+a+b
+panic: regexp: Compile(`(`): error parsing regexp: missing closing ): `(`
+panic: regexp: CompilePOSIX(`(`): error parsing regexp: missing closing ): `(`
+x`
+x`
+panic: regexp: Compile("\xff"): error parsing regexp: invalid UTF-8: `�`
+panic: regexp: CompilePOSIX("\xff"): error parsing regexp: invalid UTF-8: `�`
+panic: regexp: Compile(`a**`): error parsing regexp: invalid nested repetition operator: `**`
+a**
+panic: regexp: Compile(`[[:foo:]]`): error parsing regexp: invalid character class range: `[:foo:]`
+panic: regexp: CompilePOSIX(`[[:foo:]]`): error parsing regexp: invalid character class range: `[:foo:]`
+panic: regexp: Compile(`\8`): error parsing regexp: invalid escape sequence: `\8`
+panic: regexp: CompilePOSIX(`\8`): error parsing regexp: invalid escape sequence: `\8`
+panic: regexp: Compile("`(?P<n>"): error parsing regexp: missing closing ): ``(?P<n>`
+panic: regexp: CompilePOSIX("`(?P<n>"): error parsing regexp: missing argument to repetition operator: `?`
+replace "" "" "": "" true nil "" nil
+replace "" "x" "": "x" true "x" "x" "x"
+replace "" "" "abc": "abc" true "abc" "abc" "abc"
+replace "" "x" "abc": "xaxbxcx" true "xaxbxcx" "xaxbxcx" "xaxbxcx"
+replace "b" "" "": "" true nil "" nil
+replace "b" "x" "": "" true nil "" nil
+replace "b" "" "abc": "ac" true "ac" "ac" "ac"
+replace "b" "x" "abc": "axc" true "axc" "axc" "axc"
+replace "y" "" "": "" true nil "" nil
+replace "y" "x" "": "" true nil "" nil
+replace "y" "" "abc": "abc" true "abc" "abc" "abc"
+replace "y" "x" "abc": "abc" true "abc" "abc" "abc"
+replace "[a-c]*" "x" "日": "x日x" true "x日x" "x日x" "x日x"
+replace "[^日]" "x" "abc日def": "xxx日xxx" true "xxx日xxx" "xxx日xxx" "xxx日xxx"
+replace "^[a-c]*" "x" "abcdabc": "xdabc" true "xdabc" "xdabc" "xdabc"
+replace "[a-c]*$" "x" "abcdabc": "abcdx" true "abcdx" "abcdx" "abcdx"
+replace "^[a-c]*$" "x" "abcdabc": "abcdabc" true "abcdabc" "abcdabc" "abcdabc"
+replace "^[a-c]*" "x" "abc": "x" true "x" "x" "x"
+replace "[a-c]*$" "x" "abc": "x" true "x" "x" "x"
+replace "^[a-c]*$" "x" "abc": "x" true "x" "x" "x"
+replace "^[a-c]*" "x" "dabce": "xdabce" true "xdabce" "xdabce" "xdabce"
+replace "[a-c]*$" "x" "dabce": "dabcex" true "dabcex" "dabcex" "dabcex"
+replace "^[a-c]*$" "x" "dabce": "dabce" true "dabce" "dabce" "dabce"
+replace "^[a-c]*" "x" "": "x" true "x" "x" "x"
+replace "[a-c]*$" "x" "": "x" true "x" "x" "x"
+replace "^[a-c]*$" "x" "": "x" true "x" "x" "x"
+replace "^[a-c]+" "x" "abcdabc": "xdabc" true "xdabc" "xdabc" "xdabc"
+replace "[a-c]+$" "x" "abcdabc": "abcdx" true "abcdx" "abcdx" "abcdx"
+replace "^[a-c]+$" "x" "abcdabc": "abcdabc" true "abcdabc" "abcdabc" "abcdabc"
+replace "^[a-c]+" "x" "abc": "x" true "x" "x" "x"
+replace "[a-c]+$" "x" "abc": "x" true "x" "x" "x"
+replace "^[a-c]+$" "x" "abc": "x" true "x" "x" "x"
+replace "^[a-c]+" "x" "dabce": "dabce" true "dabce" "dabce" "dabce"
+replace "[a-c]+$" "x" "dabce": "dabce" true "dabce" "dabce" "dabce"
+replace "^[a-c]+$" "x" "dabce": "dabce" true "dabce" "dabce" "dabce"
+replace "^[a-c]+" "x" "": "" true nil "" nil
+replace "[a-c]+$" "x" "": "" true nil "" nil
+replace "^[a-c]+$" "x" "": "" true nil "" nil
+replace "abc" "def" "abcdefg": "defdefg" true "defdefg" "defdefg" "defdefg"
+replace "bc" "BC" "abcbcdcdedef": "aBCBCdcdedef" true "aBCBCdcdedef" "aBCBCdcdedef" "aBCBCdcdedef"
+replace "abc" "" "abcdabc": "d" true "d" "d" "d"
+replace "x" "xXx" "xxxXxxx": "xXxxXxxXxXxXxxXxxXx" true "xXxxXxxXxXxXxxXxxXx" "xXxxXxxXxXxXxxXxxXx" "xXxxXxxXxXxXxxXxxXx"
+replace "abc" "d" "": "" true nil "" nil
+replace "abc" "d" "abc": "d" true "d" "d" "d"
+replace ".+" "x" "abc": "x" true "x" "x" "x"
+replace "[a-c]*" "x" "def": "xdxexfx" true "xdxexfx" "xdxexfx" "xdxexfx"
+replace "[a-c]+" "x" "abcbcdcdedef": "xdxdedef" true "xdxdedef" "xdxdedef" "xdxdedef"
+replace "[a-c]*" "x" "abcbcdcdedef": "xdxdxexdxexfx" true "xdxdxexdxexfx" "xdxdxexdxexfx" "xdxdxexdxexfx"
+replace "a+" "($0)" "banana": "b(a)n(a)n(a)" true "b(a)n(a)n(a)" "b($0)n($0)n($0)" "b($0)n($0)n($0)"
+replace "a+" "(${0})" "banana": "b(a)n(a)n(a)" true "b(a)n(a)n(a)" "b(${0})n(${0})n(${0})" "b(${0})n(${0})n(${0})"
+replace "a+" "(${0})$0" "banana": "b(a)an(a)an(a)a" true "b(a)an(a)an(a)a" "b(${0})$0n(${0})$0n(${0})$0" "b(${0})$0n(${0})$0n(${0})$0"
+replace "a+" "(${0})$0" "banana": "b(a)an(a)an(a)a" true "b(a)an(a)an(a)a" "b(${0})$0n(${0})$0n(${0})$0" "b(${0})$0n(${0})$0n(${0})$0"
+replace "hello, (.+)" "goodbye, ${1}" "hello, world": "goodbye, world" true "goodbye, world" "goodbye, ${1}" "goodbye, ${1}"
+replace "hello, (.+)" "goodbye, $1x" "hello, world": "goodbye, " true "goodbye, " "goodbye, $1x" "goodbye, $1x"
+replace "hello, (.+)" "goodbye, ${1}x" "hello, world": "goodbye, worldx" true "goodbye, worldx" "goodbye, ${1}x" "goodbye, ${1}x"
+replace "hello, (.+)" "<$0><$1><$2><$3>" "hello, world": "<hello, world><world><><>" true "<hello, world><world><><>" "<$0><$1><$2><$3>" "<$0><$1><$2><$3>"
+replace "hello, (?P<noun>.+)" "goodbye, $noun!" "hello, world": "goodbye, world!" true "goodbye, world!" "goodbye, $noun!" "goodbye, $noun!"
+replace "hello, (?P<noun>.+)" "goodbye, ${noun}" "hello, world": "goodbye, world" true "goodbye, world" "goodbye, ${noun}" "goodbye, ${noun}"
+replace "(?P<x>hi)|(?P<x>bye)" "$x$x$x" "hi": "hihihi" true "hihihi" "$x$x$x" "$x$x$x"
+replace "(?P<x>hi)|(?P<x>bye)" "$x$x$x" "bye": "byebyebye" true "byebyebye" "$x$x$x" "$x$x$x"
+replace "(?P<x>hi)|(?P<x>bye)" "$xyz" "hi": "" true nil "$xyz" "$xyz"
+replace "(?P<x>hi)|(?P<x>bye)" "${x}yz" "hi": "hiyz" true "hiyz" "${x}yz" "${x}yz"
+replace "(?P<x>hi)|(?P<x>bye)" "hello $$x" "hi": "hello $x" true "hello $x" "hello $$x" "hello $$x"
+replace "a+" "${oops" "aaa": "${oops" true "${oops" "${oops" "${oops"
+replace "a+" "$$" "aaa": "$" true "$" "$$" "$$"
+replace "a+" "$" "aaa": "$" true "$" "$" "$"
+replace "(x)?" "$1" "123": "123" true "123" "$11$12$13$1" "$11$12$13$1"
+replace "abc" "$1" "123": "123" true "123" "123" "123"
+replace "(a)(b){0}(c)" ".$1|$3." "xacxacx": "x.a|c.x.a|c.x" true "x.a|c.x.a|c.x" "x.$1|$3.x.$1|$3.x" "x.$1|$3.x.$1|$3.x"
+replace "(a)(((b))){0}c" ".$1." "xacxacx": "x.a.x.a.x" true "x.a.x.a.x" "x.$1.x.$1.x" "x.$1.x.$1.x"
+replace "((a(b){0}){3}){5}(h)" "y caramb$2" "say aaaaaaaaaaaaaaaah": "say ay caramba" true "say ay caramba" "say ay caramb$2" "say ay caramb$2"
+replace "((a(b){0}){3}){5}h" "y caramb$2" "say aaaaaaaaaaaaaaaah": "say ay caramba" true "say ay caramba" "say ay caramb$2" "say ay caramb$2"
+literal "a+" "($0)" "banana": "b($0)n($0)n($0)" true "b($0)n($0)n($0)"
+literal "a+" "(${0})" "banana": "b(${0})n(${0})n(${0})" true "b(${0})n(${0})n(${0})"
+literal "a+" "(${0})$0" "banana": "b(${0})$0n(${0})$0n(${0})$0" true "b(${0})$0n(${0})$0n(${0})$0"
+literal "a+" "(${0})$0" "banana": "b(${0})$0n(${0})$0n(${0})$0" true "b(${0})$0n(${0})$0n(${0})$0"
+literal "hello, (.+)" "goodbye, ${1}" "hello, world": "goodbye, ${1}" true "goodbye, ${1}"
+literal "hello, (?P<noun>.+)" "goodbye, $noun!" "hello, world": "goodbye, $noun!" true "goodbye, $noun!"
+literal "hello, (?P<noun>.+)" "goodbye, ${noun}" "hello, world": "goodbye, ${noun}" true "goodbye, ${noun}"
+literal "(?P<x>hi)|(?P<x>bye)" "$x$x$x" "hi": "$x$x$x" true "$x$x$x"
+literal "(?P<x>hi)|(?P<x>bye)" "$x$x$x" "bye": "$x$x$x" true "$x$x$x"
+literal "(?P<x>hi)|(?P<x>bye)" "$xyz" "hi": "$xyz" true "$xyz"
+literal "(?P<x>hi)|(?P<x>bye)" "${x}yz" "hi": "${x}yz" true "${x}yz"
+literal "(?P<x>hi)|(?P<x>bye)" "hello $$x" "hi": "hello $$x" true "hello $$x"
+literal "a+" "${oops" "aaa": "${oops" true "${oops"
+literal "a+" "$$" "aaa": "$$" true "$$"
+literal "a+" "$" "aaa": "$" true "$"
+func "[a-c]" "defabcdef": "defxayxbyxcydef" true "defxayxbyxcydef"
+func "[a-c]+" "defabcdef": "defxabcydef" true "defxabcydef"
+func "[a-c]*" "defabcdef": "xydxyexyfxabcydxyexyfxy" true "xydxyexyfxabcydxyexyfxy"
+nil nil nil nil
+"!!A!!Aa!!!" "!A!Aa!"
+meta `` `` true ""
+meta `foo` `foo` true "abcxyzdef"
+meta `日本語+` `日本語\+` true "abcxyzdef"
+meta `foo\.\$` `foo\\\.\\\$` true "abcxyzdef"
+meta `foo.\$` `foo\.\\\$` true "abcxyzdef"
+meta `!@#$%^&*()_+-=[{]}\|,<.>/?~` `!@#\$%\^&\*\(\)_\+-=\[\{\]\}\\\|,<\.>/\?~` true "abcxyzdef"
+prefix `` "" true true "" true
+prefix `foo` "foo" true true "foo" true
+prefix `日本語+` "日本語" false true "日本語+" true
+prefix `foo\.\$` "foo.$" true true "foo\\.\\$" true
+prefix `foo.\$` "foo" false true "foo.\\$" true
+prefix `!@#$%^&*()_+-=[{]}\|,<.>/?~` "!@#" false true "!@#$%^&*()_+-=[{]}\\|,<.>/?~" true
+prefix `^0^0$` "0" false true "^0^0$" true
+prefix `^0^` "" false true "^0^" true
+prefix `^0$` "0" true true "^0$" true
+prefix `$0^` "" false true "$0^" true
+prefix `$0$` "" false true "$0$" true
+prefix `^^0$$` "" false true "^^0$$" true
+prefix `^$^$` "" false true "^$^$" true
+prefix `$$0^^` "" false true "$$0^^" true
+prefix `a\x{fffd}b` "a" false true "a\\x{fffd}b" true
+prefix `\x{fffd}b` "" false true "\\x{fffd}b" true
+prefix `�` "" false true "" false
+subexp `` 0 true [""] ""=-1/true "missing"=-1/true
+subexp `.*` 0 true [""] ""=-1/true "missing"=-1/true
+subexp `abba` 0 true [""] ""=-1/true "missing"=-1/true
+subexp `ab(b)a` 1 true ["" ""] ""=-1/true "missing"=-1/true
+subexp `ab(.*)a` 1 true ["" ""] ""=-1/true "missing"=-1/true
+subexp `(.*)ab(.*)a` 2 true ["" "" ""] ""=-1/true "missing"=-1/true
+subexp `(.*)(ab)(.*)a` 3 true ["" "" "" ""] ""=-1/true "missing"=-1/true
+subexp `(.*)((a)b)(.*)a` 4 true ["" "" "" "" ""] ""=-1/true "missing"=-1/true
+subexp `(.*)(\(ab)(.*)a` 3 true ["" "" "" ""] ""=-1/true "missing"=-1/true
+subexp `(.*)(\(a\)b)(.*)a` 3 true ["" "" "" ""] ""=-1/true "missing"=-1/true
+subexp `(?P<foo>.*)(?P<bar>(a)b)(?P<foo>.*)a` 4 true ["" "foo" "bar" "" "foo"] ""=-1/true "missing"=-1/true "foo"=1/true "bar"=2/true
+split 0 "foo:and:bar" ":" -1: ["foo" "and" "bar"] true
+split 1 "foo:and:bar" ":" 1: ["foo:and:bar"] true
+split 2 "foo:and:bar" ":" 2: ["foo" "and:bar"] true
+split 3 "foo:and:bar" "foo" -1: ["" ":and:bar"] true
+split 4 "foo:and:bar" "bar" -1: ["foo:and:" ""] true
+split 5 "foo:and:bar" "baz" -1: ["foo:and:bar"] true
+split 6 "baabaab" "a" -1: ["b" "" "b" "" "b"] true
+split 7 "baabaab" "a*" -1: ["b" "b" "b"] true
+split 8 "baabaab" "ba*" -1: ["" "" "" ""] true
+split 9 "foobar" "f*b*" -1: ["" "o" "o" "a" "r"] true
+split 10 "foobar" "f+.*b+" -1: ["" "ar"] true
+split 11 "foobooboar" "o{2}" -1: ["f" "b" "boar"] true
+split 12 "a,b,c,d,e,f" "," 3: ["a" "b" "c,d,e,f"] true
+split 13 "a,b,c,d,e,f" "," 0: nil true
+split 14 "," "," -1: ["" ""] true
+split 15 ",,," "," -1: ["" "" "" ""] true
+split 16 "" "," -1: [""] true
+split 17 "" ".*" -1: [""] true
+split 18 "" ".+" -1: [""] true
+split 19 "" "" -1: [] true
+split 20 "foobar" "" -1: ["f" "o" "o" "b" "a" "r"] true
+split 21 "abaabaccadaaae" "a*" 5: ["" "b" "b" "c" "cadaaae"] true
+split 22 ":x:y:z:" ":" -1: ["" "x" "y" "z" ""] true
+option1=value1
+option2=value2
+option3=value3
+option1=value1;option1$${option2=value2;option2$${option3=value3;option3$${
+nil "x"
+a(b|c)*d
+a(b|c)*d a(b|c)*d "a(b|c)*d" *regexp.Regexp
+a
+ab
+a aaa true
+(?-m:a$) <nil>
+(?-m:a$) <nil> false
+(?m:a$) <nil>
+(?m:a$) <nil> true
+false false
+[262144 262145] []
+true false [2 6 2 6]
+marshal "" <nil> <nil> "" <nil> ""
+marshal "." <nil> <nil> "." <nil> "."
+marshal "^.$" <nil> <nil> "^.$" <nil> "^.$"
+marshal "a" <nil> <nil> "a" <nil> "a"
+marshal "a*" <nil> <nil> "a*" <nil> "a*"
+marshal "a+" <nil> <nil> "a+" <nil> "a+"
+marshal "a?" <nil> <nil> "a?" <nil> "a?"
+marshal "a|b" <nil> <nil> "a|b" <nil> "a|b"
+marshal "a*|b*" <nil> <nil> "a*|b*" <nil> "a*|b*"
+marshal "(a*|b)(c*|d)" <nil> <nil> "(a*|b)(c*|d)" <nil> "(a*|b)(c*|d)"
+marshal "[a-z]" <nil> <nil> "[a-z]" <nil> "[a-z]"
+marshal "[a-abc-c\\-\\]\\[]" <nil> <nil> "[a-abc-c\\-\\]\\[]" <nil> "[a-abc-c\\-\\]\\[]"
+marshal "[a-z]+" <nil> <nil> "[a-z]+" <nil> "[a-z]+"
+marshal "[abc]" <nil> <nil> "[abc]" <nil> "[abc]"
+marshal "[^1234]" <nil> <nil> "[^1234]" <nil> "[^1234]"
+marshal "[^\\n]" <nil> <nil> "[^\\n]" <nil> "[^\\n]"
+marshal "\\!\\\\" <nil> <nil> "\\!\\\\" <nil> "\\!\\\\"
+error parsing regexp: trailing backslash at end of expression: `` \!\\
+[0 3] [0 3] [] [] [] [] [0 3] [0 3] [] [] [] [] [] [] 
+[] [] [0 2] [0 2] [] [] [] [] [] [] [] [] [] [] 
+[] [] [] [] [0 5 1 4] [0 5 1 4] [] [] [] [] [] [] [] [] 
+[0 3 -1 -1] [0 3 -1 -1] [] [] [] [] [0 8 7 8] [0 8 7 8] [0 6 5 6] [0 6 5 6] [] [] [] [] 
+[0 3 -1 -1] [0 3 -1 -1] [] [] [] [] [0 8 7 8] [0 8 7 8] [0 6 5 6] [0 6 5 6] [] [] [] [] 
+[] [] [] [] [] [] [] [] [] [] [] [] [] [] 
+[] [] [] [] [] [] [] [] [] [] [] [] [0 4 2 3] [0 4 2 3] 
+concurrent [1200 1200 1200 1200 1200 1200 1200 1200]
+parse `a`: lit{a} true `a` true a
+parse `a.`: cat{lit{a}dot{}} true `(?s:a.)` true (?s:a.)
+parse `a.b`: cat{lit{a}dot{}lit{b}} true `(?s:a.b)` true (?s:a.b)
+parse `ab`: str{ab} true `ab` true ab
+parse `a.b.c`: cat{lit{a}dot{}lit{b}dot{}lit{c}} true `(?s:a.b.c)` true (?s:a.b.c)
+parse `abc`: str{abc} true `abc` true abc
+parse `a|^`: alt{lit{a}bol{}} true `(?m:a|^)` true (?m:a|^)
+parse `a|b`: cc{0x61-0x62} true `[ab]` true [ab]
+parse `(a)`: cap{lit{a}} true `(a)` true (a)
+parse `(a)|b`: alt{cap{lit{a}}lit{b}} true `(a)|b` true (a)|b
+parse `a*`: star{lit{a}} true `a*` true a*
+parse `a+`: plus{lit{a}} true `a+` true a+
+parse `a?`: que{lit{a}} true `a?` true a?
+parse `a{2}`: rep{2,2 lit{a}} true `a{2}` true aa
+parse `a{2,3}`: rep{2,3 lit{a}} true `a{2,3}` true aaa?
+parse `a{2,}`: rep{2,-1 lit{a}} true `a{2,}` true aa+
+parse `a*?`: nstar{lit{a}} true `a*?` true a*?
+parse `a+?`: nplus{lit{a}} true `a+?` true a+?
+parse `a??`: nque{lit{a}} true `a??` true a??
+parse `a{2}?`: nrep{2,2 lit{a}} true `a{2}?` true aa
+parse `a{2,3}?`: nrep{2,3 lit{a}} true `a{2,3}?` true aaa??
+parse `a{2,}?`: nrep{2,-1 lit{a}} true `a{2,}?` true aa+?
+parse `x{1001`: str{x{1001} true `x\{1001` true x\{1001
+parse `x{9876543210`: str{x{9876543210} true `x\{9876543210` true x\{9876543210
+parse `x{9876543210,`: str{x{9876543210,} true `x\{9876543210,` true x\{9876543210,
+parse `x{2,1`: str{x{2,1} true `x\{2,1` true x\{2,1
+parse `x{1,9876543210`: str{x{1,9876543210} true `x\{1,9876543210` true x\{1,9876543210
+parse ``: emp{} true `(?:)` true (?:)
+parse `|`: emp{} true `(?:)` true (?:)
+parse `|x|`: alt{emp{}lit{x}emp{}} true `(?:)|x|(?:)` true (?:)|x|(?:)
+parse `.`: dot{} true `(?s:.)` true (?s:.)
+parse `^`: bol{} true `(?m:^)` true (?m:^)
+parse `$`: eol{} true `(?m:$)` true (?m:$)
+parse `\|`: lit{|} true `\|` true \|
+parse `\(`: lit{(} true `\(` true \(
+parse `\)`: lit{)} true `\)` true \)
+parse `\*`: lit{*} true `\*` true \*
+parse `\+`: lit{+} true `\+` true \+
+parse `\?`: lit{?} true `\?` true \?
+parse `{`: lit{{} true `\{` true \{
+parse `}`: lit{}} true `\}` true \}
+parse `\.`: lit{.} true `\.` true \.
+parse `\^`: lit{^} true `\^` true \^
+parse `\$`: lit{$} true `\$` true \$
+parse `\\`: lit{\} true `\\` true \\
+parse `[ace]`: cc{0x61 0x63 0x65} true `[ace]` true [ace]
+parse `[abc]`: cc{0x61-0x63} true `[a-c]` true [a-c]
+parse `[a-z]`: cc{0x61-0x7a} true `[a-z]` true [a-z]
+parse `[a]`: lit{a} true `a` true a
+parse `\-`: lit{-} true `-` true -
+parse `-`: lit{-} true `-` true -
+parse `\_`: lit{_} true `_` true _
+parse `abc`: str{abc} true `abc` true abc
+parse `abc|def`: alt{str{abc}str{def}} true `abc|def` true abc|def
+parse `abc|def|ghi`: alt{str{abc}str{def}str{ghi}} true `abc|def|ghi` true abc|def|ghi
+parse `[[:lower:]]`: cc{0x61-0x7a} true `[a-z]` true [a-z]
+parse `[a-z]`: cc{0x61-0x7a} true `[a-z]` true [a-z]
+parse `[^[:lower:]]`: cc{0x0-0x60 0x7b-0x10ffff} true `[^a-z]` true [^a-z]
+parse `[[:^lower:]]`: cc{0x0-0x60 0x7b-0x10ffff} true `[^a-z]` true [^a-z]
+parse `(?i)[[:lower:]]`: cc{0x41-0x5a 0x61-0x7a 0x17f 0x212a} true `[A-Za-zſK]` false [A-Za-zſK]
+parse `(?i)[a-z]`: cc{0x41-0x5a 0x61-0x7a 0x17f 0x212a} true `[A-Za-zſK]` false [A-Za-zſK]
+parse `(?i)[^[:lower:]]`: cc{0x0-0x40 0x5b-0x60 0x7b-0x17e 0x180-0x2129 0x212b-0x10ffff} true `[^A-Za-zſK]` false [^A-Za-zſK]
+parse `(?i)[[:^lower:]]`: cc{0x0-0x40 0x5b-0x60 0x7b-0x17e 0x180-0x2129 0x212b-0x10ffff} true `[^A-Za-zſK]` false [^A-Za-zſK]
+parse `\d`: cc{0x30-0x39} true `[0-9]` true [0-9]
+parse `\D`: cc{0x0-0x2f 0x3a-0x10ffff} true `[^0-9]` true [^0-9]
+parse `\s`: cc{0x9-0xa 0xc-0xd 0x20} true `[\t\n\f\r ]` true [\t\n\f\r ]
+parse `\S`: cc{0x0-0x8 0xb 0xe-0x1f 0x21-0x10ffff} true `[^\t\n\f\r ]` true [^\t\n\f\r ]
+parse `\w`: cc{0x30-0x39 0x41-0x5a 0x5f 0x61-0x7a} true `[0-9A-Z_a-z]` true [0-9A-Z_a-z]
+parse `\W`: cc{0x0-0x2f 0x3a-0x40 0x5b-0x5e 0x60 0x7b-0x10ffff} true `[^0-9A-Z_a-z]` true [^0-9A-Z_a-z]
+parse `(?i)\w`: cc{0x30-0x39 0x41-0x5a 0x5f 0x61-0x7a 0x17f 0x212a} true `[0-9A-Z_a-zſK]` false [0-9A-Z_a-zſK]
+parse `(?i)\W`: cc{0x0-0x2f 0x3a-0x40 0x5b-0x5e 0x60 0x7b-0x17e 0x180-0x2129 0x212b-0x10ffff} true `[^0-9A-Z_a-zſK]` false [^0-9A-Z_a-zſK]
+parse `[^\\]`: cc{0x0-0x5b 0x5d-0x10ffff} true `[^\\]` true [^\\]
+parse `\p{Braille}`: cc{0x2800-0x28ff} true `[⠀-⣿]` true [⠀-⣿]
+parse `\P{Braille}`: cc{0x0-0x27ff 0x2900-0x10ffff} true `[^⠀-⣿]` true [^⠀-⣿]
+parse `\p{^Braille}`: cc{0x0-0x27ff 0x2900-0x10ffff} true `[^⠀-⣿]` true [^⠀-⣿]
+parse `\P{^Braille}`: cc{0x2800-0x28ff} true `[⠀-⣿]` true [⠀-⣿]
+parse `\pZ`: cc{0x20 0xa0 0x1680 0x2000-0x200a 0x2028-0x2029 0x202f 0x205f 0x3000} true `[ \xa0\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}]` true [ \xa0\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}]
+parse `[\p{Braille}]`: cc{0x2800-0x28ff} true `[⠀-⣿]` true [⠀-⣿]
+parse `[\P{Braille}]`: cc{0x0-0x27ff 0x2900-0x10ffff} true `[^⠀-⣿]` true [^⠀-⣿]
+parse `[\p{^Braille}]`: cc{0x0-0x27ff 0x2900-0x10ffff} true `[^⠀-⣿]` true [^⠀-⣿]
+parse `[\P{^Braille}]`: cc{0x2800-0x28ff} true `[⠀-⣿]` true [⠀-⣿]
+parse `[\pZ]`: cc{0x20 0xa0 0x1680 0x2000-0x200a 0x2028-0x2029 0x202f 0x205f 0x3000} true `[ \xa0\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}]` true [ \xa0\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}]
+parse `\p{Lu}`: cc{0x41-0x5a 0xc0-0xd6 0xd8-0xde 0x100 0x102 0x104 0x106 0x108 0x10a 0x10c 0x10e 0x110 0x112 0x114 0x116 0x118 0x11a 0x11c 0x11e 0x120 0x122 0x124 0x126 0x128 0x12a 0x12c 0x12e 0x130 0x132 0x134 0x136 0x139 0x13b 0x13d 0x13f 0x141 0x143 0x145 0x147 0x14a 0x14c 0x14e 0x150 0x152 0x154 0x156 0x158 0x15a 0x15c 0x15e 0x160 0x162 0x164 0x166 0x168 0x16a 0x16c 0x16e 0x170 0x172 0x174 0x176 0x178-0x179 0x17b 0x17d 0x181-0x182 0x184 0x186-0x187 0x189-0x18b 0x18e-0x191 0x193-0x194 0x196-0x198 0x19c-0x19d 0x19f-0x1a0 0x1a2 0x1a4 0x1a6-0x1a7 0x1a9 0x1ac 0x1ae-0x1af 0x1b1-0x1b3 0x1b5 0x1b7-0x1b8 0x1bc 0x1c4 0x1c7 0x1ca 0x1cd 0x1cf 0x1d1 0x1d3 0x1d5 0x1d7 0x1d9 0x1db 0x1de 0x1e0 0x1e2 0x1e4 0x1e6 0x1e8 0x1ea 0x1ec 0x1ee 0x1f1 0x1f4 0x1f6-0x1f8 0x1fa 0x1fc 0x1fe 0x200 0x202 0x204 0x206 0x208 0x20a 0x20c 0x20e 0x210 0x212 0x214 0x216 0x218 0x21a 0x21c 0x21e 0x220 0x222 0x224 0x226 0x228 0x22a 0x22c 0x22e 0x230 0x232 0x23a-0x23b 0x23d-0x23e 0x241 0x243-0x246 0x248 0x24a 0x24c 0x24e 0x370 0x372 0x376 0x37f 0x386 0x388-0x38a 0x38c 0x38e-0x38f 0x391-0x3a1 0x3a3-0x3ab 0x3cf 0x3d2-0x3d4 0x3d8 0x3da 0x3dc 0x3de 0x3e0 0x3e2 0x3e4 0x3e6 0x3e8 0x3ea 0x3ec 0x3ee 0x3f4 0x3f7 0x3f9-0x3fa 0x3fd-0x42f 0x460 0x462 0x464 0x466 0x468 0x46a 0x46c 0x46e 0x470 0x472 0x474 0x476 0x478 0x47a 0x47c 0x47e 0x480 0x48a 0x48c 0x48e 0x490 0x492 0x494 0x496 0x498 0x49a 0x49c 0x49e 0x4a0 0x4a2 0x4a4 0x4a6 0x4a8 0x4aa 0x4ac 0x4ae 0x4b0 0x4b2 0x4b4 0x4b6 0x4b8 0x4ba 0x4bc 0x4be 0x4c0-0x4c1 0x4c3 0x4c5 0x4c7 0x4c9 0x4cb 0x4cd 0x4d0 0x4d2 0x4d4 0x4d6 0x4d8 0x4da 0x4dc 0x4de 0x4e0 0x4e2 0x4e4 0x4e6 0x4e8 0x4ea 0x4ec 0x4ee 0x4f0 0x4f2 0x4f4 0x4f6 0x4f8 0x4fa 0x4fc 0x4fe 0x500 0x502 0x504 0x506 0x508 0x50a 0x50c 0x50e 0x510 0x512 0x514 0x516 0x518 0x51a 0x51c 0x51e 0x520 0x522 0x524 0x526 0x528 0x52a 0x52c 0x52e 0x531-0x556 0x10a0-0x10c5 0x10c7 0x10cd 0x13a0-0x13f5 0x1c90-0x1cba 0x1cbd-0x1cbf 0x1e00 0x1e02 0x1e04 0x1e06 0x1e08 0x1e0a 0x1e0c 0x1e0e 0x1e10 0x1e12 0x1e14 0x1e16 0x1e18 0x1e1a 0x1e1c 0x1e1e 0x1e20 0x1e22 0x1e24 0x1e26 0x1e28 0x1e2a 0x1e2c 0x1e2e 0x1e30 0x1e32 0x1e34 0x1e36 0x1e38 0x1e3a 0x1e3c 0x1e3e 0x1e40 0x1e42 0x1e44 0x1e46 0x1e48 0x1e4a 0x1e4c 0x1e4e 0x1e50 0x1e52 0x1e54 0x1e56 0x1e58 0x1e5a 0x1e5c 0x1e5e 0x1e60 0x1e62 0x1e64 0x1e66 0x1e68 0x1e6a 0x1e6c 0x1e6e 0x1e70 0x1e72 0x1e74 0x1e76 0x1e78 0x1e7a 0x1e7c 0x1e7e 0x1e80 0x1e82 0x1e84 0x1e86 0x1e88 0x1e8a 0x1e8c 0x1e8e 0x1e90 0x1e92 0x1e94 0x1e9e 0x1ea0 0x1ea2 0x1ea4 0x1ea6 0x1ea8 0x1eaa 0x1eac 0x1eae 0x1eb0 0x1eb2 0x1eb4 0x1eb6 0x1eb8 0x1eba 0x1ebc 0x1ebe 0x1ec0 0x1ec2 0x1ec4 0x1ec6 0x1ec8 0x1eca 0x1ecc 0x1ece 0x1ed0 0x1ed2 0x1ed4 0x1ed6 0x1ed8 0x1eda 0x1edc 0x1ede 0x1ee0 0x1ee2 0x1ee4 0x1ee6 0x1ee8 0x1eea 0x1eec 0x1eee 0x1ef0 0x1ef2 0x1ef4 0x1ef6 0x1ef8 0x1efa 0x1efc 0x1efe 0x1f08-0x1f0f 0x1f18-0x1f1d 0x1f28-0x1f2f 0x1f38-0x1f3f 0x1f48-0x1f4d 0x1f59 0x1f5b 0x1f5d 0x1f5f 0x1f68-0x1f6f 0x1fb8-0x1fbb 0x1fc8-0x1fcb 0x1fd8-0x1fdb 0x1fe8-0x1fec 0x1ff8-0x1ffb 0x2102 0x2107 0x210b-0x210d 0x2110-0x2112 0x2115 0x2119-0x211d 0x2124 0x2126 0x2128 0x212a-0x212d 0x2130-0x2133 0x213e-0x213f 0x2145 0x2183 0x2c00-0x2c2f 0x2c60 0x2c62-0x2c64 0x2c67 0x2c69 0x2c6b 0x2c6d-0x2c70 0x2c72 0x2c75 0x2c7e-0x2c80 0x2c82 0x2c84 0x2c86 0x2c88 0x2c8a 0x2c8c 0x2c8e 0x2c90 0x2c92 0x2c94 0x2c96 0x2c98 0x2c9a 0x2c9c 0x2c9e 0x2ca0 0x2ca2 0x2ca4 0x2ca6 0x2ca8 0x2caa 0x2cac 0x2cae 0x2cb0 0x2cb2 0x2cb4 0x2cb6 0x2cb8 0x2cba 0x2cbc 0x2cbe 0x2cc0 0x2cc2 0x2cc4 0x2cc6 0x2cc8 0x2cca 0x2ccc 0x2cce 0x2cd0 0x2cd2 0x2cd4 0x2cd6 0x2cd8 0x2cda 0x2cdc 0x2cde 0x2ce0 0x2ce2 0x2ceb 0x2ced 0x2cf2 0xa640 0xa642 0xa644 0xa646 0xa648 0xa64a 0xa64c 0xa64e 0xa650 0xa652 0xa654 0xa656 0xa658 0xa65a 0xa65c 0xa65e 0xa660 0xa662 0xa664 0xa666 0xa668 0xa66a 0xa66c 0xa680 0xa682 0xa684 0xa686 0xa688 0xa68a 0xa68c 0xa68e 0xa690 0xa692 0xa694 0xa696 0xa698 0xa69a 0xa722 0xa724 0xa726 0xa728 0xa72a 0xa72c 0xa72e 0xa732 0xa734 0xa736 0xa738 0xa73a 0xa73c 0xa73e 0xa740 0xa742 0xa744 0xa746 0xa748 0xa74a 0xa74c 0xa74e 0xa750 0xa752 0xa754 0xa756 0xa758 0xa75a 0xa75c 0xa75e 0xa760 0xa762 0xa764 0xa766 0xa768 0xa76a 0xa76c 0xa76e 0xa779 0xa77b 0xa77d-0xa77e 0xa780 0xa782 0xa784 0xa786 0xa78b 0xa78d 0xa790 0xa792 0xa796 0xa798 0xa79a 0xa79c 0xa79e 0xa7a0 0xa7a2 0xa7a4 0xa7a6 0xa7a8 0xa7aa-0xa7ae 0xa7b0-0xa7b4 0xa7b6 0xa7b8 0xa7ba 0xa7bc 0xa7be 0xa7c0 0xa7c2 0xa7c4-0xa7c7 0xa7c9 0xa7d0 0xa7d6 0xa7d8 0xa7f5 0xff21-0xff3a 0x10400-0x10427 0x104b0-0x104d3 0x10570-0x1057a 0x1057c-0x1058a 0x1058c-0x10592 0x10594-0x10595 0x10c80-0x10cb2 0x118a0-0x118bf 0x16e40-0x16e5f 0x1d400-0x1d419 0x1d434-0x1d44d 0x1d468-0x1d481 0x1d49c 0x1d49e-0x1d49f 0x1d4a2 0x1d4a5-0x1d4a6 0x1d4a9-0x1d4ac 0x1d4ae-0x1d4b5 0x1d4d0-0x1d4e9 0x1d504-0x1d505 0x1d507-0x1d50a 0x1d50d-0x1d514 0x1d516-0x1d51c 0x1d538-0x1d539 0x1d53b-0x1d53e 0x1d540-0x1d544 0x1d546 0x1d54a-0x1d550 0x1d56c-0x1d585 0x1d5a0-0x1d5b9 0x1d5d4-0x1d5ed 0x1d608-0x1d621 0x1d63c-0x1d655 0x1d670-0x1d689 0x1d6a8-0x1d6c0 0x1d6e2-0x1d6fa 0x1d71c-0x1d734 0x1d756-0x1d76e 0x1d790-0x1d7a8 0x1d7ca 0x1e900-0x1e921} true `[A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽƁƂƄƆƇƉ-ƋƎ-ƑƓƔƖ-ƘƜƝƟƠƢƤƦƧƩƬƮƯƱ-ƳƵƷƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾℿⅅↃⰀ-ⰯⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸꞺꞼꞾꟀꟂꟄ-ꟇꟉꟐꟖꟘꟵＡ-Ｚ𐐀-𐐧𐒰-𐓓𐕰-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡]` true [A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽƁƂƄƆƇƉ-ƋƎ-ƑƓƔƖ-ƘƜƝƟƠƢƤƦƧƩƬƮƯƱ-ƳƵƷƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾℿⅅↃⰀ-ⰯⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸꞺꞼꞾꟀꟂꟄ-ꟇꟉꟐꟖꟘꟵＡ-Ｚ𐐀-𐐧𐒰-𐓓𐕰-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡]
+parse `\p{Uppercase_Letter}`: cc{0x41-0x5a 0xc0-0xd6 0xd8-0xde 0x100 0x102 0x104 0x106 0x108 0x10a 0x10c 0x10e 0x110 0x112 0x114 0x116 0x118 0x11a 0x11c 0x11e 0x120 0x122 0x124 0x126 0x128 0x12a 0x12c 0x12e 0x130 0x132 0x134 0x136 0x139 0x13b 0x13d 0x13f 0x141 0x143 0x145 0x147 0x14a 0x14c 0x14e 0x150 0x152 0x154 0x156 0x158 0x15a 0x15c 0x15e 0x160 0x162 0x164 0x166 0x168 0x16a 0x16c 0x16e 0x170 0x172 0x174 0x176 0x178-0x179 0x17b 0x17d 0x181-0x182 0x184 0x186-0x187 0x189-0x18b 0x18e-0x191 0x193-0x194 0x196-0x198 0x19c-0x19d 0x19f-0x1a0 0x1a2 0x1a4 0x1a6-0x1a7 0x1a9 0x1ac 0x1ae-0x1af 0x1b1-0x1b3 0x1b5 0x1b7-0x1b8 0x1bc 0x1c4 0x1c7 0x1ca 0x1cd 0x1cf 0x1d1 0x1d3 0x1d5 0x1d7 0x1d9 0x1db 0x1de 0x1e0 0x1e2 0x1e4 0x1e6 0x1e8 0x1ea 0x1ec 0x1ee 0x1f1 0x1f4 0x1f6-0x1f8 0x1fa 0x1fc 0x1fe 0x200 0x202 0x204 0x206 0x208 0x20a 0x20c 0x20e 0x210 0x212 0x214 0x216 0x218 0x21a 0x21c 0x21e 0x220 0x222 0x224 0x226 0x228 0x22a 0x22c 0x22e 0x230 0x232 0x23a-0x23b 0x23d-0x23e 0x241 0x243-0x246 0x248 0x24a 0x24c 0x24e 0x370 0x372 0x376 0x37f 0x386 0x388-0x38a 0x38c 0x38e-0x38f 0x391-0x3a1 0x3a3-0x3ab 0x3cf 0x3d2-0x3d4 0x3d8 0x3da 0x3dc 0x3de 0x3e0 0x3e2 0x3e4 0x3e6 0x3e8 0x3ea 0x3ec 0x3ee 0x3f4 0x3f7 0x3f9-0x3fa 0x3fd-0x42f 0x460 0x462 0x464 0x466 0x468 0x46a 0x46c 0x46e 0x470 0x472 0x474 0x476 0x478 0x47a 0x47c 0x47e 0x480 0x48a 0x48c 0x48e 0x490 0x492 0x494 0x496 0x498 0x49a 0x49c 0x49e 0x4a0 0x4a2 0x4a4 0x4a6 0x4a8 0x4aa 0x4ac 0x4ae 0x4b0 0x4b2 0x4b4 0x4b6 0x4b8 0x4ba 0x4bc 0x4be 0x4c0-0x4c1 0x4c3 0x4c5 0x4c7 0x4c9 0x4cb 0x4cd 0x4d0 0x4d2 0x4d4 0x4d6 0x4d8 0x4da 0x4dc 0x4de 0x4e0 0x4e2 0x4e4 0x4e6 0x4e8 0x4ea 0x4ec 0x4ee 0x4f0 0x4f2 0x4f4 0x4f6 0x4f8 0x4fa 0x4fc 0x4fe 0x500 0x502 0x504 0x506 0x508 0x50a 0x50c 0x50e 0x510 0x512 0x514 0x516 0x518 0x51a 0x51c 0x51e 0x520 0x522 0x524 0x526 0x528 0x52a 0x52c 0x52e 0x531-0x556 0x10a0-0x10c5 0x10c7 0x10cd 0x13a0-0x13f5 0x1c90-0x1cba 0x1cbd-0x1cbf 0x1e00 0x1e02 0x1e04 0x1e06 0x1e08 0x1e0a 0x1e0c 0x1e0e 0x1e10 0x1e12 0x1e14 0x1e16 0x1e18 0x1e1a 0x1e1c 0x1e1e 0x1e20 0x1e22 0x1e24 0x1e26 0x1e28 0x1e2a 0x1e2c 0x1e2e 0x1e30 0x1e32 0x1e34 0x1e36 0x1e38 0x1e3a 0x1e3c 0x1e3e 0x1e40 0x1e42 0x1e44 0x1e46 0x1e48 0x1e4a 0x1e4c 0x1e4e 0x1e50 0x1e52 0x1e54 0x1e56 0x1e58 0x1e5a 0x1e5c 0x1e5e 0x1e60 0x1e62 0x1e64 0x1e66 0x1e68 0x1e6a 0x1e6c 0x1e6e 0x1e70 0x1e72 0x1e74 0x1e76 0x1e78 0x1e7a 0x1e7c 0x1e7e 0x1e80 0x1e82 0x1e84 0x1e86 0x1e88 0x1e8a 0x1e8c 0x1e8e 0x1e90 0x1e92 0x1e94 0x1e9e 0x1ea0 0x1ea2 0x1ea4 0x1ea6 0x1ea8 0x1eaa 0x1eac 0x1eae 0x1eb0 0x1eb2 0x1eb4 0x1eb6 0x1eb8 0x1eba 0x1ebc 0x1ebe 0x1ec0 0x1ec2 0x1ec4 0x1ec6 0x1ec8 0x1eca 0x1ecc 0x1ece 0x1ed0 0x1ed2 0x1ed4 0x1ed6 0x1ed8 0x1eda 0x1edc 0x1ede 0x1ee0 0x1ee2 0x1ee4 0x1ee6 0x1ee8 0x1eea 0x1eec 0x1eee 0x1ef0 0x1ef2 0x1ef4 0x1ef6 0x1ef8 0x1efa 0x1efc 0x1efe 0x1f08-0x1f0f 0x1f18-0x1f1d 0x1f28-0x1f2f 0x1f38-0x1f3f 0x1f48-0x1f4d 0x1f59 0x1f5b 0x1f5d 0x1f5f 0x1f68-0x1f6f 0x1fb8-0x1fbb 0x1fc8-0x1fcb 0x1fd8-0x1fdb 0x1fe8-0x1fec 0x1ff8-0x1ffb 0x2102 0x2107 0x210b-0x210d 0x2110-0x2112 0x2115 0x2119-0x211d 0x2124 0x2126 0x2128 0x212a-0x212d 0x2130-0x2133 0x213e-0x213f 0x2145 0x2183 0x2c00-0x2c2f 0x2c60 0x2c62-0x2c64 0x2c67 0x2c69 0x2c6b 0x2c6d-0x2c70 0x2c72 0x2c75 0x2c7e-0x2c80 0x2c82 0x2c84 0x2c86 0x2c88 0x2c8a 0x2c8c 0x2c8e 0x2c90 0x2c92 0x2c94 0x2c96 0x2c98 0x2c9a 0x2c9c 0x2c9e 0x2ca0 0x2ca2 0x2ca4 0x2ca6 0x2ca8 0x2caa 0x2cac 0x2cae 0x2cb0 0x2cb2 0x2cb4 0x2cb6 0x2cb8 0x2cba 0x2cbc 0x2cbe 0x2cc0 0x2cc2 0x2cc4 0x2cc6 0x2cc8 0x2cca 0x2ccc 0x2cce 0x2cd0 0x2cd2 0x2cd4 0x2cd6 0x2cd8 0x2cda 0x2cdc 0x2cde 0x2ce0 0x2ce2 0x2ceb 0x2ced 0x2cf2 0xa640 0xa642 0xa644 0xa646 0xa648 0xa64a 0xa64c 0xa64e 0xa650 0xa652 0xa654 0xa656 0xa658 0xa65a 0xa65c 0xa65e 0xa660 0xa662 0xa664 0xa666 0xa668 0xa66a 0xa66c 0xa680 0xa682 0xa684 0xa686 0xa688 0xa68a 0xa68c 0xa68e 0xa690 0xa692 0xa694 0xa696 0xa698 0xa69a 0xa722 0xa724 0xa726 0xa728 0xa72a 0xa72c 0xa72e 0xa732 0xa734 0xa736 0xa738 0xa73a 0xa73c 0xa73e 0xa740 0xa742 0xa744 0xa746 0xa748 0xa74a 0xa74c 0xa74e 0xa750 0xa752 0xa754 0xa756 0xa758 0xa75a 0xa75c 0xa75e 0xa760 0xa762 0xa764 0xa766 0xa768 0xa76a 0xa76c 0xa76e 0xa779 0xa77b 0xa77d-0xa77e 0xa780 0xa782 0xa784 0xa786 0xa78b 0xa78d 0xa790 0xa792 0xa796 0xa798 0xa79a 0xa79c 0xa79e 0xa7a0 0xa7a2 0xa7a4 0xa7a6 0xa7a8 0xa7aa-0xa7ae 0xa7b0-0xa7b4 0xa7b6 0xa7b8 0xa7ba 0xa7bc 0xa7be 0xa7c0 0xa7c2 0xa7c4-0xa7c7 0xa7c9 0xa7d0 0xa7d6 0xa7d8 0xa7f5 0xff21-0xff3a 0x10400-0x10427 0x104b0-0x104d3 0x10570-0x1057a 0x1057c-0x1058a 0x1058c-0x10592 0x10594-0x10595 0x10c80-0x10cb2 0x118a0-0x118bf 0x16e40-0x16e5f 0x1d400-0x1d419 0x1d434-0x1d44d 0x1d468-0x1d481 0x1d49c 0x1d49e-0x1d49f 0x1d4a2 0x1d4a5-0x1d4a6 0x1d4a9-0x1d4ac 0x1d4ae-0x1d4b5 0x1d4d0-0x1d4e9 0x1d504-0x1d505 0x1d507-0x1d50a 0x1d50d-0x1d514 0x1d516-0x1d51c 0x1d538-0x1d539 0x1d53b-0x1d53e 0x1d540-0x1d544 0x1d546 0x1d54a-0x1d550 0x1d56c-0x1d585 0x1d5a0-0x1d5b9 0x1d5d4-0x1d5ed 0x1d608-0x1d621 0x1d63c-0x1d655 0x1d670-0x1d689 0x1d6a8-0x1d6c0 0x1d6e2-0x1d6fa 0x1d71c-0x1d734 0x1d756-0x1d76e 0x1d790-0x1d7a8 0x1d7ca 0x1e900-0x1e921} true `[A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽƁƂƄƆƇƉ-ƋƎ-ƑƓƔƖ-ƘƜƝƟƠƢƤƦƧƩƬƮƯƱ-ƳƵƷƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾℿⅅↃⰀ-ⰯⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸꞺꞼꞾꟀꟂꟄ-ꟇꟉꟐꟖꟘꟵＡ-Ｚ𐐀-𐐧𐒰-𐓓𐕰-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡]` true [A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽƁƂƄƆƇƉ-ƋƎ-ƑƓƔƖ-ƘƜƝƟƠƢƤƦƧƩƬƮƯƱ-ƳƵƷƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾℿⅅↃⰀ-ⰯⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸꞺꞼꞾꟀꟂꟄ-ꟇꟉꟐꟖꟘꟵＡ-Ｚ𐐀-𐐧𐒰-𐓓𐕰-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡]
+parse `\p{upper case-let ter}`: cc{0x41-0x5a 0xc0-0xd6 0xd8-0xde 0x100 0x102 0x104 0x106 0x108 0x10a 0x10c 0x10e 0x110 0x112 0x114 0x116 0x118 0x11a 0x11c 0x11e 0x120 0x122 0x124 0x126 0x128 0x12a 0x12c 0x12e 0x130 0x132 0x134 0x136 0x139 0x13b 0x13d 0x13f 0x141 0x143 0x145 0x147 0x14a 0x14c 0x14e 0x150 0x152 0x154 0x156 0x158 0x15a 0x15c 0x15e 0x160 0x162 0x164 0x166 0x168 0x16a 0x16c 0x16e 0x170 0x172 0x174 0x176 0x178-0x179 0x17b 0x17d 0x181-0x182 0x184 0x186-0x187 0x189-0x18b 0x18e-0x191 0x193-0x194 0x196-0x198 0x19c-0x19d 0x19f-0x1a0 0x1a2 0x1a4 0x1a6-0x1a7 0x1a9 0x1ac 0x1ae-0x1af 0x1b1-0x1b3 0x1b5 0x1b7-0x1b8 0x1bc 0x1c4 0x1c7 0x1ca 0x1cd 0x1cf 0x1d1 0x1d3 0x1d5 0x1d7 0x1d9 0x1db 0x1de 0x1e0 0x1e2 0x1e4 0x1e6 0x1e8 0x1ea 0x1ec 0x1ee 0x1f1 0x1f4 0x1f6-0x1f8 0x1fa 0x1fc 0x1fe 0x200 0x202 0x204 0x206 0x208 0x20a 0x20c 0x20e 0x210 0x212 0x214 0x216 0x218 0x21a 0x21c 0x21e 0x220 0x222 0x224 0x226 0x228 0x22a 0x22c 0x22e 0x230 0x232 0x23a-0x23b 0x23d-0x23e 0x241 0x243-0x246 0x248 0x24a 0x24c 0x24e 0x370 0x372 0x376 0x37f 0x386 0x388-0x38a 0x38c 0x38e-0x38f 0x391-0x3a1 0x3a3-0x3ab 0x3cf 0x3d2-0x3d4 0x3d8 0x3da 0x3dc 0x3de 0x3e0 0x3e2 0x3e4 0x3e6 0x3e8 0x3ea 0x3ec 0x3ee 0x3f4 0x3f7 0x3f9-0x3fa 0x3fd-0x42f 0x460 0x462 0x464 0x466 0x468 0x46a 0x46c 0x46e 0x470 0x472 0x474 0x476 0x478 0x47a 0x47c 0x47e 0x480 0x48a 0x48c 0x48e 0x490 0x492 0x494 0x496 0x498 0x49a 0x49c 0x49e 0x4a0 0x4a2 0x4a4 0x4a6 0x4a8 0x4aa 0x4ac 0x4ae 0x4b0 0x4b2 0x4b4 0x4b6 0x4b8 0x4ba 0x4bc 0x4be 0x4c0-0x4c1 0x4c3 0x4c5 0x4c7 0x4c9 0x4cb 0x4cd 0x4d0 0x4d2 0x4d4 0x4d6 0x4d8 0x4da 0x4dc 0x4de 0x4e0 0x4e2 0x4e4 0x4e6 0x4e8 0x4ea 0x4ec 0x4ee 0x4f0 0x4f2 0x4f4 0x4f6 0x4f8 0x4fa 0x4fc 0x4fe 0x500 0x502 0x504 0x506 0x508 0x50a 0x50c 0x50e 0x510 0x512 0x514 0x516 0x518 0x51a 0x51c 0x51e 0x520 0x522 0x524 0x526 0x528 0x52a 0x52c 0x52e 0x531-0x556 0x10a0-0x10c5 0x10c7 0x10cd 0x13a0-0x13f5 0x1c90-0x1cba 0x1cbd-0x1cbf 0x1e00 0x1e02 0x1e04 0x1e06 0x1e08 0x1e0a 0x1e0c 0x1e0e 0x1e10 0x1e12 0x1e14 0x1e16 0x1e18 0x1e1a 0x1e1c 0x1e1e 0x1e20 0x1e22 0x1e24 0x1e26 0x1e28 0x1e2a 0x1e2c 0x1e2e 0x1e30 0x1e32 0x1e34 0x1e36 0x1e38 0x1e3a 0x1e3c 0x1e3e 0x1e40 0x1e42 0x1e44 0x1e46 0x1e48 0x1e4a 0x1e4c 0x1e4e 0x1e50 0x1e52 0x1e54 0x1e56 0x1e58 0x1e5a 0x1e5c 0x1e5e 0x1e60 0x1e62 0x1e64 0x1e66 0x1e68 0x1e6a 0x1e6c 0x1e6e 0x1e70 0x1e72 0x1e74 0x1e76 0x1e78 0x1e7a 0x1e7c 0x1e7e 0x1e80 0x1e82 0x1e84 0x1e86 0x1e88 0x1e8a 0x1e8c 0x1e8e 0x1e90 0x1e92 0x1e94 0x1e9e 0x1ea0 0x1ea2 0x1ea4 0x1ea6 0x1ea8 0x1eaa 0x1eac 0x1eae 0x1eb0 0x1eb2 0x1eb4 0x1eb6 0x1eb8 0x1eba 0x1ebc 0x1ebe 0x1ec0 0x1ec2 0x1ec4 0x1ec6 0x1ec8 0x1eca 0x1ecc 0x1ece 0x1ed0 0x1ed2 0x1ed4 0x1ed6 0x1ed8 0x1eda 0x1edc 0x1ede 0x1ee0 0x1ee2 0x1ee4 0x1ee6 0x1ee8 0x1eea 0x1eec 0x1eee 0x1ef0 0x1ef2 0x1ef4 0x1ef6 0x1ef8 0x1efa 0x1efc 0x1efe 0x1f08-0x1f0f 0x1f18-0x1f1d 0x1f28-0x1f2f 0x1f38-0x1f3f 0x1f48-0x1f4d 0x1f59 0x1f5b 0x1f5d 0x1f5f 0x1f68-0x1f6f 0x1fb8-0x1fbb 0x1fc8-0x1fcb 0x1fd8-0x1fdb 0x1fe8-0x1fec 0x1ff8-0x1ffb 0x2102 0x2107 0x210b-0x210d 0x2110-0x2112 0x2115 0x2119-0x211d 0x2124 0x2126 0x2128 0x212a-0x212d 0x2130-0x2133 0x213e-0x213f 0x2145 0x2183 0x2c00-0x2c2f 0x2c60 0x2c62-0x2c64 0x2c67 0x2c69 0x2c6b 0x2c6d-0x2c70 0x2c72 0x2c75 0x2c7e-0x2c80 0x2c82 0x2c84 0x2c86 0x2c88 0x2c8a 0x2c8c 0x2c8e 0x2c90 0x2c92 0x2c94 0x2c96 0x2c98 0x2c9a 0x2c9c 0x2c9e 0x2ca0 0x2ca2 0x2ca4 0x2ca6 0x2ca8 0x2caa 0x2cac 0x2cae 0x2cb0 0x2cb2 0x2cb4 0x2cb6 0x2cb8 0x2cba 0x2cbc 0x2cbe 0x2cc0 0x2cc2 0x2cc4 0x2cc6 0x2cc8 0x2cca 0x2ccc 0x2cce 0x2cd0 0x2cd2 0x2cd4 0x2cd6 0x2cd8 0x2cda 0x2cdc 0x2cde 0x2ce0 0x2ce2 0x2ceb 0x2ced 0x2cf2 0xa640 0xa642 0xa644 0xa646 0xa648 0xa64a 0xa64c 0xa64e 0xa650 0xa652 0xa654 0xa656 0xa658 0xa65a 0xa65c 0xa65e 0xa660 0xa662 0xa664 0xa666 0xa668 0xa66a 0xa66c 0xa680 0xa682 0xa684 0xa686 0xa688 0xa68a 0xa68c 0xa68e 0xa690 0xa692 0xa694 0xa696 0xa698 0xa69a 0xa722 0xa724 0xa726 0xa728 0xa72a 0xa72c 0xa72e 0xa732 0xa734 0xa736 0xa738 0xa73a 0xa73c 0xa73e 0xa740 0xa742 0xa744 0xa746 0xa748 0xa74a 0xa74c 0xa74e 0xa750 0xa752 0xa754 0xa756 0xa758 0xa75a 0xa75c 0xa75e 0xa760 0xa762 0xa764 0xa766 0xa768 0xa76a 0xa76c 0xa76e 0xa779 0xa77b 0xa77d-0xa77e 0xa780 0xa782 0xa784 0xa786 0xa78b 0xa78d 0xa790 0xa792 0xa796 0xa798 0xa79a 0xa79c 0xa79e 0xa7a0 0xa7a2 0xa7a4 0xa7a6 0xa7a8 0xa7aa-0xa7ae 0xa7b0-0xa7b4 0xa7b6 0xa7b8 0xa7ba 0xa7bc 0xa7be 0xa7c0 0xa7c2 0xa7c4-0xa7c7 0xa7c9 0xa7d0 0xa7d6 0xa7d8 0xa7f5 0xff21-0xff3a 0x10400-0x10427 0x104b0-0x104d3 0x10570-0x1057a 0x1057c-0x1058a 0x1058c-0x10592 0x10594-0x10595 0x10c80-0x10cb2 0x118a0-0x118bf 0x16e40-0x16e5f 0x1d400-0x1d419 0x1d434-0x1d44d 0x1d468-0x1d481 0x1d49c 0x1d49e-0x1d49f 0x1d4a2 0x1d4a5-0x1d4a6 0x1d4a9-0x1d4ac 0x1d4ae-0x1d4b5 0x1d4d0-0x1d4e9 0x1d504-0x1d505 0x1d507-0x1d50a 0x1d50d-0x1d514 0x1d516-0x1d51c 0x1d538-0x1d539 0x1d53b-0x1d53e 0x1d540-0x1d544 0x1d546 0x1d54a-0x1d550 0x1d56c-0x1d585 0x1d5a0-0x1d5b9 0x1d5d4-0x1d5ed 0x1d608-0x1d621 0x1d63c-0x1d655 0x1d670-0x1d689 0x1d6a8-0x1d6c0 0x1d6e2-0x1d6fa 0x1d71c-0x1d734 0x1d756-0x1d76e 0x1d790-0x1d7a8 0x1d7ca 0x1e900-0x1e921} true `[A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽƁƂƄƆƇƉ-ƋƎ-ƑƓƔƖ-ƘƜƝƟƠƢƤƦƧƩƬƮƯƱ-ƳƵƷƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾℿⅅↃⰀ-ⰯⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸꞺꞼꞾꟀꟂꟄ-ꟇꟉꟐꟖꟘꟵＡ-Ｚ𐐀-𐐧𐒰-𐓓𐕰-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡]` true [A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽƁƂƄƆƇƉ-ƋƎ-ƑƓƔƖ-ƘƜƝƟƠƢƤƦƧƩƬƮƯƱ-ƳƵƷƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾℿⅅↃⰀ-ⰯⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸꞺꞼꞾꟀꟂꟄ-ꟇꟉꟐꟖꟘꟵＡ-Ｚ𐐀-𐐧𐒰-𐓓𐕰-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡]
+parse `\p{__upper case-let ter}`: cc{0x41-0x5a 0xc0-0xd6 0xd8-0xde 0x100 0x102 0x104 0x106 0x108 0x10a 0x10c 0x10e 0x110 0x112 0x114 0x116 0x118 0x11a 0x11c 0x11e 0x120 0x122 0x124 0x126 0x128 0x12a 0x12c 0x12e 0x130 0x132 0x134 0x136 0x139 0x13b 0x13d 0x13f 0x141 0x143 0x145 0x147 0x14a 0x14c 0x14e 0x150 0x152 0x154 0x156 0x158 0x15a 0x15c 0x15e 0x160 0x162 0x164 0x166 0x168 0x16a 0x16c 0x16e 0x170 0x172 0x174 0x176 0x178-0x179 0x17b 0x17d 0x181-0x182 0x184 0x186-0x187 0x189-0x18b 0x18e-0x191 0x193-0x194 0x196-0x198 0x19c-0x19d 0x19f-0x1a0 0x1a2 0x1a4 0x1a6-0x1a7 0x1a9 0x1ac 0x1ae-0x1af 0x1b1-0x1b3 0x1b5 0x1b7-0x1b8 0x1bc 0x1c4 0x1c7 0x1ca 0x1cd 0x1cf 0x1d1 0x1d3 0x1d5 0x1d7 0x1d9 0x1db 0x1de 0x1e0 0x1e2 0x1e4 0x1e6 0x1e8 0x1ea 0x1ec 0x1ee 0x1f1 0x1f4 0x1f6-0x1f8 0x1fa 0x1fc 0x1fe 0x200 0x202 0x204 0x206 0x208 0x20a 0x20c 0x20e 0x210 0x212 0x214 0x216 0x218 0x21a 0x21c 0x21e 0x220 0x222 0x224 0x226 0x228 0x22a 0x22c 0x22e 0x230 0x232 0x23a-0x23b 0x23d-0x23e 0x241 0x243-0x246 0x248 0x24a 0x24c 0x24e 0x370 0x372 0x376 0x37f 0x386 0x388-0x38a 0x38c 0x38e-0x38f 0x391-0x3a1 0x3a3-0x3ab 0x3cf 0x3d2-0x3d4 0x3d8 0x3da 0x3dc 0x3de 0x3e0 0x3e2 0x3e4 0x3e6 0x3e8 0x3ea 0x3ec 0x3ee 0x3f4 0x3f7 0x3f9-0x3fa 0x3fd-0x42f 0x460 0x462 0x464 0x466 0x468 0x46a 0x46c 0x46e 0x470 0x472 0x474 0x476 0x478 0x47a 0x47c 0x47e 0x480 0x48a 0x48c 0x48e 0x490 0x492 0x494 0x496 0x498 0x49a 0x49c 0x49e 0x4a0 0x4a2 0x4a4 0x4a6 0x4a8 0x4aa 0x4ac 0x4ae 0x4b0 0x4b2 0x4b4 0x4b6 0x4b8 0x4ba 0x4bc 0x4be 0x4c0-0x4c1 0x4c3 0x4c5 0x4c7 0x4c9 0x4cb 0x4cd 0x4d0 0x4d2 0x4d4 0x4d6 0x4d8 0x4da 0x4dc 0x4de 0x4e0 0x4e2 0x4e4 0x4e6 0x4e8 0x4ea 0x4ec 0x4ee 0x4f0 0x4f2 0x4f4 0x4f6 0x4f8 0x4fa 0x4fc 0x4fe 0x500 0x502 0x504 0x506 0x508 0x50a 0x50c 0x50e 0x510 0x512 0x514 0x516 0x518 0x51a 0x51c 0x51e 0x520 0x522 0x524 0x526 0x528 0x52a 0x52c 0x52e 0x531-0x556 0x10a0-0x10c5 0x10c7 0x10cd 0x13a0-0x13f5 0x1c90-0x1cba 0x1cbd-0x1cbf 0x1e00 0x1e02 0x1e04 0x1e06 0x1e08 0x1e0a 0x1e0c 0x1e0e 0x1e10 0x1e12 0x1e14 0x1e16 0x1e18 0x1e1a 0x1e1c 0x1e1e 0x1e20 0x1e22 0x1e24 0x1e26 0x1e28 0x1e2a 0x1e2c 0x1e2e 0x1e30 0x1e32 0x1e34 0x1e36 0x1e38 0x1e3a 0x1e3c 0x1e3e 0x1e40 0x1e42 0x1e44 0x1e46 0x1e48 0x1e4a 0x1e4c 0x1e4e 0x1e50 0x1e52 0x1e54 0x1e56 0x1e58 0x1e5a 0x1e5c 0x1e5e 0x1e60 0x1e62 0x1e64 0x1e66 0x1e68 0x1e6a 0x1e6c 0x1e6e 0x1e70 0x1e72 0x1e74 0x1e76 0x1e78 0x1e7a 0x1e7c 0x1e7e 0x1e80 0x1e82 0x1e84 0x1e86 0x1e88 0x1e8a 0x1e8c 0x1e8e 0x1e90 0x1e92 0x1e94 0x1e9e 0x1ea0 0x1ea2 0x1ea4 0x1ea6 0x1ea8 0x1eaa 0x1eac 0x1eae 0x1eb0 0x1eb2 0x1eb4 0x1eb6 0x1eb8 0x1eba 0x1ebc 0x1ebe 0x1ec0 0x1ec2 0x1ec4 0x1ec6 0x1ec8 0x1eca 0x1ecc 0x1ece 0x1ed0 0x1ed2 0x1ed4 0x1ed6 0x1ed8 0x1eda 0x1edc 0x1ede 0x1ee0 0x1ee2 0x1ee4 0x1ee6 0x1ee8 0x1eea 0x1eec 0x1eee 0x1ef0 0x1ef2 0x1ef4 0x1ef6 0x1ef8 0x1efa 0x1efc 0x1efe 0x1f08-0x1f0f 0x1f18-0x1f1d 0x1f28-0x1f2f 0x1f38-0x1f3f 0x1f48-0x1f4d 0x1f59 0x1f5b 0x1f5d 0x1f5f 0x1f68-0x1f6f 0x1fb8-0x1fbb 0x1fc8-0x1fcb 0x1fd8-0x1fdb 0x1fe8-0x1fec 0x1ff8-0x1ffb 0x2102 0x2107 0x210b-0x210d 0x2110-0x2112 0x2115 0x2119-0x211d 0x2124 0x2126 0x2128 0x212a-0x212d 0x2130-0x2133 0x213e-0x213f 0x2145 0x2183 0x2c00-0x2c2f 0x2c60 0x2c62-0x2c64 0x2c67 0x2c69 0x2c6b 0x2c6d-0x2c70 0x2c72 0x2c75 0x2c7e-0x2c80 0x2c82 0x2c84 0x2c86 0x2c88 0x2c8a 0x2c8c 0x2c8e 0x2c90 0x2c92 0x2c94 0x2c96 0x2c98 0x2c9a 0x2c9c 0x2c9e 0x2ca0 0x2ca2 0x2ca4 0x2ca6 0x2ca8 0x2caa 0x2cac 0x2cae 0x2cb0 0x2cb2 0x2cb4 0x2cb6 0x2cb8 0x2cba 0x2cbc 0x2cbe 0x2cc0 0x2cc2 0x2cc4 0x2cc6 0x2cc8 0x2cca 0x2ccc 0x2cce 0x2cd0 0x2cd2 0x2cd4 0x2cd6 0x2cd8 0x2cda 0x2cdc 0x2cde 0x2ce0 0x2ce2 0x2ceb 0x2ced 0x2cf2 0xa640 0xa642 0xa644 0xa646 0xa648 0xa64a 0xa64c 0xa64e 0xa650 0xa652 0xa654 0xa656 0xa658 0xa65a 0xa65c 0xa65e 0xa660 0xa662 0xa664 0xa666 0xa668 0xa66a 0xa66c 0xa680 0xa682 0xa684 0xa686 0xa688 0xa68a 0xa68c 0xa68e 0xa690 0xa692 0xa694 0xa696 0xa698 0xa69a 0xa722 0xa724 0xa726 0xa728 0xa72a 0xa72c 0xa72e 0xa732 0xa734 0xa736 0xa738 0xa73a 0xa73c 0xa73e 0xa740 0xa742 0xa744 0xa746 0xa748 0xa74a 0xa74c 0xa74e 0xa750 0xa752 0xa754 0xa756 0xa758 0xa75a 0xa75c 0xa75e 0xa760 0xa762 0xa764 0xa766 0xa768 0xa76a 0xa76c 0xa76e 0xa779 0xa77b 0xa77d-0xa77e 0xa780 0xa782 0xa784 0xa786 0xa78b 0xa78d 0xa790 0xa792 0xa796 0xa798 0xa79a 0xa79c 0xa79e 0xa7a0 0xa7a2 0xa7a4 0xa7a6 0xa7a8 0xa7aa-0xa7ae 0xa7b0-0xa7b4 0xa7b6 0xa7b8 0xa7ba 0xa7bc 0xa7be 0xa7c0 0xa7c2 0xa7c4-0xa7c7 0xa7c9 0xa7d0 0xa7d6 0xa7d8 0xa7f5 0xff21-0xff3a 0x10400-0x10427 0x104b0-0x104d3 0x10570-0x1057a 0x1057c-0x1058a 0x1058c-0x10592 0x10594-0x10595 0x10c80-0x10cb2 0x118a0-0x118bf 0x16e40-0x16e5f 0x1d400-0x1d419 0x1d434-0x1d44d 0x1d468-0x1d481 0x1d49c 0x1d49e-0x1d49f 0x1d4a2 0x1d4a5-0x1d4a6 0x1d4a9-0x1d4ac 0x1d4ae-0x1d4b5 0x1d4d0-0x1d4e9 0x1d504-0x1d505 0x1d507-0x1d50a 0x1d50d-0x1d514 0x1d516-0x1d51c 0x1d538-0x1d539 0x1d53b-0x1d53e 0x1d540-0x1d544 0x1d546 0x1d54a-0x1d550 0x1d56c-0x1d585 0x1d5a0-0x1d5b9 0x1d5d4-0x1d5ed 0x1d608-0x1d621 0x1d63c-0x1d655 0x1d670-0x1d689 0x1d6a8-0x1d6c0 0x1d6e2-0x1d6fa 0x1d71c-0x1d734 0x1d756-0x1d76e 0x1d790-0x1d7a8 0x1d7ca 0x1e900-0x1e921} true `[A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽƁƂƄƆƇƉ-ƋƎ-ƑƓƔƖ-ƘƜƝƟƠƢƤƦƧƩƬƮƯƱ-ƳƵƷƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾℿⅅↃⰀ-ⰯⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸꞺꞼꞾꟀꟂꟄ-ꟇꟉꟐꟖꟘꟵＡ-Ｚ𐐀-𐐧𐒰-𐓓𐕰-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡]` true [A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽƁƂƄƆƇƉ-ƋƎ-ƑƓƔƖ-ƘƜƝƟƠƢƤƦƧƩƬƮƯƱ-ƳƵƷƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾℿⅅↃⰀ-ⰯⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸꞺꞼꞾꟀꟂꟄ-ꟇꟉꟐꟖꟘꟵＡ-Ｚ𐐀-𐐧𐒰-𐓓𐕰-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡]
+parse `[\p{Lu}]`: cc{0x41-0x5a 0xc0-0xd6 0xd8-0xde 0x100 0x102 0x104 0x106 0x108 0x10a 0x10c 0x10e 0x110 0x112 0x114 0x116 0x118 0x11a 0x11c 0x11e 0x120 0x122 0x124 0x126 0x128 0x12a 0x12c 0x12e 0x130 0x132 0x134 0x136 0x139 0x13b 0x13d 0x13f 0x141 0x143 0x145 0x147 0x14a 0x14c 0x14e 0x150 0x152 0x154 0x156 0x158 0x15a 0x15c 0x15e 0x160 0x162 0x164 0x166 0x168 0x16a 0x16c 0x16e 0x170 0x172 0x174 0x176 0x178-0x179 0x17b 0x17d 0x181-0x182 0x184 0x186-0x187 0x189-0x18b 0x18e-0x191 0x193-0x194 0x196-0x198 0x19c-0x19d 0x19f-0x1a0 0x1a2 0x1a4 0x1a6-0x1a7 0x1a9 0x1ac 0x1ae-0x1af 0x1b1-0x1b3 0x1b5 0x1b7-0x1b8 0x1bc 0x1c4 0x1c7 0x1ca 0x1cd 0x1cf 0x1d1 0x1d3 0x1d5 0x1d7 0x1d9 0x1db 0x1de 0x1e0 0x1e2 0x1e4 0x1e6 0x1e8 0x1ea 0x1ec 0x1ee 0x1f1 0x1f4 0x1f6-0x1f8 0x1fa 0x1fc 0x1fe 0x200 0x202 0x204 0x206 0x208 0x20a 0x20c 0x20e 0x210 0x212 0x214 0x216 0x218 0x21a 0x21c 0x21e 0x220 0x222 0x224 0x226 0x228 0x22a 0x22c 0x22e 0x230 0x232 0x23a-0x23b 0x23d-0x23e 0x241 0x243-0x246 0x248 0x24a 0x24c 0x24e 0x370 0x372 0x376 0x37f 0x386 0x388-0x38a 0x38c 0x38e-0x38f 0x391-0x3a1 0x3a3-0x3ab 0x3cf 0x3d2-0x3d4 0x3d8 0x3da 0x3dc 0x3de 0x3e0 0x3e2 0x3e4 0x3e6 0x3e8 0x3ea 0x3ec 0x3ee 0x3f4 0x3f7 0x3f9-0x3fa 0x3fd-0x42f 0x460 0x462 0x464 0x466 0x468 0x46a 0x46c 0x46e 0x470 0x472 0x474 0x476 0x478 0x47a 0x47c 0x47e 0x480 0x48a 0x48c 0x48e 0x490 0x492 0x494 0x496 0x498 0x49a 0x49c 0x49e 0x4a0 0x4a2 0x4a4 0x4a6 0x4a8 0x4aa 0x4ac 0x4ae 0x4b0 0x4b2 0x4b4 0x4b6 0x4b8 0x4ba 0x4bc 0x4be 0x4c0-0x4c1 0x4c3 0x4c5 0x4c7 0x4c9 0x4cb 0x4cd 0x4d0 0x4d2 0x4d4 0x4d6 0x4d8 0x4da 0x4dc 0x4de 0x4e0 0x4e2 0x4e4 0x4e6 0x4e8 0x4ea 0x4ec 0x4ee 0x4f0 0x4f2 0x4f4 0x4f6 0x4f8 0x4fa 0x4fc 0x4fe 0x500 0x502 0x504 0x506 0x508 0x50a 0x50c 0x50e 0x510 0x512 0x514 0x516 0x518 0x51a 0x51c 0x51e 0x520 0x522 0x524 0x526 0x528 0x52a 0x52c 0x52e 0x531-0x556 0x10a0-0x10c5 0x10c7 0x10cd 0x13a0-0x13f5 0x1c90-0x1cba 0x1cbd-0x1cbf 0x1e00 0x1e02 0x1e04 0x1e06 0x1e08 0x1e0a 0x1e0c 0x1e0e 0x1e10 0x1e12 0x1e14 0x1e16 0x1e18 0x1e1a 0x1e1c 0x1e1e 0x1e20 0x1e22 0x1e24 0x1e26 0x1e28 0x1e2a 0x1e2c 0x1e2e 0x1e30 0x1e32 0x1e34 0x1e36 0x1e38 0x1e3a 0x1e3c 0x1e3e 0x1e40 0x1e42 0x1e44 0x1e46 0x1e48 0x1e4a 0x1e4c 0x1e4e 0x1e50 0x1e52 0x1e54 0x1e56 0x1e58 0x1e5a 0x1e5c 0x1e5e 0x1e60 0x1e62 0x1e64 0x1e66 0x1e68 0x1e6a 0x1e6c 0x1e6e 0x1e70 0x1e72 0x1e74 0x1e76 0x1e78 0x1e7a 0x1e7c 0x1e7e 0x1e80 0x1e82 0x1e84 0x1e86 0x1e88 0x1e8a 0x1e8c 0x1e8e 0x1e90 0x1e92 0x1e94 0x1e9e 0x1ea0 0x1ea2 0x1ea4 0x1ea6 0x1ea8 0x1eaa 0x1eac 0x1eae 0x1eb0 0x1eb2 0x1eb4 0x1eb6 0x1eb8 0x1eba 0x1ebc 0x1ebe 0x1ec0 0x1ec2 0x1ec4 0x1ec6 0x1ec8 0x1eca 0x1ecc 0x1ece 0x1ed0 0x1ed2 0x1ed4 0x1ed6 0x1ed8 0x1eda 0x1edc 0x1ede 0x1ee0 0x1ee2 0x1ee4 0x1ee6 0x1ee8 0x1eea 0x1eec 0x1eee 0x1ef0 0x1ef2 0x1ef4 0x1ef6 0x1ef8 0x1efa 0x1efc 0x1efe 0x1f08-0x1f0f 0x1f18-0x1f1d 0x1f28-0x1f2f 0x1f38-0x1f3f 0x1f48-0x1f4d 0x1f59 0x1f5b 0x1f5d 0x1f5f 0x1f68-0x1f6f 0x1fb8-0x1fbb 0x1fc8-0x1fcb 0x1fd8-0x1fdb 0x1fe8-0x1fec 0x1ff8-0x1ffb 0x2102 0x2107 0x210b-0x210d 0x2110-0x2112 0x2115 0x2119-0x211d 0x2124 0x2126 0x2128 0x212a-0x212d 0x2130-0x2133 0x213e-0x213f 0x2145 0x2183 0x2c00-0x2c2f 0x2c60 0x2c62-0x2c64 0x2c67 0x2c69 0x2c6b 0x2c6d-0x2c70 0x2c72 0x2c75 0x2c7e-0x2c80 0x2c82 0x2c84 0x2c86 0x2c88 0x2c8a 0x2c8c 0x2c8e 0x2c90 0x2c92 0x2c94 0x2c96 0x2c98 0x2c9a 0x2c9c 0x2c9e 0x2ca0 0x2ca2 0x2ca4 0x2ca6 0x2ca8 0x2caa 0x2cac 0x2cae 0x2cb0 0x2cb2 0x2cb4 0x2cb6 0x2cb8 0x2cba 0x2cbc 0x2cbe 0x2cc0 0x2cc2 0x2cc4 0x2cc6 0x2cc8 0x2cca 0x2ccc 0x2cce 0x2cd0 0x2cd2 0x2cd4 0x2cd6 0x2cd8 0x2cda 0x2cdc 0x2cde 0x2ce0 0x2ce2 0x2ceb 0x2ced 0x2cf2 0xa640 0xa642 0xa644 0xa646 0xa648 0xa64a 0xa64c 0xa64e 0xa650 0xa652 0xa654 0xa656 0xa658 0xa65a 0xa65c 0xa65e 0xa660 0xa662 0xa664 0xa666 0xa668 0xa66a 0xa66c 0xa680 0xa682 0xa684 0xa686 0xa688 0xa68a 0xa68c 0xa68e 0xa690 0xa692 0xa694 0xa696 0xa698 0xa69a 0xa722 0xa724 0xa726 0xa728 0xa72a 0xa72c 0xa72e 0xa732 0xa734 0xa736 0xa738 0xa73a 0xa73c 0xa73e 0xa740 0xa742 0xa744 0xa746 0xa748 0xa74a 0xa74c 0xa74e 0xa750 0xa752 0xa754 0xa756 0xa758 0xa75a 0xa75c 0xa75e 0xa760 0xa762 0xa764 0xa766 0xa768 0xa76a 0xa76c 0xa76e 0xa779 0xa77b 0xa77d-0xa77e 0xa780 0xa782 0xa784 0xa786 0xa78b 0xa78d 0xa790 0xa792 0xa796 0xa798 0xa79a 0xa79c 0xa79e 0xa7a0 0xa7a2 0xa7a4 0xa7a6 0xa7a8 0xa7aa-0xa7ae 0xa7b0-0xa7b4 0xa7b6 0xa7b8 0xa7ba 0xa7bc 0xa7be 0xa7c0 0xa7c2 0xa7c4-0xa7c7 0xa7c9 0xa7d0 0xa7d6 0xa7d8 0xa7f5 0xff21-0xff3a 0x10400-0x10427 0x104b0-0x104d3 0x10570-0x1057a 0x1057c-0x1058a 0x1058c-0x10592 0x10594-0x10595 0x10c80-0x10cb2 0x118a0-0x118bf 0x16e40-0x16e5f 0x1d400-0x1d419 0x1d434-0x1d44d 0x1d468-0x1d481 0x1d49c 0x1d49e-0x1d49f 0x1d4a2 0x1d4a5-0x1d4a6 0x1d4a9-0x1d4ac 0x1d4ae-0x1d4b5 0x1d4d0-0x1d4e9 0x1d504-0x1d505 0x1d507-0x1d50a 0x1d50d-0x1d514 0x1d516-0x1d51c 0x1d538-0x1d539 0x1d53b-0x1d53e 0x1d540-0x1d544 0x1d546 0x1d54a-0x1d550 0x1d56c-0x1d585 0x1d5a0-0x1d5b9 0x1d5d4-0x1d5ed 0x1d608-0x1d621 0x1d63c-0x1d655 0x1d670-0x1d689 0x1d6a8-0x1d6c0 0x1d6e2-0x1d6fa 0x1d71c-0x1d734 0x1d756-0x1d76e 0x1d790-0x1d7a8 0x1d7ca 0x1e900-0x1e921} true `[A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽƁƂƄƆƇƉ-ƋƎ-ƑƓƔƖ-ƘƜƝƟƠƢƤƦƧƩƬƮƯƱ-ƳƵƷƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾℿⅅↃⰀ-ⰯⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸꞺꞼꞾꟀꟂꟄ-ꟇꟉꟐꟖꟘꟵＡ-Ｚ𐐀-𐐧𐒰-𐓓𐕰-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡]` true [A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽƁƂƄƆƇƉ-ƋƎ-ƑƓƔƖ-ƘƜƝƟƠƢƤƦƧƩƬƮƯƱ-ƳƵƷƸƼǄǇǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮǱǴǶ-ǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃ-ɆɈɊɌɎͰͲͶͿΆΈ-ΊΌΎΏΑ-ΡΣ-ΫϏϒ-ϔϘϚϜϞϠϢϤϦϨϪϬϮϴϷϹϺϽ-ЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱ-ՖႠ-ჅჇჍᎠ-ᏵᲐ-ᲺᲽ-ᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔẞẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙὛὝὟὨ-ὯᾸ-ΆῈ-ΉῘ-ΊῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾℿⅅↃⰀ-ⰯⱠⱢ-ⱤⱧⱩⱫⱭ-ⱰⱲⱵⱾ-ⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪ-ꞮꞰ-ꞴꞶꞸꞺꞼꞾꟀꟂꟄ-ꟇꟉꟐꟖꟘꟵＡ-Ｚ𐐀-𐐧𐒰-𐓓𐕰-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐲀-𐲲𑢠-𑢿𖹀-𖹟𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞤡]
+parse `(?i)[\p{Lu}]`: cc{0x41-0x5a 0x61-0x7a 0xb5 0xc0-0xd6 0xd8-0xf6 0xf8-0x130 0x132-0x137 0x139-0x148 0x14a-0x18c 0x18e-0x19a 0x19c-0x1a9 0x1ac-0x1b9 0x1bc-0x1bd 0x1bf 0x1c4-0x1ef 0x1f1-0x220 0x222-0x233 0x23a-0x254 0x256-0x257 0x259 0x25b-0x25c 0x260-0x261 0x263 0x265-0x266 0x268-0x26c 0x26f 0x271-0x272 0x275 0x27d 0x280 0x282-0x283 0x287-0x28c 0x292 0x29d-0x29e 0x345 0x370-0x373 0x376-0x377 0x37b-0x37d 0x37f 0x386 0x388-0x38a 0x38c 0x38e-0x38f 0x391-0x3a1 0x3a3-0x3af 0x3b1-0x3f5 0x3f7-0x3fb 0x3fd-0x481 0x48a-0x52f 0x531-0x556 0x561-0x586 0x10a0-0x10c5 0x10c7 0x10cd 0x10d0-0x10fa 0x10fd-0x10ff 0x13a0-0x13f5 0x13f8-0x13fd 0x1c80-0x1c88 0x1c90-0x1cba 0x1cbd-0x1cbf 0x1d79 0x1d7d 0x1d8e 0x1e00-0x1e95 0x1e9b 0x1e9e 0x1ea0-0x1f15 0x1f18-0x1f1d 0x1f20-0x1f45 0x1f48-0x1f4d 0x1f51 0x1f53 0x1f55 0x1f57 0x1f59 0x1f5b 0x1f5d 0x1f5f-0x1f7d 0x1fb0-0x1fb1 0x1fb8-0x1fbb 0x1fbe 0x1fc8-0x1fcb 0x1fd0-0x1fd1 0x1fd8-0x1fdb 0x1fe0-0x1fe1 0x1fe5 0x1fe8-0x1fec 0x1ff8-0x1ffb 0x2102 0x2107 0x210b-0x210d 0x2110-0x2112 0x2115 0x2119-0x211d 0x2124 0x2126 0x2128 0x212a-0x212d 0x2130-0x2133 0x213e-0x213f 0x2145 0x214e 0x2183-0x2184 0x2c00-0x2c70 0x2c72-0x2c73 0x2c75-0x2c76 0x2c7e-0x2ce3 0x2ceb-0x2cee 0x2cf2-0x2cf3 0x2d00-0x2d25 0x2d27 0x2d2d 0xa640-0xa66d 0xa680-0xa69b 0xa722-0xa72f 0xa732-0xa76f 0xa779-0xa787 0xa78b-0xa78d 0xa790-0xa794 0xa796-0xa7ae 0xa7b0-0xa7ca 0xa7d0-0xa7d1 0xa7d6-0xa7d9 0xa7f5-0xa7f6 0xab53 0xab70-0xabbf 0xff21-0xff3a 0xff41-0xff5a 0x10400-0x1044f 0x104b0-0x104d3 0x104d8-0x104fb 0x10570-0x1057a 0x1057c-0x1058a 0x1058c-0x10592 0x10594-0x10595 0x10597-0x105a1 0x105a3-0x105b1 0x105b3-0x105b9 0x105bb-0x105bc 0x10c80-0x10cb2 0x10cc0-0x10cf2 0x118a0-0x118df 0x16e40-0x16e7f 0x1d400-0x1d419 0x1d434-0x1d44d 0x1d468-0x1d481 0x1d49c 0x1d49e-0x1d49f 0x1d4a2 0x1d4a5-0x1d4a6 0x1d4a9-0x1d4ac 0x1d4ae-0x1d4b5 0x1d4d0-0x1d4e9 0x1d504-0x1d505 0x1d507-0x1d50a 0x1d50d-0x1d514 0x1d516-0x1d51c 0x1d538-0x1d539 0x1d53b-0x1d53e 0x1d540-0x1d544 0x1d546 0x1d54a-0x1d550 0x1d56c-0x1d585 0x1d5a0-0x1d5b9 0x1d5d4-0x1d5ed 0x1d608-0x1d621 0x1d63c-0x1d655 0x1d670-0x1d689 0x1d6a8-0x1d6c0 0x1d6e2-0x1d6fa 0x1d71c-0x1d734 0x1d756-0x1d76e 0x1d790-0x1d7a8 0x1d7ca 0x1e900-0x1e943} true `[A-Za-zµÀ-ÖØ-öø-İĲ-ķĹ-ňŊ-ƌƎ-ƚƜ-ƩƬ-ƹƼƽƿǄ-ǯǱ-ȠȢ-ȳȺ-ɔɖɗəɛɜɠɡɣɥɦɨ-ɬɯɱɲɵɽʀʂʃʇ-ʌʒʝʞͅͰ-ͳͶͷͻ-ͽͿΆΈ-ΊΌΎΏΑ-ΡΣ-ία-ϵϷ-ϻϽ-ҁҊ-ԯԱ-Ֆա-ֆႠ-ჅჇჍა-ჺჽ-ჿᎠ-Ᏽᏸ-ᏽᲀ-ᲈᲐ-ᲺᲽ-ᲿᵹᵽᶎḀ-ẕẛẞẠ-ἕἘ-Ἕἠ-ὅὈ-ὍὑὓὕὗὙὛὝὟ-ώᾰᾱᾸ-ΆιῈ-ΉῐῑῘ-ΊῠῡῥῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾℿⅅⅎↃↄⰀ-ⱰⱲⱳⱵⱶⱾ-ⳣⳫ-ⳮⳲⳳⴀ-ⴥⴧⴭꙀ-ꙭꚀ-ꚛꜢ-ꜯꜲ-ꝯꝹ-ꞇꞋ-ꞍꞐ-ꞔꞖ-ꞮꞰ-ꟊꟐꟑꟖ-ꟙꟵꟶꭓꭰ-ꮿＡ-Ｚａ-ｚ𐐀-𐑏𐒰-𐓓𐓘-𐓻𐕰-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐖗-𐖡𐖣-𐖱𐖳-𐖹𐖻𐖼𐲀-𐲲𐳀-𐳲𑢠-𑣟𖹀-𖹿𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞥃]` false [A-Za-zµÀ-ÖØ-öø-İĲ-ķĹ-ňŊ-ƌƎ-ƚƜ-ƩƬ-ƹƼƽƿǄ-ǯǱ-ȠȢ-ȳȺ-ɔɖɗəɛɜɠɡɣɥɦɨ-ɬɯɱɲɵɽʀʂʃʇ-ʌʒʝʞͅͰ-ͳͶͷͻ-ͽͿΆΈ-ΊΌΎΏΑ-ΡΣ-ία-ϵϷ-ϻϽ-ҁҊ-ԯԱ-Ֆա-ֆႠ-ჅჇჍა-ჺჽ-ჿᎠ-Ᏽᏸ-ᏽᲀ-ᲈᲐ-ᲺᲽ-ᲿᵹᵽᶎḀ-ẕẛẞẠ-ἕἘ-Ἕἠ-ὅὈ-ὍὑὓὕὗὙὛὝὟ-ώᾰᾱᾸ-ΆιῈ-ΉῐῑῘ-ΊῠῡῥῨ-ῬῸ-Ώℂℇℋ-ℍℐ-ℒℕℙ-ℝℤΩℨK-ℭℰ-ℳℾℿⅅⅎↃↄⰀ-ⱰⱲⱳⱵⱶⱾ-ⳣⳫ-ⳮⳲⳳⴀ-ⴥⴧⴭꙀ-ꙭꚀ-ꚛꜢ-ꜯꜲ-ꝯꝹ-ꞇꞋ-ꞍꞐ-ꞔꞖ-ꞮꞰ-ꟊꟐꟑꟖ-ꟙꟵꟶꭓꭰ-ꮿＡ-Ｚａ-ｚ𐐀-𐑏𐒰-𐓓𐓘-𐓻𐕰-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐖗-𐖡𐖣-𐖱𐖳-𐖹𐖻𐖼𐲀-𐲲𐳀-𐳲𑢠-𑣟𖹀-𖹿𝐀-𝐙𝐴-𝑍𝑨-𝒁𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒵𝓐-𝓩𝔄𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔸𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕬-𝖅𝖠-𝖹𝗔-𝗭𝘈-𝘡𝘼-𝙕𝙰-𝚉𝚨-𝛀𝛢-𝛺𝜜-𝜴𝝖-𝝮𝞐-𝞨𝟊𞤀-𞥃]
+parse `\p{Any}`: dot{} true `(?s:.)` true (?s:.)
+parse `\p{^Any}`: cc{} true `[^\x00-\x{10FFFF}]` true [^\x00-\x{10FFFF}]
+parse `(?i)\p{ascii}`: cc{0x0-0x7f 0x17f 0x212a} true `[\x00-\x7fſK]` false [\x00-\x7fſK]
+parse `\p{Assigned}`: cc{0x0-0x377 0x37a-0x37f 0x384-0x38a 0x38c 0x38e-0x3a1 0x3a3-0x52f 0x531-0x556 0x559-0x58a 0x58d-0x58f 0x591-0x5c7 0x5d0-0x5ea 0x5ef-0x5f4 0x600-0x70d 0x70f-0x74a 0x74d-0x7b1 0x7c0-0x7fa 0x7fd-0x82d 0x830-0x83e 0x840-0x85b 0x85e 0x860-0x86a 0x870-0x88e 0x890-0x891 0x898-0x983 0x985-0x98c 0x98f-0x990 0x993-0x9a8 0x9aa-0x9b0 0x9b2 0x9b6-0x9b9 0x9bc-0x9c4 0x9c7-0x9c8 0x9cb-0x9ce 0x9d7 0x9dc-0x9dd 0x9df-0x9e3 0x9e6-0x9fe 0xa01-0xa03 0xa05-0xa0a 0xa0f-0xa10 0xa13-0xa28 0xa2a-0xa30 0xa32-0xa33 0xa35-0xa36 0xa38-0xa39 0xa3c 0xa3e-0xa42 0xa47-0xa48 0xa4b-0xa4d 0xa51 0xa59-0xa5c 0xa5e 0xa66-0xa76 0xa81-0xa83 0xa85-0xa8d 0xa8f-0xa91 0xa93-0xaa8 0xaaa-0xab0 0xab2-0xab3 0xab5-0xab9 0xabc-0xac5 0xac7-0xac9 0xacb-0xacd 0xad0 0xae0-0xae3 0xae6-0xaf1 0xaf9-0xaff 0xb01-0xb03 0xb05-0xb0c 0xb0f-0xb10 0xb13-0xb28 0xb2a-0xb30 0xb32-0xb33 0xb35-0xb39 0xb3c-0xb44 0xb47-0xb48 0xb4b-0xb4d 0xb55-0xb57 0xb5c-0xb5d 0xb5f-0xb63 0xb66-0xb77 0xb82-0xb83 0xb85-0xb8a 0xb8e-0xb90 0xb92-0xb95 0xb99-0xb9a 0xb9c 0xb9e-0xb9f 0xba3-0xba4 0xba8-0xbaa 0xbae-0xbb9 0xbbe-0xbc2 0xbc6-0xbc8 0xbca-0xbcd 0xbd0 0xbd7 0xbe6-0xbfa 0xc00-0xc0c 0xc0e-0xc10 0xc12-0xc28 0xc2a-0xc39 0xc3c-0xc44 0xc46-0xc48 0xc4a-0xc4d 0xc55-0xc56 0xc58-0xc5a 0xc5d 0xc60-0xc63 0xc66-0xc6f 0xc77-0xc8c 0xc8e-0xc90 0xc92-0xca8 0xcaa-0xcb3 0xcb5-0xcb9 0xcbc-0xcc4 0xcc6-0xcc8 0xcca-0xccd 0xcd5-0xcd6 0xcdd-0xcde 0xce0-0xce3 0xce6-0xcef 0xcf1-0xcf3 0xd00-0xd0c 0xd0e-0xd10 0xd12-0xd44 0xd46-0xd48 0xd4a-0xd4f 0xd54-0xd63 0xd66-0xd7f 0xd81-0xd83 0xd85-0xd96 0xd9a-0xdb1 0xdb3-0xdbb 0xdbd 0xdc0-0xdc6 0xdca 0xdcf-0xdd4 0xdd6 0xdd8-0xddf 0xde6-0xdef 0xdf2-0xdf4 0xe01-0xe3a 0xe3f-0xe5b 0xe81-0xe82 0xe84 0xe86-0xe8a 0xe8c-0xea3 0xea5 0xea7-0xebd 0xec0-0xec4 0xec6 0xec8-0xece 0xed0-0xed9 0xedc-0xedf 0xf00-0xf47 0xf49-0xf6c 0xf71-0xf97 0xf99-0xfbc 0xfbe-0xfcc 0xfce-0xfda 0x1000-0x10c5 0x10c7 0x10cd 0x10d0-0x1248 0x124a-0x124d 0x1250-0x1256 0x1258 0x125a-0x125d 0x1260-0x1288 0x128a-0x128d 0x1290-0x12b0 0x12b2-0x12b5 0x12b8-0x12be 0x12c0 0x12c2-0x12c5 0x12c8-0x12d6 0x12d8-0x1310 0x1312-0x1315 0x1318-0x135a 0x135d-0x137c 0x1380-0x1399 0x13a0-0x13f5 0x13f8-0x13fd 0x1400-0x169c 0x16a0-0x16f8 0x1700-0x1715 0x171f-0x1736 0x1740-0x1753 0x1760-0x176c 0x176e-0x1770 0x1772-0x1773 0x1780-0x17dd 0x17e0-0x17e9 0x17f0-0x17f9 0x1800-0x1819 0x1820-0x1878 0x1880-0x18aa 0x18b0-0x18f5 0x1900-0x191e 0x1920-0x192b 0x1930-0x193b 0x1940 0x1944-0x196d 0x1970-0x1974 0x1980-0x19ab 0x19b0-0x19c9 0x19d0-0x19da 0x19de-0x1a1b 0x1a1e-0x1a5e 0x1a60-0x1a7c 0x1a7f-0x1a89 0x1a90-0x1a99 0x1aa0-0x1aad 0x1ab0-0x1ace 0x1b00-0x1b4c 0x1b50-0x1b7e 0x1b80-0x1bf3 0x1bfc-0x1c37 0x1c3b-0x1c49 0x1c4d-0x1c88 0x1c90-0x1cba 0x1cbd-0x1cc7 0x1cd0-0x1cfa 0x1d00-0x1f15 0x1f18-0x1f1d 0x1f20-0x1f45 0x1f48-0x1f4d 0x1f50-0x1f57 0x1f59 0x1f5b 0x1f5d 0x1f5f-0x1f7d 0x1f80-0x1fb4 0x1fb6-0x1fc4 0x1fc6-0x1fd3 0x1fd6-0x1fdb 0x1fdd-0x1fef 0x1ff2-0x1ff4 0x1ff6-0x1ffe 0x2000-0x2064 0x2066-0x2071 0x2074-0x208e 0x2090-0x209c 0x20a0-0x20c0 0x20d0-0x20f0 0x2100-0x218b 0x2190-0x2426 0x2440-0x244a 0x2460-0x2b73 0x2b76-0x2b95 0x2b97-0x2cf3 0x2cf9-0x2d25 0x2d27 0x2d2d 0x2d30-0x2d67 0x2d6f-0x2d70 0x2d7f-0x2d96 0x2da0-0x2da6 0x2da8-0x2dae 0x2db0-0x2db6 0x2db8-0x2dbe 0x2dc0-0x2dc6 0x2dc8-0x2dce 0x2dd0-0x2dd6 0x2dd8-0x2dde 0x2de0-0x2e5d 0x2e80-0x2e99 0x2e9b-0x2ef3 0x2f00-0x2fd5 0x2ff0-0x2ffb 0x3000-0x303f 0x3041-0x3096 0x3099-0x30ff 0x3105-0x312f 0x3131-0x318e 0x3190-0x31e3 0x31f0-0x321e 0x3220-0xa48c 0xa490-0xa4c6 0xa4d0-0xa62b 0xa640-0xa6f7 0xa700-0xa7ca 0xa7d0-0xa7d1 0xa7d3 0xa7d5-0xa7d9 0xa7f2-0xa82c 0xa830-0xa839 0xa840-0xa877 0xa880-0xa8c5 0xa8ce-0xa8d9 0xa8e0-0xa953 0xa95f-0xa97c 0xa980-0xa9cd 0xa9cf-0xa9d9 0xa9de-0xa9fe 0xaa00-0xaa36 0xaa40-0xaa4d 0xaa50-0xaa59 0xaa5c-0xaac2 0xaadb-0xaaf6 0xab01-0xab06 0xab09-0xab0e 0xab11-0xab16 0xab20-0xab26 0xab28-0xab2e 0xab30-0xab6b 0xab70-0xabed 0xabf0-0xabf9 0xac00-0xd7a3 0xd7b0-0xd7c6 0xd7cb-0xd7fb 0xd800-0xfa6d 0xfa70-0xfad9 0xfb00-0xfb06 0xfb13-0xfb17 0xfb1d-0xfb36 0xfb38-0xfb3c 0xfb3e 0xfb40-0xfb41 0xfb43-0xfb44 0xfb46-0xfbc2 0xfbd3-0xfd8f 0xfd92-0xfdc7 0xfdcf 0xfdf0-0xfe19 0xfe20-0xfe52 0xfe54-0xfe66 0xfe68-0xfe6b 0xfe70-0xfe74 0xfe76-0xfefc 0xfeff 0xff01-0xffbe 0xffc2-0xffc7 0xffca-0xffcf 0xffd2-0xffd7 0xffda-0xffdc 0xffe0-0xffe6 0xffe8-0xffee 0xfff9-0xfffd 0x10000-0x1000b 0x1000d-0x10026 0x10028-0x1003a 0x1003c-0x1003d 0x1003f-0x1004d 0x10050-0x1005d 0x10080-0x100fa 0x10100-0x10102 0x10107-0x10133 0x10137-0x1018e 0x10190-0x1019c 0x101a0 0x101d0-0x101fd 0x10280-0x1029c 0x102a0-0x102d0 0x102e0-0x102fb 0x10300-0x10323 0x1032d-0x1034a 0x10350-0x1037a 0x10380-0x1039d 0x1039f-0x103c3 0x103c8-0x103d5 0x10400-0x1049d 0x104a0-0x104a9 0x104b0-0x104d3 0x104d8-0x104fb 0x10500-0x10527 0x10530-0x10563 0x1056f-0x1057a 0x1057c-0x1058a 0x1058c-0x10592 0x10594-0x10595 0x10597-0x105a1 0x105a3-0x105b1 0x105b3-0x105b9 0x105bb-0x105bc 0x10600-0x10736 0x10740-0x10755 0x10760-0x10767 0x10780-0x10785 0x10787-0x107b0 0x107b2-0x107ba 0x10800-0x10805 0x10808 0x1080a-0x10835 0x10837-0x10838 0x1083c 0x1083f-0x10855 0x10857-0x1089e 0x108a7-0x108af 0x108e0-0x108f2 0x108f4-0x108f5 0x108fb-0x1091b 0x1091f-0x10939 0x1093f 0x10980-0x109b7 0x109bc-0x109cf 0x109d2-0x10a03 0x10a05-0x10a06 0x10a0c-0x10a13 0x10a15-0x10a17 0x10a19-0x10a35 0x10a38-0x10a3a 0x10a3f-0x10a48 0x10a50-0x10a58 0x10a60-0x10a9f 0x10ac0-0x10ae6 0x10aeb-0x10af6 0x10b00-0x10b35 0x10b39-0x10b55 0x10b58-0x10b72 0x10b78-0x10b91 0x10b99-0x10b9c 0x10ba9-0x10baf 0x10c00-0x10c48 0x10c80-0x10cb2 0x10cc0-0x10cf2 0x10cfa-0x10d27 0x10d30-0x10d39 0x10e60-0x10e7e 0x10e80-0x10ea9 0x10eab-0x10ead 0x10eb0-0x10eb1 0x10efd-0x10f27 0x10f30-0x10f59 0x10f70-0x10f89 0x10fb0-0x10fcb 0x10fe0-0x10ff6 0x11000-0x1104d 0x11052-0x11075 0x1107f-0x110c2 0x110cd 0x110d0-0x110e8 0x110f0-0x110f9 0x11100-0x11134 0x11136-0x11147 0x11150-0x11176 0x11180-0x111df 0x111e1-0x111f4 0x11200-0x11211 0x11213-0x11241 0x11280-0x11286 0x11288 0x1128a-0x1128d 0x1128f-0x1129d 0x1129f-0x112a9 0x112b0-0x112ea 0x112f0-0x112f9 0x11300-0x11303 0x11305-0x1130c 0x1130f-0x11310 0x11313-0x11328 0x1132a-0x11330 0x11332-0x11333 0x11335-0x11339 0x1133b-0x11344 0x11347-0x11348 0x1134b-0x1134d 0x11350 0x11357 0x1135d-0x11363 0x11366-0x1136c 0x11370-0x11374 0x11400-0x1145b 0x1145d-0x11461 0x11480-0x114c7 0x114d0-0x114d9 0x11580-0x115b5 0x115b8-0x115dd 0x11600-0x11644 0x11650-0x11659 0x11660-0x1166c 0x11680-0x116b9 0x116c0-0x116c9 0x11700-0x1171a 0x1171d-0x1172b 0x11730-0x11746 0x11800-0x1183b 0x118a0-0x118f2 0x118ff-0x11906 0x11909 0x1190c-0x11913 0x11915-0x11916 0x11918-0x11935 0x11937-0x11938 0x1193b-0x11946 0x11950-0x11959 0x119a0-0x119a7 0x119aa-0x119d7 0x119da-0x119e4 0x11a00-0x11a47 0x11a50-0x11aa2 0x11ab0-0x11af8 0x11b00-0x11b09 0x11c00-0x11c08 0x11c0a-0x11c36 0x11c38-0x11c45 0x11c50-0x11c6c 0x11c70-0x11c8f 0x11c92-0x11ca7 0x11ca9-0x11cb6 0x11d00-0x11d06 0x11d08-0x11d09 0x11d0b-0x11d36 0x11d3a 0x11d3c-0x11d3d 0x11d3f-0x11d47 0x11d50-0x11d59 0x11d60-0x11d65 0x11d67-0x11d68 0x11d6a-0x11d8e 0x11d90-0x11d91 0x11d93-0x11d98 0x11da0-0x11da9 0x11ee0-0x11ef8 0x11f00-0x11f10 0x11f12-0x11f3a 0x11f3e-0x11f59 0x11fb0 0x11fc0-0x11ff1 0x11fff-0x12399 0x12400-0x1246e 0x12470-0x12474 0x12480-0x12543 0x12f90-0x12ff2 0x13000-0x13455 0x14400-0x14646 0x16800-0x16a38 0x16a40-0x16a5e 0x16a60-0x16a69 0x16a6e-0x16abe 0x16ac0-0x16ac9 0x16ad0-0x16aed 0x16af0-0x16af5 0x16b00-0x16b45 0x16b50-0x16b59 0x16b5b-0x16b61 0x16b63-0x16b77 0x16b7d-0x16b8f 0x16e40-0x16e9a 0x16f00-0x16f4a 0x16f4f-0x16f87 0x16f8f-0x16f9f 0x16fe0-0x16fe4 0x16ff0-0x16ff1 0x17000-0x187f7 0x18800-0x18cd5 0x18d00-0x18d08 0x1aff0-0x1aff3 0x1aff5-0x1affb 0x1affd-0x1affe 0x1b000-0x1b122 0x1b132 0x1b150-0x1b152 0x1b155 0x1b164-0x1b167 0x1b170-0x1b2fb 0x1bc00-0x1bc6a 0x1bc70-0x1bc7c 0x1bc80-0x1bc88 0x1bc90-0x1bc99 0x1bc9c-0x1bca3 0x1cf00-0x1cf2d 0x1cf30-0x1cf46 0x1cf50-0x1cfc3 0x1d000-0x1d0f5 0x1d100-0x1d126 0x1d129-0x1d1ea 0x1d200-0x1d245 0x1d2c0-0x1d2d3 0x1d2e0-0x1d2f3 0x1d300-0x1d356 0x1d360-0x1d378 0x1d400-0x1d454 0x1d456-0x1d49c 0x1d49e-0x1d49f 0x1d4a2 0x1d4a5-0x1d4a6 0x1d4a9-0x1d4ac 0x1d4ae-0x1d4b9 0x1d4bb 0x1d4bd-0x1d4c3 0x1d4c5-0x1d505 0x1d507-0x1d50a 0x1d50d-0x1d514 0x1d516-0x1d51c 0x1d51e-0x1d539 0x1d53b-0x1d53e 0x1d540-0x1d544 0x1d546 0x1d54a-0x1d550 0x1d552-0x1d6a5 0x1d6a8-0x1d7cb 0x1d7ce-0x1da8b 0x1da9b-0x1da9f 0x1daa1-0x1daaf 0x1df00-0x1df1e 0x1df25-0x1df2a 0x1e000-0x1e006 0x1e008-0x1e018 0x1e01b-0x1e021 0x1e023-0x1e024 0x1e026-0x1e02a 0x1e030-0x1e06d 0x1e08f 0x1e100-0x1e12c 0x1e130-0x1e13d 0x1e140-0x1e149 0x1e14e-0x1e14f 0x1e290-0x1e2ae 0x1e2c0-0x1e2f9 0x1e2ff 0x1e4d0-0x1e4f9 0x1e7e0-0x1e7e6 0x1e7e8-0x1e7eb 0x1e7ed-0x1e7ee 0x1e7f0-0x1e7fe 0x1e800-0x1e8c4 0x1e8c7-0x1e8d6 0x1e900-0x1e94b 0x1e950-0x1e959 0x1e95e-0x1e95f 0x1ec71-0x1ecb4 0x1ed01-0x1ed3d 0x1ee00-0x1ee03 0x1ee05-0x1ee1f 0x1ee21-0x1ee22 0x1ee24 0x1ee27 0x1ee29-0x1ee32 0x1ee34-0x1ee37 0x1ee39 0x1ee3b 0x1ee42 0x1ee47 0x1ee49 0x1ee4b 0x1ee4d-0x1ee4f 0x1ee51-0x1ee52 0x1ee54 0x1ee57 0x1ee59 0x1ee5b 0x1ee5d 0x1ee5f 0x1ee61-0x1ee62 0x1ee64 0x1ee67-0x1ee6a 0x1ee6c-0x1ee72 0x1ee74-0x1ee77 0x1ee79-0x1ee7c 0x1ee7e 0x1ee80-0x1ee89 0x1ee8b-0x1ee9b 0x1eea1-0x1eea3 0x1eea5-0x1eea9 0x1eeab-0x1eebb 0x1eef0-0x1eef1 0x1f000-0x1f02b 0x1f030-0x1f093 0x1f0a0-0x1f0ae 0x1f0b1-0x1f0bf 0x1f0c1-0x1f0cf 0x1f0d1-0x1f0f5 0x1f100-0x1f1ad 0x1f1e6-0x1f202 0x1f210-0x1f23b 0x1f240-0x1f248 0x1f250-0x1f251 0x1f260-0x1f265 0x1f300-0x1f6d7 0x1f6dc-0x1f6ec 0x1f6f0-0x1f6fc 0x1f700-0x1f776 0x1f77b-0x1f7d9 0x1f7e0-0x1f7eb 0x1f7f0 0x1f800-0x1f80b 0x1f810-0x1f847 0x1f850-0x1f859 0x1f860-0x1f887 0x1f890-0x1f8ad 0x1f8b0-0x1f8b1 0x1f900-0x1fa53 0x1fa60-0x1fa6d 0x1fa70-0x1fa7c 0x1fa80-0x1fa88 0x1fa90-0x1fabd 0x1fabf-0x1fac5 0x1face-0x1fadb 0x1fae0-0x1fae8 0x1faf0-0x1faf8 0x1fb00-0x1fb92 0x1fb94-0x1fbca 0x1fbf0-0x1fbf9 0x20000-0x2a6df 0x2a700-0x2b739 0x2b740-0x2b81d 0x2b820-0x2cea1 0x2ceb0-0x2ebe0 0x2f800-0x2fa1d 0x30000-0x3134a 0x31350-0x323af 0xe0001 0xe0020-0xe007f 0xe0100-0xe01ef 0xf0000-0xffffd 0x100000-0x10fffd} true `[\x00-ͷͺ-Ϳ΄-ΊΌΎ-ΡΣ-ԯԱ-Ֆՙ-֊֍-֏֑-ׇא-תׯ-״\x{600}-܍\x{70f}-݊ݍ-ޱ߀-ߺ߽-࠭࠰-࠾ࡀ-࡛࡞ࡠ-ࡪࡰ-ࢎ\x{890}\x{891}࢘-ঃঅ-ঌএঐও-নপ-রলশ-হ়-ৄেৈো-ৎৗড়ঢ়য়-ৣ০-৾ਁ-ਃਅ-ਊਏਐਓ-ਨਪ-ਰਲਲ਼ਵਸ਼ਸਹ਼ਾ-ੂੇੈੋ-੍ੑਖ਼-ੜਫ਼੦-੶ઁ-ઃઅ-ઍએ-ઑઓ-નપ-રલળવ-હ઼-ૅે-ૉો-્ૐૠ-ૣ૦-૱ૹ-૿ଁ-ଃଅ-ଌଏଐଓ-ନପ-ରଲଳଵ-ହ଼-ୄେୈୋ-୍୕-ୗଡ଼ଢ଼ୟ-ୣ୦-୷ஂஃஅ-ஊஎ-ஐஒ-கஙசஜஞடணதந-பம-ஹா-ூெ-ைொ-்ௐௗ௦-௺ఀ-ఌఎ-ఐఒ-నప-హ఼-ౄె-ైొ-్ౕౖౘ-ౚౝౠ-ౣ౦-౯౷-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹ಼-ೄೆ-ೈೊ-್ೕೖೝೞೠ-ೣ೦-೯ೱ-ೳഀ-ഌഎ-ഐഒ-ൄെ-ൈൊ-൏ൔ-ൣ൦-ൿඁ-ඃඅ-ඖක-නඳ-රලව-ෆ්ා-ුූෘ-ෟ෦-෯ෲ-෴ก-ฺ฿-๛ກຂຄຆ-ຊຌ-ຣລວ-ຽເ-ໄໆ່-໎໐-໙ໜ-ໟༀ-ཇཉ-ཬཱ-ྗྙ-ྼ྾-࿌࿎-࿚က-ჅჇჍა-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚ፝-፼ᎀ-᎙Ꭰ-Ᏽᏸ-ᏽ᐀-᚜ᚠ-ᛸᜀ-᜕ᜟ-᜶ᝀ-ᝓᝠ-ᝬᝮ-ᝰᝲᝳក-៝០-៩៰-៹᠀-᠙ᠠ-ᡸᢀ-ᢪᢰ-ᣵᤀ-ᤞᤠ-ᤫᤰ-᤻᥀᥄-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉ᧐-᧚᧞-ᨛ᨞-ᩞ᩠-᩿᩼-᪉᪐-᪙᪠-᪭᪰-ᫎᬀ-ᭌ᭐-᭾ᮀ-᯳᯼-᰷᰻-᱉ᱍ-ᲈᲐ-ᲺᲽ-᳇᳐-ᳺᴀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ῄῆ-ΐῖ-Ί῝-`ῲ-ῴῶ-῾\x{2000}-\x{2064}\x{2066}-ⁱ⁴-₎ₐ-ₜ₠-⃀⃐-⃰℀-↋←-␦⑀-⑊①-⭳⭶-⮕⮗-ⳳ⳹-ⴥⴧⴭⴰ-ⵧⵯ⵰⵿-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞⷠ-⹝⺀-⺙⺛-⻳⼀-⿕⿰-⿻\x{3000}-〿ぁ-ゖ゙-ヿㄅ-ㄯㄱ-ㆎ㆐-㇣ㇰ-㈞㈠-ꒌ꒐-꓆ꓐ-ꘫꙀ-꛷꜀-ꟊꟐꟑꟓꟕ-ꟙꟲ-꠬꠰-꠹ꡀ-꡷ꢀ-ꣅ꣎-꣙꣠-꥓꥟-ꥼꦀ-꧍ꧏ-꧙꧞-ꧾꨀ-ꨶꩀ-ꩍ꩐-꩙꩜-ꫂꫛ-꫶ꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-꭫ꭰ-꯭꯰-꯹가-힣ힰ-ퟆퟋ-ퟻ\x{d800}-舘並-龎ﬀ-ﬆﬓ-ﬗיִ-זּטּ-לּמּנּסּףּפּצּ-﯂ﯓ-ﶏﶒ-ﷇ﷏ﷰ-︙︠-﹒﹔-﹦﹨-﹫ﹰ-ﹴﹶ-ﻼ\x{feff}！-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ￠-￦￨-￮\x{fff9}-�𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐄀-𐄂𐄇-𐄳𐄷-𐆎𐆐-𐆜𐆠𐇐-𐇽𐊀-𐊜𐊠-𐋐𐋠-𐋻𐌀-𐌣𐌭-𐍊𐍐-𐍺𐎀-𐎝𐎟-𐏃𐏈-𐏕𐐀-𐒝𐒠-𐒩𐒰-𐓓𐓘-𐓻𐔀-𐔧𐔰-𐕣𐕯-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐖗-𐖡𐖣-𐖱𐖳-𐖹𐖻𐖼𐘀-𐜶𐝀-𐝕𐝠-𐝧𐞀-𐞅𐞇-𐞰𐞲-𐞺𐠀-𐠅𐠈𐠊-𐠵𐠷𐠸𐠼𐠿-𐡕𐡗-𐢞𐢧-𐢯𐣠-𐣲𐣴𐣵𐣻-𐤛𐤟-𐤹𐤿𐦀-𐦷𐦼-𐧏𐧒-𐨃𐨅𐨆𐨌-𐨓𐨕-𐨗𐨙-𐨵𐨸-𐨿𐨺-𐩈𐩐-𐩘𐩠-𐪟𐫀-𐫦𐫫-𐫶𐬀-𐬵𐬹-𐭕𐭘-𐭲𐭸-𐮑𐮙-𐮜𐮩-𐮯𐰀-𐱈𐲀-𐲲𐳀-𐳲𐳺-𐴧𐴰-𐴹𐹠-𐹾𐺀-𐺩𐺫-𐺭𐺰𐺱𐻽-𐼧𐼰-𐽙𐽰-𐾉𐾰-𐿋𐿠-𐿶𑀀-𑁍𑁒-𑁵𑁿-𑃂\x{110cd}𑃐-𑃨𑃰-𑃹𑄀-𑄴𑄶-𑅇𑅐-𑅶𑆀-𑇟𑇡-𑇴𑈀-𑈑𑈓-𑉁𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊩𑊰-𑋪𑋰-𑋹𑌀-𑌃𑌅-𑌌𑌏𑌐𑌓-𑌨𑌪-𑌰𑌲𑌳𑌵-𑌹𑌻-𑍄𑍇𑍈𑍋-𑍍𑍐𑍗𑍝-𑍣𑍦-𑍬𑍰-𑍴𑐀-𑑛𑑝-𑑡𑒀-𑓇𑓐-𑓙𑖀-𑖵𑖸-𑗝𑘀-𑙄𑙐-𑙙𑙠-𑙬𑚀-𑚹𑛀-𑛉𑜀-𑜚𑜝-𑜫𑜰-𑝆𑠀-𑠻𑢠-𑣲𑣿-𑤆𑤉𑤌-𑤓𑤕𑤖𑤘-𑤵𑤷𑤸𑤻-𑥆𑥐-𑥙𑦠-𑦧𑦪-𑧗𑧚-𑧤𑨀-𑩇𑩐-𑪢𑪰-𑫸𑬀-𑬉𑰀-𑰈𑰊-𑰶𑰸-𑱅𑱐-𑱬𑱰-𑲏𑲒-𑲧𑲩-𑲶𑴀-𑴆𑴈𑴉𑴋-𑴶𑴺𑴼𑴽𑴿-𑵇𑵐-𑵙𑵠-𑵥𑵧𑵨𑵪-𑶎𑶐𑶑𑶓-𑶘𑶠-𑶩𑻠-𑻸𑼀-𑼐𑼒-𑼺𑼾-𑽙𑾰𑿀-𑿱𑿿-𒎙𒐀-𒑮𒑰-𒑴𒒀-𒕃𒾐-𒿲𓀀-𓑕𔐀-𔙆𖠀-𖨸𖩀-𖩞𖩠-𖩩𖩮-𖪾𖫀-𖫉𖫐-𖫭𖫰-𖫵𖬀-𖭅𖭐-𖭙𖭛-𖭡𖭣-𖭷𖭽-𖮏𖹀-𖺚𖼀-𖽊𖽏-𖾇𖾏-𖾟𖿠-𖿤𖿰𖿱𗀀-𘟷𘠀-𘳕𘴀-𘴈𚿰-𚿳𚿵-𚿻𚿽𚿾𛀀-𛄢𛄲𛅐-𛅒𛅕𛅤-𛅧𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𛲜-\x{1bca3}𜼀-𜼭𜼰-𜽆𜽐-𜿃𝀀-𝃵𝄀-𝄦𝄩-𝇪𝈀-𝉅𝋀-𝋓𝋠-𝋳𝌀-𝍖𝍠-𝍸𝐀-𝑔𝑖-𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒹𝒻𝒽-𝓃𝓅-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔞-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕒-𝚥𝚨-𝟋𝟎-𝪋𝪛-𝪟𝪡-𝪯𝼀-𝼞𝼥-𝼪𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣𞀤𞀦-𞀪𞀰-𞁭𞂏𞄀-𞄬𞄰-𞄽𞅀-𞅉𞅎𞅏𞊐-𞊮𞋀-𞋹𞋿𞓐-𞓹𞟠-𞟦𞟨-𞟫𞟭𞟮𞟰-𞟾𞠀-𞣄𞣇-𞣖𞤀-𞥋𞥐-𞥙𞥞𞥟𞱱-𞲴𞴁-𞴽𞸀-𞸃𞸅-𞸟𞸡𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𞻰𞻱🀀-🀫🀰-🂓🂠-🂮🂱-🂿🃁-🃏🃑-🃵🄀-🆭🇦-🈂🈐-🈻🉀-🉈🉐🉑🉠-🉥🌀-🛗🛜-🛬🛰-🛼🜀-🝶🝻-🟙🟠-🟫🟰🠀-🠋🠐-🡇🡐-🡙🡠-🢇🢐-🢭🢰🢱🤀-🩓🩠-🩭🩰-🩼🪀-🪈🪐-🪽🪿-🫅🫎-🫛🫠-🫨🫰-🫸🬀-🮒🮔-🯊🯰-🯹𠀀-𪛟𪜀-𫜹𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀𰀀-𱍊𱍐-𲎯\x{e0001}\x{e0020}-\x{e007f}󠄀-󠇯\x{f0000}-\x{ffffd}\x{100000}-\x{10fffd}]` true [\x00-ͷͺ-Ϳ΄-ΊΌΎ-ΡΣ-ԯԱ-Ֆՙ-֊֍-֏֑-ׇא-תׯ-״\x{600}-܍\x{70f}-݊ݍ-ޱ߀-ߺ߽-࠭࠰-࠾ࡀ-࡛࡞ࡠ-ࡪࡰ-ࢎ\x{890}\x{891}࢘-ঃঅ-ঌএঐও-নপ-রলশ-হ়-ৄেৈো-ৎৗড়ঢ়য়-ৣ০-৾ਁ-ਃਅ-ਊਏਐਓ-ਨਪ-ਰਲਲ਼ਵਸ਼ਸਹ਼ਾ-ੂੇੈੋ-੍ੑਖ਼-ੜਫ਼੦-੶ઁ-ઃઅ-ઍએ-ઑઓ-નપ-રલળવ-હ઼-ૅે-ૉો-્ૐૠ-ૣ૦-૱ૹ-૿ଁ-ଃଅ-ଌଏଐଓ-ନପ-ରଲଳଵ-ହ଼-ୄେୈୋ-୍୕-ୗଡ଼ଢ଼ୟ-ୣ୦-୷ஂஃஅ-ஊஎ-ஐஒ-கஙசஜஞடணதந-பம-ஹா-ூெ-ைொ-்ௐௗ௦-௺ఀ-ఌఎ-ఐఒ-నప-హ఼-ౄె-ైొ-్ౕౖౘ-ౚౝౠ-ౣ౦-౯౷-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹ಼-ೄೆ-ೈೊ-್ೕೖೝೞೠ-ೣ೦-೯ೱ-ೳഀ-ഌഎ-ഐഒ-ൄെ-ൈൊ-൏ൔ-ൣ൦-ൿඁ-ඃඅ-ඖක-නඳ-රලව-ෆ්ා-ුූෘ-ෟ෦-෯ෲ-෴ก-ฺ฿-๛ກຂຄຆ-ຊຌ-ຣລວ-ຽເ-ໄໆ່-໎໐-໙ໜ-ໟༀ-ཇཉ-ཬཱ-ྗྙ-ྼ྾-࿌࿎-࿚က-ჅჇჍა-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚ፝-፼ᎀ-᎙Ꭰ-Ᏽᏸ-ᏽ᐀-᚜ᚠ-ᛸᜀ-᜕ᜟ-᜶ᝀ-ᝓᝠ-ᝬᝮ-ᝰᝲᝳក-៝០-៩៰-៹᠀-᠙ᠠ-ᡸᢀ-ᢪᢰ-ᣵᤀ-ᤞᤠ-ᤫᤰ-᤻᥀᥄-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉ᧐-᧚᧞-ᨛ᨞-ᩞ᩠-᩿᩼-᪉᪐-᪙᪠-᪭᪰-ᫎᬀ-ᭌ᭐-᭾ᮀ-᯳᯼-᰷᰻-᱉ᱍ-ᲈᲐ-ᲺᲽ-᳇᳐-ᳺᴀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ῄῆ-ΐῖ-Ί῝-`ῲ-ῴῶ-῾\x{2000}-\x{2064}\x{2066}-ⁱ⁴-₎ₐ-ₜ₠-⃀⃐-⃰℀-↋←-␦⑀-⑊①-⭳⭶-⮕⮗-ⳳ⳹-ⴥⴧⴭⴰ-ⵧⵯ⵰⵿-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞⷠ-⹝⺀-⺙⺛-⻳⼀-⿕⿰-⿻\x{3000}-〿ぁ-ゖ゙-ヿㄅ-ㄯㄱ-ㆎ㆐-㇣ㇰ-㈞㈠-ꒌ꒐-꓆ꓐ-ꘫꙀ-꛷꜀-ꟊꟐꟑꟓꟕ-ꟙꟲ-꠬꠰-꠹ꡀ-꡷ꢀ-ꣅ꣎-꣙꣠-꥓꥟-ꥼꦀ-꧍ꧏ-꧙꧞-ꧾꨀ-ꨶꩀ-ꩍ꩐-꩙꩜-ꫂꫛ-꫶ꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-꭫ꭰ-꯭꯰-꯹가-힣ힰ-ퟆퟋ-ퟻ\x{d800}-舘並-龎ﬀ-ﬆﬓ-ﬗיִ-זּטּ-לּמּנּסּףּפּצּ-﯂ﯓ-ﶏﶒ-ﷇ﷏ﷰ-︙︠-﹒﹔-﹦﹨-﹫ﹰ-ﹴﹶ-ﻼ\x{feff}！-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ￠-￦￨-￮\x{fff9}-�𐀀-𐀋𐀍-𐀦𐀨-𐀺𐀼𐀽𐀿-𐁍𐁐-𐁝𐂀-𐃺𐄀-𐄂𐄇-𐄳𐄷-𐆎𐆐-𐆜𐆠𐇐-𐇽𐊀-𐊜𐊠-𐋐𐋠-𐋻𐌀-𐌣𐌭-𐍊𐍐-𐍺𐎀-𐎝𐎟-𐏃𐏈-𐏕𐐀-𐒝𐒠-𐒩𐒰-𐓓𐓘-𐓻𐔀-𐔧𐔰-𐕣𐕯-𐕺𐕼-𐖊𐖌-𐖒𐖔𐖕𐖗-𐖡𐖣-𐖱𐖳-𐖹𐖻𐖼𐘀-𐜶𐝀-𐝕𐝠-𐝧𐞀-𐞅𐞇-𐞰𐞲-𐞺𐠀-𐠅𐠈𐠊-𐠵𐠷𐠸𐠼𐠿-𐡕𐡗-𐢞𐢧-𐢯𐣠-𐣲𐣴𐣵𐣻-𐤛𐤟-𐤹𐤿𐦀-𐦷𐦼-𐧏𐧒-𐨃𐨅𐨆𐨌-𐨓𐨕-𐨗𐨙-𐨵𐨸-𐨿𐨺-𐩈𐩐-𐩘𐩠-𐪟𐫀-𐫦𐫫-𐫶𐬀-𐬵𐬹-𐭕𐭘-𐭲𐭸-𐮑𐮙-𐮜𐮩-𐮯𐰀-𐱈𐲀-𐲲𐳀-𐳲𐳺-𐴧𐴰-𐴹𐹠-𐹾𐺀-𐺩𐺫-𐺭𐺰𐺱𐻽-𐼧𐼰-𐽙𐽰-𐾉𐾰-𐿋𐿠-𐿶𑀀-𑁍𑁒-𑁵𑁿-𑃂\x{110cd}𑃐-𑃨𑃰-𑃹𑄀-𑄴𑄶-𑅇𑅐-𑅶𑆀-𑇟𑇡-𑇴𑈀-𑈑𑈓-𑉁𑊀-𑊆𑊈𑊊-𑊍𑊏-𑊝𑊟-𑊩𑊰-𑋪𑋰-𑋹𑌀-𑌃𑌅-𑌌𑌏𑌐𑌓-𑌨𑌪-𑌰𑌲𑌳𑌵-𑌹𑌻-𑍄𑍇𑍈𑍋-𑍍𑍐𑍗𑍝-𑍣𑍦-𑍬𑍰-𑍴𑐀-𑑛𑑝-𑑡𑒀-𑓇𑓐-𑓙𑖀-𑖵𑖸-𑗝𑘀-𑙄𑙐-𑙙𑙠-𑙬𑚀-𑚹𑛀-𑛉𑜀-𑜚𑜝-𑜫𑜰-𑝆𑠀-𑠻𑢠-𑣲𑣿-𑤆𑤉𑤌-𑤓𑤕𑤖𑤘-𑤵𑤷𑤸𑤻-𑥆𑥐-𑥙𑦠-𑦧𑦪-𑧗𑧚-𑧤𑨀-𑩇𑩐-𑪢𑪰-𑫸𑬀-𑬉𑰀-𑰈𑰊-𑰶𑰸-𑱅𑱐-𑱬𑱰-𑲏𑲒-𑲧𑲩-𑲶𑴀-𑴆𑴈𑴉𑴋-𑴶𑴺𑴼𑴽𑴿-𑵇𑵐-𑵙𑵠-𑵥𑵧𑵨𑵪-𑶎𑶐𑶑𑶓-𑶘𑶠-𑶩𑻠-𑻸𑼀-𑼐𑼒-𑼺𑼾-𑽙𑾰𑿀-𑿱𑿿-𒎙𒐀-𒑮𒑰-𒑴𒒀-𒕃𒾐-𒿲𓀀-𓑕𔐀-𔙆𖠀-𖨸𖩀-𖩞𖩠-𖩩𖩮-𖪾𖫀-𖫉𖫐-𖫭𖫰-𖫵𖬀-𖭅𖭐-𖭙𖭛-𖭡𖭣-𖭷𖭽-𖮏𖹀-𖺚𖼀-𖽊𖽏-𖾇𖾏-𖾟𖿠-𖿤𖿰𖿱𗀀-𘟷𘠀-𘳕𘴀-𘴈𚿰-𚿳𚿵-𚿻𚿽𚿾𛀀-𛄢𛄲𛅐-𛅒𛅕𛅤-𛅧𛅰-𛋻𛰀-𛱪𛱰-𛱼𛲀-𛲈𛲐-𛲙𛲜-\x{1bca3}𜼀-𜼭𜼰-𜽆𜽐-𜿃𝀀-𝃵𝄀-𝄦𝄩-𝇪𝈀-𝉅𝋀-𝋓𝋠-𝋳𝌀-𝍖𝍠-𝍸𝐀-𝑔𝑖-𝒜𝒞𝒟𝒢𝒥𝒦𝒩-𝒬𝒮-𝒹𝒻𝒽-𝓃𝓅-𝔅𝔇-𝔊𝔍-𝔔𝔖-𝔜𝔞-𝔹𝔻-𝔾𝕀-𝕄𝕆𝕊-𝕐𝕒-𝚥𝚨-𝟋𝟎-𝪋𝪛-𝪟𝪡-𝪯𝼀-𝼞𝼥-𝼪𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣𞀤𞀦-𞀪𞀰-𞁭𞂏𞄀-𞄬𞄰-𞄽𞅀-𞅉𞅎𞅏𞊐-𞊮𞋀-𞋹𞋿𞓐-𞓹𞟠-𞟦𞟨-𞟫𞟭𞟮𞟰-𞟾𞠀-𞣄𞣇-𞣖𞤀-𞥋𞥐-𞥙𞥞𞥟𞱱-𞲴𞴁-𞴽𞸀-𞸃𞸅-𞸟𞸡𞸢𞸤𞸧𞸩-𞸲𞸴-𞸷𞸹𞸻𞹂𞹇𞹉𞹋𞹍-𞹏𞹑𞹒𞹔𞹗𞹙𞹛𞹝𞹟𞹡𞹢𞹤𞹧-𞹪𞹬-𞹲𞹴-𞹷𞹹-𞹼𞹾𞺀-𞺉𞺋-𞺛𞺡-𞺣𞺥-𞺩𞺫-𞺻𞻰𞻱🀀-🀫🀰-🂓🂠-🂮🂱-🂿🃁-🃏🃑-🃵🄀-🆭🇦-🈂🈐-🈻🉀-🉈🉐🉑🉠-🉥🌀-🛗🛜-🛬🛰-🛼🜀-🝶🝻-🟙🟠-🟫🟰🠀-🠋🠐-🡇🡐-🡙🡠-🢇🢐-🢭🢰🢱🤀-🩓🩠-🩭🩰-🩼🪀-🪈🪐-🪽🪿-🫅🫎-🫛🫠-🫨🫰-🫸🬀-🮒🮔-🯊🯰-🯹𠀀-𪛟𪜀-𫜹𫝀-𫠝𫠠-𬺡𬺰-𮯠丽-𪘀𰀀-𱍊𱍐-𲎯\x{e0001}\x{e0020}-\x{e007f}󠄀-󠇯\x{f0000}-\x{ffffd}\x{100000}-\x{10fffd}]
+parse `\p{^Assigned}`: cc{0x378-0x379 0x380-0x383 0x38b 0x38d 0x3a2 0x530 0x557-0x558 0x58b-0x58c 0x590 0x5c8-0x5cf 0x5eb-0x5ee 0x5f5-0x5ff 0x70e 0x74b-0x74c 0x7b2-0x7bf 0x7fb-0x7fc 0x82e-0x82f 0x83f 0x85c-0x85d 0x85f 0x86b-0x86f 0x88f 0x892-0x897 0x984 0x98d-0x98e 0x991-0x992 0x9a9 0x9b1 0x9b3-0x9b5 0x9ba-0x9bb 0x9c5-0x9c6 0x9c9-0x9ca 0x9cf-0x9d6 0x9d8-0x9db 0x9de 0x9e4-0x9e5 0x9ff-0xa00 0xa04 0xa0b-0xa0e 0xa11-0xa12 0xa29 0xa31 0xa34 0xa37 0xa3a-0xa3b 0xa3d 0xa43-0xa46 0xa49-0xa4a 0xa4e-0xa50 0xa52-0xa58 0xa5d 0xa5f-0xa65 0xa77-0xa80 0xa84 0xa8e 0xa92 0xaa9 0xab1 0xab4 0xaba-0xabb 0xac6 0xaca 0xace-0xacf 0xad1-0xadf 0xae4-0xae5 0xaf2-0xaf8 0xb00 0xb04 0xb0d-0xb0e 0xb11-0xb12 0xb29 0xb31 0xb34 0xb3a-0xb3b 0xb45-0xb46 0xb49-0xb4a 0xb4e-0xb54 0xb58-0xb5b 0xb5e 0xb64-0xb65 0xb78-0xb81 0xb84 0xb8b-0xb8d 0xb91 0xb96-0xb98 0xb9b 0xb9d 0xba0-0xba2 0xba5-0xba7 0xbab-0xbad 0xbba-0xbbd 0xbc3-0xbc5 0xbc9 0xbce-0xbcf 0xbd1-0xbd6 0xbd8-0xbe5 0xbfb-0xbff 0xc0d 0xc11 0xc29 0xc3a-0xc3b 0xc45 0xc49 0xc4e-0xc54 0xc57 0xc5b-0xc5c 0xc5e-0xc5f 0xc64-0xc65 0xc70-0xc76 0xc8d 0xc91 0xca9 0xcb4 0xcba-0xcbb 0xcc5 0xcc9 0xcce-0xcd4 0xcd7-0xcdc 0xcdf 0xce4-0xce5 0xcf0 0xcf4-0xcff 0xd0d 0xd11 0xd45 0xd49 0xd50-0xd53 0xd64-0xd65 0xd80 0xd84 0xd97-0xd99 0xdb2 0xdbc 0xdbe-0xdbf 0xdc7-0xdc9 0xdcb-0xdce 0xdd5 0xdd7 0xde0-0xde5 0xdf0-0xdf1 0xdf5-0xe00 0xe3b-0xe3e 0xe5c-0xe80 0xe83 0xe85 0xe8b 0xea4 0xea6 0xebe-0xebf 0xec5 0xec7 0xecf 0xeda-0xedb 0xee0-0xeff 0xf48 0xf6d-0xf70 0xf98 0xfbd 0xfcd 0xfdb-0xfff 0x10c6 0x10c8-0x10cc 0x10ce-0x10cf 0x1249 0x124e-0x124f 0x1257 0x1259 0x125e-0x125f 0x1289 0x128e-0x128f 0x12b1 0x12b6-0x12b7 0x12bf 0x12c1 0x12c6-0x12c7 0x12d7 0x1311 0x1316-0x1317 0x135b-0x135c 0x137d-0x137f 0x139a-0x139f 0x13f6-0x13f7 0x13fe-0x13ff 0x169d-0x169f 0x16f9-0x16ff 0x1716-0x171e 0x1737-0x173f 0x1754-0x175f 0x176d 0x1771 0x1774-0x177f 0x17de-0x17df 0x17ea-0x17ef 0x17fa-0x17ff 0x181a-0x181f 0x1879-0x187f 0x18ab-0x18af 0x18f6-0x18ff 0x191f 0x192c-0x192f 0x193c-0x193f 0x1941-0x1943 0x196e-0x196f 0x1975-0x197f 0x19ac-0x19af 0x19ca-0x19cf 0x19db-0x19dd 0x1a1c-0x1a1d 0x1a5f 0x1a7d-0x1a7e 0x1a8a-0x1a8f 0x1a9a-0x1a9f 0x1aae-0x1aaf 0x1acf-0x1aff 0x1b4d-0x1b4f 0x1b7f 0x1bf4-0x1bfb 0x1c38-0x1c3a 0x1c4a-0x1c4c 0x1c89-0x1c8f 0x1cbb-0x1cbc 0x1cc8-0x1ccf 0x1cfb-0x1cff 0x1f16-0x1f17 0x1f1e-0x1f1f 0x1f46-0x1f47 0x1f4e-0x1f4f 0x1f58 0x1f5a 0x1f5c 0x1f5e 0x1f7e-0x1f7f 0x1fb5 0x1fc5 0x1fd4-0x1fd5 0x1fdc 0x1ff0-0x1ff1 0x1ff5 0x1fff 0x2065 0x2072-0x2073 0x208f 0x209d-0x209f 0x20c1-0x20cf 0x20f1-0x20ff 0x218c-0x218f 0x2427-0x243f 0x244b-0x245f 0x2b74-0x2b75 0x2b96 0x2cf4-0x2cf8 0x2d26 0x2d28-0x2d2c 0x2d2e-0x2d2f 0x2d68-0x2d6e 0x2d71-0x2d7e 0x2d97-0x2d9f 0x2da7 0x2daf 0x2db7 0x2dbf 0x2dc7 0x2dcf 0x2dd7 0x2ddf 0x2e5e-0x2e7f 0x2e9a 0x2ef4-0x2eff 0x2fd6-0x2fef 0x2ffc-0x2fff 0x3040 0x3097-0x3098 0x3100-0x3104 0x3130 0x318f 0x31e4-0x31ef 0x321f 0xa48d-0xa48f 0xa4c7-0xa4cf 0xa62c-0xa63f 0xa6f8-0xa6ff 0xa7cb-0xa7cf 0xa7d2 0xa7d4 0xa7da-0xa7f1 0xa82d-0xa82f 0xa83a-0xa83f 0xa878-0xa87f 0xa8c6-0xa8cd 0xa8da-0xa8df 0xa954-0xa95e 0xa97d-0xa97f 0xa9ce 0xa9da-0xa9dd 0xa9ff 0xaa37-0xaa3f 0xaa4e-0xaa4f 0xaa5a-0xaa5b 0xaac3-0xaada 0xaaf7-0xab00 0xab07-0xab08 0xab0f-0xab10 0xab17-0xab1f 0xab27 0xab2f 0xab6c-0xab6f 0xabee-0xabef 0xabfa-0xabff 0xd7a4-0xd7af 0xd7c7-0xd7ca 0xd7fc-0xd7ff 0xfa6e-0xfa6f 0xfada-0xfaff 0xfb07-0xfb12 0xfb18-0xfb1c 0xfb37 0xfb3d 0xfb3f 0xfb42 0xfb45 0xfbc3-0xfbd2 0xfd90-0xfd91 0xfdc8-0xfdce 0xfdd0-0xfdef 0xfe1a-0xfe1f 0xfe53 0xfe67 0xfe6c-0xfe6f 0xfe75 0xfefd-0xfefe 0xff00 0xffbf-0xffc1 0xffc8-0xffc9 0xffd0-0xffd1 0xffd8-0xffd9 0xffdd-0xffdf 0xffe7 0xffef-0xfff8 0xfffe-0xffff 0x1000c 0x10027 0x1003b 0x1003e 0x1004e-0x1004f 0x1005e-0x1007f 0x100fb-0x100ff 0x10103-0x10106 0x10134-0x10136 0x1018f 0x1019d-0x1019f 0x101a1-0x101cf 0x101fe-0x1027f 0x1029d-0x1029f 0x102d1-0x102df 0x102fc-0x102ff 0x10324-0x1032c 0x1034b-0x1034f 0x1037b-0x1037f 0x1039e 0x103c4-0x103c7 0x103d6-0x103ff 0x1049e-0x1049f 0x104aa-0x104af 0x104d4-0x104d7 0x104fc-0x104ff 0x10528-0x1052f 0x10564-0x1056e 0x1057b 0x1058b 0x10593 0x10596 0x105a2 0x105b2 0x105ba 0x105bd-0x105ff 0x10737-0x1073f 0x10756-0x1075f 0x10768-0x1077f 0x10786 0x107b1 0x107bb-0x107ff 0x10806-0x10807 0x10809 0x10836 0x10839-0x1083b 0x1083d-0x1083e 0x10856 0x1089f-0x108a6 0x108b0-0x108df 0x108f3 0x108f6-0x108fa 0x1091c-0x1091e 0x1093a-0x1093e 0x10940-0x1097f 0x109b8-0x109bb 0x109d0-0x109d1 0x10a04 0x10a07-0x10a0b 0x10a14 0x10a18 0x10a36-0x10a37 0x10a3b-0x10a3e 0x10a49-0x10a4f 0x10a59-0x10a5f 0x10aa0-0x10abf 0x10ae7-0x10aea 0x10af7-0x10aff 0x10b36-0x10b38 0x10b56-0x10b57 0x10b73-0x10b77 0x10b92-0x10b98 0x10b9d-0x10ba8 0x10bb0-0x10bff 0x10c49-0x10c7f 0x10cb3-0x10cbf 0x10cf3-0x10cf9 0x10d28-0x10d2f 0x10d3a-0x10e5f 0x10e7f 0x10eaa 0x10eae-0x10eaf 0x10eb2-0x10efc 0x10f28-0x10f2f 0x10f5a-0x10f6f 0x10f8a-0x10faf 0x10fcc-0x10fdf 0x10ff7-0x10fff 0x1104e-0x11051 0x11076-0x1107e 0x110c3-0x110cc 0x110ce-0x110cf 0x110e9-0x110ef 0x110fa-0x110ff 0x11135 0x11148-0x1114f 0x11177-0x1117f 0x111e0 0x111f5-0x111ff 0x11212 0x11242-0x1127f 0x11287 0x11289 0x1128e 0x1129e 0x112aa-0x112af 0x112eb-0x112ef 0x112fa-0x112ff 0x11304 0x1130d-0x1130e 0x11311-0x11312 0x11329 0x11331 0x11334 0x1133a 0x11345-0x11346 0x11349-0x1134a 0x1134e-0x1134f 0x11351-0x11356 0x11358-0x1135c 0x11364-0x11365 0x1136d-0x1136f 0x11375-0x113ff 0x1145c 0x11462-0x1147f 0x114c8-0x114cf 0x114da-0x1157f 0x115b6-0x115b7 0x115de-0x115ff 0x11645-0x1164f 0x1165a-0x1165f 0x1166d-0x1167f 0x116ba-0x116bf 0x116ca-0x116ff 0x1171b-0x1171c 0x1172c-0x1172f 0x11747-0x117ff 0x1183c-0x1189f 0x118f3-0x118fe 0x11907-0x11908 0x1190a-0x1190b 0x11914 0x11917 0x11936 0x11939-0x1193a 0x11947-0x1194f 0x1195a-0x1199f 0x119a8-0x119a9 0x119d8-0x119d9 0x119e5-0x119ff 0x11a48-0x11a4f 0x11aa3-0x11aaf 0x11af9-0x11aff 0x11b0a-0x11bff 0x11c09 0x11c37 0x11c46-0x11c4f 0x11c6d-0x11c6f 0x11c90-0x11c91 0x11ca8 0x11cb7-0x11cff 0x11d07 0x11d0a 0x11d37-0x11d39 0x11d3b 0x11d3e 0x11d48-0x11d4f 0x11d5a-0x11d5f 0x11d66 0x11d69 0x11d8f 0x11d92 0x11d99-0x11d9f 0x11daa-0x11edf 0x11ef9-0x11eff 0x11f11 0x11f3b-0x11f3d 0x11f5a-0x11faf 0x11fb1-0x11fbf 0x11ff2-0x11ffe 0x1239a-0x123ff 0x1246f 0x12475-0x1247f 0x12544-0x12f8f 0x12ff3-0x12fff 0x13456-0x143ff 0x14647-0x167ff 0x16a39-0x16a3f 0x16a5f 0x16a6a-0x16a6d 0x16abf 0x16aca-0x16acf 0x16aee-0x16aef 0x16af6-0x16aff 0x16b46-0x16b4f 0x16b5a 0x16b62 0x16b78-0x16b7c 0x16b90-0x16e3f 0x16e9b-0x16eff 0x16f4b-0x16f4e 0x16f88-0x16f8e 0x16fa0-0x16fdf 0x16fe5-0x16fef 0x16ff2-0x16fff 0x187f8-0x187ff 0x18cd6-0x18cff 0x18d09-0x1afef 0x1aff4 0x1affc 0x1afff 0x1b123-0x1b131 0x1b133-0x1b14f 0x1b153-0x1b154 0x1b156-0x1b163 0x1b168-0x1b16f 0x1b2fc-0x1bbff 0x1bc6b-0x1bc6f 0x1bc7d-0x1bc7f 0x1bc89-0x1bc8f 0x1bc9a-0x1bc9b 0x1bca4-0x1ceff 0x1cf2e-0x1cf2f 0x1cf47-0x1cf4f 0x1cfc4-0x1cfff 0x1d0f6-0x1d0ff 0x1d127-0x1d128 0x1d1eb-0x1d1ff 0x1d246-0x1d2bf 0x1d2d4-0x1d2df 0x1d2f4-0x1d2ff 0x1d357-0x1d35f 0x1d379-0x1d3ff 0x1d455 0x1d49d 0x1d4a0-0x1d4a1 0x1d4a3-0x1d4a4 0x1d4a7-0x1d4a8 0x1d4ad 0x1d4ba 0x1d4bc 0x1d4c4 0x1d506 0x1d50b-0x1d50c 0x1d515 0x1d51d 0x1d53a 0x1d53f 0x1d545 0x1d547-0x1d549 0x1d551 0x1d6a6-0x1d6a7 0x1d7cc-0x1d7cd 0x1da8c-0x1da9a 0x1daa0 0x1dab0-0x1deff 0x1df1f-0x1df24 0x1df2b-0x1dfff 0x1e007 0x1e019-0x1e01a 0x1e022 0x1e025 0x1e02b-0x1e02f 0x1e06e-0x1e08e 0x1e090-0x1e0ff 0x1e12d-0x1e12f 0x1e13e-0x1e13f 0x1e14a-0x1e14d 0x1e150-0x1e28f 0x1e2af-0x1e2bf 0x1e2fa-0x1e2fe 0x1e300-0x1e4cf 0x1e4fa-0x1e7df 0x1e7e7 0x1e7ec 0x1e7ef 0x1e7ff 0x1e8c5-0x1e8c6 0x1e8d7-0x1e8ff 0x1e94c-0x1e94f 0x1e95a-0x1e95d 0x1e960-0x1ec70 0x1ecb5-0x1ed00 0x1ed3e-0x1edff 0x1ee04 0x1ee20 0x1ee23 0x1ee25-0x1ee26 0x1ee28 0x1ee33 0x1ee38 0x1ee3a 0x1ee3c-0x1ee41 0x1ee43-0x1ee46 0x1ee48 0x1ee4a 0x1ee4c 0x1ee50 0x1ee53 0x1ee55-0x1ee56 0x1ee58 0x1ee5a 0x1ee5c 0x1ee5e 0x1ee60 0x1ee63 0x1ee65-0x1ee66 0x1ee6b 0x1ee73 0x1ee78 0x1ee7d 0x1ee7f 0x1ee8a 0x1ee9c-0x1eea0 0x1eea4 0x1eeaa 0x1eebc-0x1eeef 0x1eef2-0x1efff 0x1f02c-0x1f02f 0x1f094-0x1f09f 0x1f0af-0x1f0b0 0x1f0c0 0x1f0d0 0x1f0f6-0x1f0ff 0x1f1ae-0x1f1e5 0x1f203-0x1f20f 0x1f23c-0x1f23f 0x1f249-0x1f24f 0x1f252-0x1f25f 0x1f266-0x1f2ff 0x1f6d8-0x1f6db 0x1f6ed-0x1f6ef 0x1f6fd-0x1f6ff 0x1f777-0x1f77a 0x1f7da-0x1f7df 0x1f7ec-0x1f7ef 0x1f7f1-0x1f7ff 0x1f80c-0x1f80f 0x1f848-0x1f84f 0x1f85a-0x1f85f 0x1f888-0x1f88f 0x1f8ae-0x1f8af 0x1f8b2-0x1f8ff 0x1fa54-0x1fa5f 0x1fa6e-0x1fa6f 0x1fa7d-0x1fa7f 0x1fa89-0x1fa8f 0x1fabe 0x1fac6-0x1facd 0x1fadc-0x1fadf 0x1fae9-0x1faef 0x1faf9-0x1faff 0x1fb93 0x1fbcb-0x1fbef 0x1fbfa-0x1ffff 0x2a6e0-0x2a6ff 0x2b73a-0x2b73f 0x2b81e-0x2b81f 0x2cea2-0x2ceaf 0x2ebe1-0x2f7ff 0x2fa1e-0x2ffff 0x3134b-0x3134f 0x323b0-0xe0000 0xe0002-0xe001f 0xe0080-0xe00ff 0xe01f0-0xeffff 0xffffe-0xfffff 0x10fffe-0x10ffff} true `[\x{378}\x{379}\x{380}-\x{383}\x{38b}\x{38d}\x{3a2}\x{530}\x{557}\x{558}\x{58b}\x{58c}\x{590}\x{5c8}-\x{5cf}\x{5eb}-\x{5ee}\x{5f5}-\x{5ff}\x{70e}\x{74b}\x{74c}\x{7b2}-\x{7bf}\x{7fb}\x{7fc}\x{82e}\x{82f}\x{83f}\x{85c}\x{85d}\x{85f}\x{86b}-\x{86f}\x{88f}\x{892}-\x{897}\x{984}\x{98d}\x{98e}\x{991}\x{992}\x{9a9}\x{9b1}\x{9b3}-\x{9b5}\x{9ba}\x{9bb}\x{9c5}\x{9c6}\x{9c9}\x{9ca}\x{9cf}-\x{9d6}\x{9d8}-\x{9db}\x{9de}\x{9e4}\x{9e5}\x{9ff}\x{a00}\x{a04}\x{a0b}-\x{a0e}\x{a11}\x{a12}\x{a29}\x{a31}\x{a34}\x{a37}\x{a3a}\x{a3b}\x{a3d}\x{a43}-\x{a46}\x{a49}\x{a4a}\x{a4e}-\x{a50}\x{a52}-\x{a58}\x{a5d}\x{a5f}-\x{a65}\x{a77}-\x{a80}\x{a84}\x{a8e}\x{a92}\x{aa9}\x{ab1}\x{ab4}\x{aba}\x{abb}\x{ac6}\x{aca}\x{ace}\x{acf}\x{ad1}-\x{adf}\x{ae4}\x{ae5}\x{af2}-\x{af8}\x{b00}\x{b04}\x{b0d}\x{b0e}\x{b11}\x{b12}\x{b29}\x{b31}\x{b34}\x{b3a}\x{b3b}\x{b45}\x{b46}\x{b49}\x{b4a}\x{b4e}-\x{b54}\x{b58}-\x{b5b}\x{b5e}\x{b64}\x{b65}\x{b78}-\x{b81}\x{b84}\x{b8b}-\x{b8d}\x{b91}\x{b96}-\x{b98}\x{b9b}\x{b9d}\x{ba0}-\x{ba2}\x{ba5}-\x{ba7}\x{bab}-\x{bad}\x{bba}-\x{bbd}\x{bc3}-\x{bc5}\x{bc9}\x{bce}\x{bcf}\x{bd1}-\x{bd6}\x{bd8}-\x{be5}\x{bfb}-\x{bff}\x{c0d}\x{c11}\x{c29}\x{c3a}\x{c3b}\x{c45}\x{c49}\x{c4e}-\x{c54}\x{c57}\x{c5b}\x{c5c}\x{c5e}\x{c5f}\x{c64}\x{c65}\x{c70}-\x{c76}\x{c8d}\x{c91}\x{ca9}\x{cb4}\x{cba}\x{cbb}\x{cc5}\x{cc9}\x{cce}-\x{cd4}\x{cd7}-\x{cdc}\x{cdf}\x{ce4}\x{ce5}\x{cf0}\x{cf4}-\x{cff}\x{d0d}\x{d11}\x{d45}\x{d49}\x{d50}-\x{d53}\x{d64}\x{d65}\x{d80}\x{d84}\x{d97}-\x{d99}\x{db2}\x{dbc}\x{dbe}\x{dbf}\x{dc7}-\x{dc9}\x{dcb}-\x{dce}\x{dd5}\x{dd7}\x{de0}-\x{de5}\x{df0}\x{df1}\x{df5}-\x{e00}\x{e3b}-\x{e3e}\x{e5c}-\x{e80}\x{e83}\x{e85}\x{e8b}\x{ea4}\x{ea6}\x{ebe}\x{ebf}\x{ec5}\x{ec7}\x{ecf}\x{eda}\x{edb}\x{ee0}-\x{eff}\x{f48}\x{f6d}-\x{f70}\x{f98}\x{fbd}\x{fcd}\x{fdb}-\x{fff}\x{10c6}\x{10c8}-\x{10cc}\x{10ce}\x{10cf}\x{1249}\x{124e}\x{124f}\x{1257}\x{1259}\x{125e}\x{125f}\x{1289}\x{128e}\x{128f}\x{12b1}\x{12b6}\x{12b7}\x{12bf}\x{12c1}\x{12c6}\x{12c7}\x{12d7}\x{1311}\x{1316}\x{1317}\x{135b}\x{135c}\x{137d}-\x{137f}\x{139a}-\x{139f}\x{13f6}\x{13f7}\x{13fe}\x{13ff}\x{169d}-\x{169f}\x{16f9}-\x{16ff}\x{1716}-\x{171e}\x{1737}-\x{173f}\x{1754}-\x{175f}\x{176d}\x{1771}\x{1774}-\x{177f}\x{17de}\x{17df}\x{17ea}-\x{17ef}\x{17fa}-\x{17ff}\x{181a}-\x{181f}\x{1879}-\x{187f}\x{18ab}-\x{18af}\x{18f6}-\x{18ff}\x{191f}\x{192c}-\x{192f}\x{193c}-\x{193f}\x{1941}-\x{1943}\x{196e}\x{196f}\x{1975}-\x{197f}\x{19ac}-\x{19af}\x{19ca}-\x{19cf}\x{19db}-\x{19dd}\x{1a1c}\x{1a1d}\x{1a5f}\x{1a7d}\x{1a7e}\x{1a8a}-\x{1a8f}\x{1a9a}-\x{1a9f}\x{1aae}\x{1aaf}\x{1acf}-\x{1aff}\x{1b4d}-\x{1b4f}\x{1b7f}\x{1bf4}-\x{1bfb}\x{1c38}-\x{1c3a}\x{1c4a}-\x{1c4c}\x{1c89}-\x{1c8f}\x{1cbb}\x{1cbc}\x{1cc8}-\x{1ccf}\x{1cfb}-\x{1cff}\x{1f16}\x{1f17}\x{1f1e}\x{1f1f}\x{1f46}\x{1f47}\x{1f4e}\x{1f4f}\x{1f58}\x{1f5a}\x{1f5c}\x{1f5e}\x{1f7e}\x{1f7f}\x{1fb5}\x{1fc5}\x{1fd4}\x{1fd5}\x{1fdc}\x{1ff0}\x{1ff1}\x{1ff5}\x{1fff}\x{2065}\x{2072}\x{2073}\x{208f}\x{209d}-\x{209f}\x{20c1}-\x{20cf}\x{20f1}-\x{20ff}\x{218c}-\x{218f}\x{2427}-\x{243f}\x{244b}-\x{245f}\x{2b74}\x{2b75}\x{2b96}\x{2cf4}-\x{2cf8}\x{2d26}\x{2d28}-\x{2d2c}\x{2d2e}\x{2d2f}\x{2d68}-\x{2d6e}\x{2d71}-\x{2d7e}\x{2d97}-\x{2d9f}\x{2da7}\x{2daf}\x{2db7}\x{2dbf}\x{2dc7}\x{2dcf}\x{2dd7}\x{2ddf}\x{2e5e}-\x{2e7f}\x{2e9a}\x{2ef4}-\x{2eff}\x{2fd6}-\x{2fef}\x{2ffc}-\x{2fff}\x{3040}\x{3097}\x{3098}\x{3100}-\x{3104}\x{3130}\x{318f}\x{31e4}-\x{31ef}\x{321f}\x{a48d}-\x{a48f}\x{a4c7}-\x{a4cf}\x{a62c}-\x{a63f}\x{a6f8}-\x{a6ff}\x{a7cb}-\x{a7cf}\x{a7d2}\x{a7d4}\x{a7da}-\x{a7f1}\x{a82d}-\x{a82f}\x{a83a}-\x{a83f}\x{a878}-\x{a87f}\x{a8c6}-\x{a8cd}\x{a8da}-\x{a8df}\x{a954}-\x{a95e}\x{a97d}-\x{a97f}\x{a9ce}\x{a9da}-\x{a9dd}\x{a9ff}\x{aa37}-\x{aa3f}\x{aa4e}\x{aa4f}\x{aa5a}\x{aa5b}\x{aac3}-\x{aada}\x{aaf7}-\x{ab00}\x{ab07}\x{ab08}\x{ab0f}\x{ab10}\x{ab17}-\x{ab1f}\x{ab27}\x{ab2f}\x{ab6c}-\x{ab6f}\x{abee}\x{abef}\x{abfa}-\x{abff}\x{d7a4}-\x{d7af}\x{d7c7}-\x{d7ca}\x{d7fc}-\x{d7ff}\x{fa6e}\x{fa6f}\x{fada}-\x{faff}\x{fb07}-\x{fb12}\x{fb18}-\x{fb1c}\x{fb37}\x{fb3d}\x{fb3f}\x{fb42}\x{fb45}\x{fbc3}-\x{fbd2}\x{fd90}\x{fd91}\x{fdc8}-\x{fdce}\x{fdd0}-\x{fdef}\x{fe1a}-\x{fe1f}\x{fe53}\x{fe67}\x{fe6c}-\x{fe6f}\x{fe75}\x{fefd}\x{fefe}\x{ff00}\x{ffbf}-\x{ffc1}\x{ffc8}\x{ffc9}\x{ffd0}\x{ffd1}\x{ffd8}\x{ffd9}\x{ffdd}-\x{ffdf}\x{ffe7}\x{ffef}-\x{fff8}\x{fffe}\x{ffff}\x{1000c}\x{10027}\x{1003b}\x{1003e}\x{1004e}\x{1004f}\x{1005e}-\x{1007f}\x{100fb}-\x{100ff}\x{10103}-\x{10106}\x{10134}-\x{10136}\x{1018f}\x{1019d}-\x{1019f}\x{101a1}-\x{101cf}\x{101fe}-\x{1027f}\x{1029d}-\x{1029f}\x{102d1}-\x{102df}\x{102fc}-\x{102ff}\x{10324}-\x{1032c}\x{1034b}-\x{1034f}\x{1037b}-\x{1037f}\x{1039e}\x{103c4}-\x{103c7}\x{103d6}-\x{103ff}\x{1049e}\x{1049f}\x{104aa}-\x{104af}\x{104d4}-\x{104d7}\x{104fc}-\x{104ff}\x{10528}-\x{1052f}\x{10564}-\x{1056e}\x{1057b}\x{1058b}\x{10593}\x{10596}\x{105a2}\x{105b2}\x{105ba}\x{105bd}-\x{105ff}\x{10737}-\x{1073f}\x{10756}-\x{1075f}\x{10768}-\x{1077f}\x{10786}\x{107b1}\x{107bb}-\x{107ff}\x{10806}\x{10807}\x{10809}\x{10836}\x{10839}-\x{1083b}\x{1083d}\x{1083e}\x{10856}\x{1089f}-\x{108a6}\x{108b0}-\x{108df}\x{108f3}\x{108f6}-\x{108fa}\x{1091c}-\x{1091e}\x{1093a}-\x{1093e}\x{10940}-\x{1097f}\x{109b8}-\x{109bb}\x{109d0}\x{109d1}\x{10a04}\x{10a07}-\x{10a0b}\x{10a14}\x{10a18}\x{10a36}\x{10a37}\x{10a3b}-\x{10a3e}\x{10a49}-\x{10a4f}\x{10a59}-\x{10a5f}\x{10aa0}-\x{10abf}\x{10ae7}-\x{10aea}\x{10af7}-\x{10aff}\x{10b36}-\x{10b38}\x{10b56}\x{10b57}\x{10b73}-\x{10b77}\x{10b92}-\x{10b98}\x{10b9d}-\x{10ba8}\x{10bb0}-\x{10bff}\x{10c49}-\x{10c7f}\x{10cb3}-\x{10cbf}\x{10cf3}-\x{10cf9}\x{10d28}-\x{10d2f}\x{10d3a}-\x{10e5f}\x{10e7f}\x{10eaa}\x{10eae}\x{10eaf}\x{10eb2}-\x{10efc}\x{10f28}-\x{10f2f}\x{10f5a}-\x{10f6f}\x{10f8a}-\x{10faf}\x{10fcc}-\x{10fdf}\x{10ff7}-\x{10fff}\x{1104e}-\x{11051}\x{11076}-\x{1107e}\x{110c3}-\x{110cc}\x{110ce}\x{110cf}\x{110e9}-\x{110ef}\x{110fa}-\x{110ff}\x{11135}\x{11148}-\x{1114f}\x{11177}-\x{1117f}\x{111e0}\x{111f5}-\x{111ff}\x{11212}\x{11242}-\x{1127f}\x{11287}\x{11289}\x{1128e}\x{1129e}\x{112aa}-\x{112af}\x{112eb}-\x{112ef}\x{112fa}-\x{112ff}\x{11304}\x{1130d}\x{1130e}\x{11311}\x{11312}\x{11329}\x{11331}\x{11334}\x{1133a}\x{11345}\x{11346}\x{11349}\x{1134a}\x{1134e}\x{1134f}\x{11351}-\x{11356}\x{11358}-\x{1135c}\x{11364}\x{11365}\x{1136d}-\x{1136f}\x{11375}-\x{113ff}\x{1145c}\x{11462}-\x{1147f}\x{114c8}-\x{114cf}\x{114da}-\x{1157f}\x{115b6}\x{115b7}\x{115de}-\x{115ff}\x{11645}-\x{1164f}\x{1165a}-\x{1165f}\x{1166d}-\x{1167f}\x{116ba}-\x{116bf}\x{116ca}-\x{116ff}\x{1171b}\x{1171c}\x{1172c}-\x{1172f}\x{11747}-\x{117ff}\x{1183c}-\x{1189f}\x{118f3}-\x{118fe}\x{11907}\x{11908}\x{1190a}\x{1190b}\x{11914}\x{11917}\x{11936}\x{11939}\x{1193a}\x{11947}-\x{1194f}\x{1195a}-\x{1199f}\x{119a8}\x{119a9}\x{119d8}\x{119d9}\x{119e5}-\x{119ff}\x{11a48}-\x{11a4f}\x{11aa3}-\x{11aaf}\x{11af9}-\x{11aff}\x{11b0a}-\x{11bff}\x{11c09}\x{11c37}\x{11c46}-\x{11c4f}\x{11c6d}-\x{11c6f}\x{11c90}\x{11c91}\x{11ca8}\x{11cb7}-\x{11cff}\x{11d07}\x{11d0a}\x{11d37}-\x{11d39}\x{11d3b}\x{11d3e}\x{11d48}-\x{11d4f}\x{11d5a}-\x{11d5f}\x{11d66}\x{11d69}\x{11d8f}\x{11d92}\x{11d99}-\x{11d9f}\x{11daa}-\x{11edf}\x{11ef9}-\x{11eff}\x{11f11}\x{11f3b}-\x{11f3d}\x{11f5a}-\x{11faf}\x{11fb1}-\x{11fbf}\x{11ff2}-\x{11ffe}\x{1239a}-\x{123ff}\x{1246f}\x{12475}-\x{1247f}\x{12544}-\x{12f8f}\x{12ff3}-\x{12fff}\x{13456}-\x{143ff}\x{14647}-\x{167ff}\x{16a39}-\x{16a3f}\x{16a5f}\x{16a6a}-\x{16a6d}\x{16abf}\x{16aca}-\x{16acf}\x{16aee}\x{16aef}\x{16af6}-\x{16aff}\x{16b46}-\x{16b4f}\x{16b5a}\x{16b62}\x{16b78}-\x{16b7c}\x{16b90}-\x{16e3f}\x{16e9b}-\x{16eff}\x{16f4b}-\x{16f4e}\x{16f88}-\x{16f8e}\x{16fa0}-\x{16fdf}\x{16fe5}-\x{16fef}\x{16ff2}-\x{16fff}\x{187f8}-\x{187ff}\x{18cd6}-\x{18cff}\x{18d09}-\x{1afef}\x{1aff4}\x{1affc}\x{1afff}\x{1b123}-\x{1b131}\x{1b133}-\x{1b14f}\x{1b153}\x{1b154}\x{1b156}-\x{1b163}\x{1b168}-\x{1b16f}\x{1b2fc}-\x{1bbff}\x{1bc6b}-\x{1bc6f}\x{1bc7d}-\x{1bc7f}\x{1bc89}-\x{1bc8f}\x{1bc9a}\x{1bc9b}\x{1bca4}-\x{1ceff}\x{1cf2e}\x{1cf2f}\x{1cf47}-\x{1cf4f}\x{1cfc4}-\x{1cfff}\x{1d0f6}-\x{1d0ff}\x{1d127}\x{1d128}\x{1d1eb}-\x{1d1ff}\x{1d246}-\x{1d2bf}\x{1d2d4}-\x{1d2df}\x{1d2f4}-\x{1d2ff}\x{1d357}-\x{1d35f}\x{1d379}-\x{1d3ff}\x{1d455}\x{1d49d}\x{1d4a0}\x{1d4a1}\x{1d4a3}\x{1d4a4}\x{1d4a7}\x{1d4a8}\x{1d4ad}\x{1d4ba}\x{1d4bc}\x{1d4c4}\x{1d506}\x{1d50b}\x{1d50c}\x{1d515}\x{1d51d}\x{1d53a}\x{1d53f}\x{1d545}\x{1d547}-\x{1d549}\x{1d551}\x{1d6a6}\x{1d6a7}\x{1d7cc}\x{1d7cd}\x{1da8c}-\x{1da9a}\x{1daa0}\x{1dab0}-\x{1deff}\x{1df1f}-\x{1df24}\x{1df2b}-\x{1dfff}\x{1e007}\x{1e019}\x{1e01a}\x{1e022}\x{1e025}\x{1e02b}-\x{1e02f}\x{1e06e}-\x{1e08e}\x{1e090}-\x{1e0ff}\x{1e12d}-\x{1e12f}\x{1e13e}\x{1e13f}\x{1e14a}-\x{1e14d}\x{1e150}-\x{1e28f}\x{1e2af}-\x{1e2bf}\x{1e2fa}-\x{1e2fe}\x{1e300}-\x{1e4cf}\x{1e4fa}-\x{1e7df}\x{1e7e7}\x{1e7ec}\x{1e7ef}\x{1e7ff}\x{1e8c5}\x{1e8c6}\x{1e8d7}-\x{1e8ff}\x{1e94c}-\x{1e94f}\x{1e95a}-\x{1e95d}\x{1e960}-\x{1ec70}\x{1ecb5}-\x{1ed00}\x{1ed3e}-\x{1edff}\x{1ee04}\x{1ee20}\x{1ee23}\x{1ee25}\x{1ee26}\x{1ee28}\x{1ee33}\x{1ee38}\x{1ee3a}\x{1ee3c}-\x{1ee41}\x{1ee43}-\x{1ee46}\x{1ee48}\x{1ee4a}\x{1ee4c}\x{1ee50}\x{1ee53}\x{1ee55}\x{1ee56}\x{1ee58}\x{1ee5a}\x{1ee5c}\x{1ee5e}\x{1ee60}\x{1ee63}\x{1ee65}\x{1ee66}\x{1ee6b}\x{1ee73}\x{1ee78}\x{1ee7d}\x{1ee7f}\x{1ee8a}\x{1ee9c}-\x{1eea0}\x{1eea4}\x{1eeaa}\x{1eebc}-\x{1eeef}\x{1eef2}-\x{1efff}\x{1f02c}-\x{1f02f}\x{1f094}-\x{1f09f}\x{1f0af}\x{1f0b0}\x{1f0c0}\x{1f0d0}\x{1f0f6}-\x{1f0ff}\x{1f1ae}-\x{1f1e5}\x{1f203}-\x{1f20f}\x{1f23c}-\x{1f23f}\x{1f249}-\x{1f24f}\x{1f252}-\x{1f25f}\x{1f266}-\x{1f2ff}\x{1f6d8}-\x{1f6db}\x{1f6ed}-\x{1f6ef}\x{1f6fd}-\x{1f6ff}\x{1f777}-\x{1f77a}\x{1f7da}-\x{1f7df}\x{1f7ec}-\x{1f7ef}\x{1f7f1}-\x{1f7ff}\x{1f80c}-\x{1f80f}\x{1f848}-\x{1f84f}\x{1f85a}-\x{1f85f}\x{1f888}-\x{1f88f}\x{1f8ae}\x{1f8af}\x{1f8b2}-\x{1f8ff}\x{1fa54}-\x{1fa5f}\x{1fa6e}\x{1fa6f}\x{1fa7d}-\x{1fa7f}\x{1fa89}-\x{1fa8f}\x{1fabe}\x{1fac6}-\x{1facd}\x{1fadc}-\x{1fadf}\x{1fae9}-\x{1faef}\x{1faf9}-\x{1faff}\x{1fb93}\x{1fbcb}-\x{1fbef}\x{1fbfa}-\x{1ffff}\x{2a6e0}-\x{2a6ff}\x{2b73a}-\x{2b73f}\x{2b81e}\x{2b81f}\x{2cea2}-\x{2ceaf}\x{2ebe1}-\x{2f7ff}\x{2fa1e}-\x{2ffff}\x{3134b}-\x{3134f}\x{323b0}-\x{e0000}\x{e0002}-\x{e001f}\x{e0080}-\x{e00ff}\x{e01f0}-\x{effff}\x{ffffe}\x{fffff}\x{10fffe}\x{10ffff}]` true [\x{378}\x{379}\x{380}-\x{383}\x{38b}\x{38d}\x{3a2}\x{530}\x{557}\x{558}\x{58b}\x{58c}\x{590}\x{5c8}-\x{5cf}\x{5eb}-\x{5ee}\x{5f5}-\x{5ff}\x{70e}\x{74b}\x{74c}\x{7b2}-\x{7bf}\x{7fb}\x{7fc}\x{82e}\x{82f}\x{83f}\x{85c}\x{85d}\x{85f}\x{86b}-\x{86f}\x{88f}\x{892}-\x{897}\x{984}\x{98d}\x{98e}\x{991}\x{992}\x{9a9}\x{9b1}\x{9b3}-\x{9b5}\x{9ba}\x{9bb}\x{9c5}\x{9c6}\x{9c9}\x{9ca}\x{9cf}-\x{9d6}\x{9d8}-\x{9db}\x{9de}\x{9e4}\x{9e5}\x{9ff}\x{a00}\x{a04}\x{a0b}-\x{a0e}\x{a11}\x{a12}\x{a29}\x{a31}\x{a34}\x{a37}\x{a3a}\x{a3b}\x{a3d}\x{a43}-\x{a46}\x{a49}\x{a4a}\x{a4e}-\x{a50}\x{a52}-\x{a58}\x{a5d}\x{a5f}-\x{a65}\x{a77}-\x{a80}\x{a84}\x{a8e}\x{a92}\x{aa9}\x{ab1}\x{ab4}\x{aba}\x{abb}\x{ac6}\x{aca}\x{ace}\x{acf}\x{ad1}-\x{adf}\x{ae4}\x{ae5}\x{af2}-\x{af8}\x{b00}\x{b04}\x{b0d}\x{b0e}\x{b11}\x{b12}\x{b29}\x{b31}\x{b34}\x{b3a}\x{b3b}\x{b45}\x{b46}\x{b49}\x{b4a}\x{b4e}-\x{b54}\x{b58}-\x{b5b}\x{b5e}\x{b64}\x{b65}\x{b78}-\x{b81}\x{b84}\x{b8b}-\x{b8d}\x{b91}\x{b96}-\x{b98}\x{b9b}\x{b9d}\x{ba0}-\x{ba2}\x{ba5}-\x{ba7}\x{bab}-\x{bad}\x{bba}-\x{bbd}\x{bc3}-\x{bc5}\x{bc9}\x{bce}\x{bcf}\x{bd1}-\x{bd6}\x{bd8}-\x{be5}\x{bfb}-\x{bff}\x{c0d}\x{c11}\x{c29}\x{c3a}\x{c3b}\x{c45}\x{c49}\x{c4e}-\x{c54}\x{c57}\x{c5b}\x{c5c}\x{c5e}\x{c5f}\x{c64}\x{c65}\x{c70}-\x{c76}\x{c8d}\x{c91}\x{ca9}\x{cb4}\x{cba}\x{cbb}\x{cc5}\x{cc9}\x{cce}-\x{cd4}\x{cd7}-\x{cdc}\x{cdf}\x{ce4}\x{ce5}\x{cf0}\x{cf4}-\x{cff}\x{d0d}\x{d11}\x{d45}\x{d49}\x{d50}-\x{d53}\x{d64}\x{d65}\x{d80}\x{d84}\x{d97}-\x{d99}\x{db2}\x{dbc}\x{dbe}\x{dbf}\x{dc7}-\x{dc9}\x{dcb}-\x{dce}\x{dd5}\x{dd7}\x{de0}-\x{de5}\x{df0}\x{df1}\x{df5}-\x{e00}\x{e3b}-\x{e3e}\x{e5c}-\x{e80}\x{e83}\x{e85}\x{e8b}\x{ea4}\x{ea6}\x{ebe}\x{ebf}\x{ec5}\x{ec7}\x{ecf}\x{eda}\x{edb}\x{ee0}-\x{eff}\x{f48}\x{f6d}-\x{f70}\x{f98}\x{fbd}\x{fcd}\x{fdb}-\x{fff}\x{10c6}\x{10c8}-\x{10cc}\x{10ce}\x{10cf}\x{1249}\x{124e}\x{124f}\x{1257}\x{1259}\x{125e}\x{125f}\x{1289}\x{128e}\x{128f}\x{12b1}\x{12b6}\x{12b7}\x{12bf}\x{12c1}\x{12c6}\x{12c7}\x{12d7}\x{1311}\x{1316}\x{1317}\x{135b}\x{135c}\x{137d}-\x{137f}\x{139a}-\x{139f}\x{13f6}\x{13f7}\x{13fe}\x{13ff}\x{169d}-\x{169f}\x{16f9}-\x{16ff}\x{1716}-\x{171e}\x{1737}-\x{173f}\x{1754}-\x{175f}\x{176d}\x{1771}\x{1774}-\x{177f}\x{17de}\x{17df}\x{17ea}-\x{17ef}\x{17fa}-\x{17ff}\x{181a}-\x{181f}\x{1879}-\x{187f}\x{18ab}-\x{18af}\x{18f6}-\x{18ff}\x{191f}\x{192c}-\x{192f}\x{193c}-\x{193f}\x{1941}-\x{1943}\x{196e}\x{196f}\x{1975}-\x{197f}\x{19ac}-\x{19af}\x{19ca}-\x{19cf}\x{19db}-\x{19dd}\x{1a1c}\x{1a1d}\x{1a5f}\x{1a7d}\x{1a7e}\x{1a8a}-\x{1a8f}\x{1a9a}-\x{1a9f}\x{1aae}\x{1aaf}\x{1acf}-\x{1aff}\x{1b4d}-\x{1b4f}\x{1b7f}\x{1bf4}-\x{1bfb}\x{1c38}-\x{1c3a}\x{1c4a}-\x{1c4c}\x{1c89}-\x{1c8f}\x{1cbb}\x{1cbc}\x{1cc8}-\x{1ccf}\x{1cfb}-\x{1cff}\x{1f16}\x{1f17}\x{1f1e}\x{1f1f}\x{1f46}\x{1f47}\x{1f4e}\x{1f4f}\x{1f58}\x{1f5a}\x{1f5c}\x{1f5e}\x{1f7e}\x{1f7f}\x{1fb5}\x{1fc5}\x{1fd4}\x{1fd5}\x{1fdc}\x{1ff0}\x{1ff1}\x{1ff5}\x{1fff}\x{2065}\x{2072}\x{2073}\x{208f}\x{209d}-\x{209f}\x{20c1}-\x{20cf}\x{20f1}-\x{20ff}\x{218c}-\x{218f}\x{2427}-\x{243f}\x{244b}-\x{245f}\x{2b74}\x{2b75}\x{2b96}\x{2cf4}-\x{2cf8}\x{2d26}\x{2d28}-\x{2d2c}\x{2d2e}\x{2d2f}\x{2d68}-\x{2d6e}\x{2d71}-\x{2d7e}\x{2d97}-\x{2d9f}\x{2da7}\x{2daf}\x{2db7}\x{2dbf}\x{2dc7}\x{2dcf}\x{2dd7}\x{2ddf}\x{2e5e}-\x{2e7f}\x{2e9a}\x{2ef4}-\x{2eff}\x{2fd6}-\x{2fef}\x{2ffc}-\x{2fff}\x{3040}\x{3097}\x{3098}\x{3100}-\x{3104}\x{3130}\x{318f}\x{31e4}-\x{31ef}\x{321f}\x{a48d}-\x{a48f}\x{a4c7}-\x{a4cf}\x{a62c}-\x{a63f}\x{a6f8}-\x{a6ff}\x{a7cb}-\x{a7cf}\x{a7d2}\x{a7d4}\x{a7da}-\x{a7f1}\x{a82d}-\x{a82f}\x{a83a}-\x{a83f}\x{a878}-\x{a87f}\x{a8c6}-\x{a8cd}\x{a8da}-\x{a8df}\x{a954}-\x{a95e}\x{a97d}-\x{a97f}\x{a9ce}\x{a9da}-\x{a9dd}\x{a9ff}\x{aa37}-\x{aa3f}\x{aa4e}\x{aa4f}\x{aa5a}\x{aa5b}\x{aac3}-\x{aada}\x{aaf7}-\x{ab00}\x{ab07}\x{ab08}\x{ab0f}\x{ab10}\x{ab17}-\x{ab1f}\x{ab27}\x{ab2f}\x{ab6c}-\x{ab6f}\x{abee}\x{abef}\x{abfa}-\x{abff}\x{d7a4}-\x{d7af}\x{d7c7}-\x{d7ca}\x{d7fc}-\x{d7ff}\x{fa6e}\x{fa6f}\x{fada}-\x{faff}\x{fb07}-\x{fb12}\x{fb18}-\x{fb1c}\x{fb37}\x{fb3d}\x{fb3f}\x{fb42}\x{fb45}\x{fbc3}-\x{fbd2}\x{fd90}\x{fd91}\x{fdc8}-\x{fdce}\x{fdd0}-\x{fdef}\x{fe1a}-\x{fe1f}\x{fe53}\x{fe67}\x{fe6c}-\x{fe6f}\x{fe75}\x{fefd}\x{fefe}\x{ff00}\x{ffbf}-\x{ffc1}\x{ffc8}\x{ffc9}\x{ffd0}\x{ffd1}\x{ffd8}\x{ffd9}\x{ffdd}-\x{ffdf}\x{ffe7}\x{ffef}-\x{fff8}\x{fffe}\x{ffff}\x{1000c}\x{10027}\x{1003b}\x{1003e}\x{1004e}\x{1004f}\x{1005e}-\x{1007f}\x{100fb}-\x{100ff}\x{10103}-\x{10106}\x{10134}-\x{10136}\x{1018f}\x{1019d}-\x{1019f}\x{101a1}-\x{101cf}\x{101fe}-\x{1027f}\x{1029d}-\x{1029f}\x{102d1}-\x{102df}\x{102fc}-\x{102ff}\x{10324}-\x{1032c}\x{1034b}-\x{1034f}\x{1037b}-\x{1037f}\x{1039e}\x{103c4}-\x{103c7}\x{103d6}-\x{103ff}\x{1049e}\x{1049f}\x{104aa}-\x{104af}\x{104d4}-\x{104d7}\x{104fc}-\x{104ff}\x{10528}-\x{1052f}\x{10564}-\x{1056e}\x{1057b}\x{1058b}\x{10593}\x{10596}\x{105a2}\x{105b2}\x{105ba}\x{105bd}-\x{105ff}\x{10737}-\x{1073f}\x{10756}-\x{1075f}\x{10768}-\x{1077f}\x{10786}\x{107b1}\x{107bb}-\x{107ff}\x{10806}\x{10807}\x{10809}\x{10836}\x{10839}-\x{1083b}\x{1083d}\x{1083e}\x{10856}\x{1089f}-\x{108a6}\x{108b0}-\x{108df}\x{108f3}\x{108f6}-\x{108fa}\x{1091c}-\x{1091e}\x{1093a}-\x{1093e}\x{10940}-\x{1097f}\x{109b8}-\x{109bb}\x{109d0}\x{109d1}\x{10a04}\x{10a07}-\x{10a0b}\x{10a14}\x{10a18}\x{10a36}\x{10a37}\x{10a3b}-\x{10a3e}\x{10a49}-\x{10a4f}\x{10a59}-\x{10a5f}\x{10aa0}-\x{10abf}\x{10ae7}-\x{10aea}\x{10af7}-\x{10aff}\x{10b36}-\x{10b38}\x{10b56}\x{10b57}\x{10b73}-\x{10b77}\x{10b92}-\x{10b98}\x{10b9d}-\x{10ba8}\x{10bb0}-\x{10bff}\x{10c49}-\x{10c7f}\x{10cb3}-\x{10cbf}\x{10cf3}-\x{10cf9}\x{10d28}-\x{10d2f}\x{10d3a}-\x{10e5f}\x{10e7f}\x{10eaa}\x{10eae}\x{10eaf}\x{10eb2}-\x{10efc}\x{10f28}-\x{10f2f}\x{10f5a}-\x{10f6f}\x{10f8a}-\x{10faf}\x{10fcc}-\x{10fdf}\x{10ff7}-\x{10fff}\x{1104e}-\x{11051}\x{11076}-\x{1107e}\x{110c3}-\x{110cc}\x{110ce}\x{110cf}\x{110e9}-\x{110ef}\x{110fa}-\x{110ff}\x{11135}\x{11148}-\x{1114f}\x{11177}-\x{1117f}\x{111e0}\x{111f5}-\x{111ff}\x{11212}\x{11242}-\x{1127f}\x{11287}\x{11289}\x{1128e}\x{1129e}\x{112aa}-\x{112af}\x{112eb}-\x{112ef}\x{112fa}-\x{112ff}\x{11304}\x{1130d}\x{1130e}\x{11311}\x{11312}\x{11329}\x{11331}\x{11334}\x{1133a}\x{11345}\x{11346}\x{11349}\x{1134a}\x{1134e}\x{1134f}\x{11351}-\x{11356}\x{11358}-\x{1135c}\x{11364}\x{11365}\x{1136d}-\x{1136f}\x{11375}-\x{113ff}\x{1145c}\x{11462}-\x{1147f}\x{114c8}-\x{114cf}\x{114da}-\x{1157f}\x{115b6}\x{115b7}\x{115de}-\x{115ff}\x{11645}-\x{1164f}\x{1165a}-\x{1165f}\x{1166d}-\x{1167f}\x{116ba}-\x{116bf}\x{116ca}-\x{116ff}\x{1171b}\x{1171c}\x{1172c}-\x{1172f}\x{11747}-\x{117ff}\x{1183c}-\x{1189f}\x{118f3}-\x{118fe}\x{11907}\x{11908}\x{1190a}\x{1190b}\x{11914}\x{11917}\x{11936}\x{11939}\x{1193a}\x{11947}-\x{1194f}\x{1195a}-\x{1199f}\x{119a8}\x{119a9}\x{119d8}\x{119d9}\x{119e5}-\x{119ff}\x{11a48}-\x{11a4f}\x{11aa3}-\x{11aaf}\x{11af9}-\x{11aff}\x{11b0a}-\x{11bff}\x{11c09}\x{11c37}\x{11c46}-\x{11c4f}\x{11c6d}-\x{11c6f}\x{11c90}\x{11c91}\x{11ca8}\x{11cb7}-\x{11cff}\x{11d07}\x{11d0a}\x{11d37}-\x{11d39}\x{11d3b}\x{11d3e}\x{11d48}-\x{11d4f}\x{11d5a}-\x{11d5f}\x{11d66}\x{11d69}\x{11d8f}\x{11d92}\x{11d99}-\x{11d9f}\x{11daa}-\x{11edf}\x{11ef9}-\x{11eff}\x{11f11}\x{11f3b}-\x{11f3d}\x{11f5a}-\x{11faf}\x{11fb1}-\x{11fbf}\x{11ff2}-\x{11ffe}\x{1239a}-\x{123ff}\x{1246f}\x{12475}-\x{1247f}\x{12544}-\x{12f8f}\x{12ff3}-\x{12fff}\x{13456}-\x{143ff}\x{14647}-\x{167ff}\x{16a39}-\x{16a3f}\x{16a5f}\x{16a6a}-\x{16a6d}\x{16abf}\x{16aca}-\x{16acf}\x{16aee}\x{16aef}\x{16af6}-\x{16aff}\x{16b46}-\x{16b4f}\x{16b5a}\x{16b62}\x{16b78}-\x{16b7c}\x{16b90}-\x{16e3f}\x{16e9b}-\x{16eff}\x{16f4b}-\x{16f4e}\x{16f88}-\x{16f8e}\x{16fa0}-\x{16fdf}\x{16fe5}-\x{16fef}\x{16ff2}-\x{16fff}\x{187f8}-\x{187ff}\x{18cd6}-\x{18cff}\x{18d09}-\x{1afef}\x{1aff4}\x{1affc}\x{1afff}\x{1b123}-\x{1b131}\x{1b133}-\x{1b14f}\x{1b153}\x{1b154}\x{1b156}-\x{1b163}\x{1b168}-\x{1b16f}\x{1b2fc}-\x{1bbff}\x{1bc6b}-\x{1bc6f}\x{1bc7d}-\x{1bc7f}\x{1bc89}-\x{1bc8f}\x{1bc9a}\x{1bc9b}\x{1bca4}-\x{1ceff}\x{1cf2e}\x{1cf2f}\x{1cf47}-\x{1cf4f}\x{1cfc4}-\x{1cfff}\x{1d0f6}-\x{1d0ff}\x{1d127}\x{1d128}\x{1d1eb}-\x{1d1ff}\x{1d246}-\x{1d2bf}\x{1d2d4}-\x{1d2df}\x{1d2f4}-\x{1d2ff}\x{1d357}-\x{1d35f}\x{1d379}-\x{1d3ff}\x{1d455}\x{1d49d}\x{1d4a0}\x{1d4a1}\x{1d4a3}\x{1d4a4}\x{1d4a7}\x{1d4a8}\x{1d4ad}\x{1d4ba}\x{1d4bc}\x{1d4c4}\x{1d506}\x{1d50b}\x{1d50c}\x{1d515}\x{1d51d}\x{1d53a}\x{1d53f}\x{1d545}\x{1d547}-\x{1d549}\x{1d551}\x{1d6a6}\x{1d6a7}\x{1d7cc}\x{1d7cd}\x{1da8c}-\x{1da9a}\x{1daa0}\x{1dab0}-\x{1deff}\x{1df1f}-\x{1df24}\x{1df2b}-\x{1dfff}\x{1e007}\x{1e019}\x{1e01a}\x{1e022}\x{1e025}\x{1e02b}-\x{1e02f}\x{1e06e}-\x{1e08e}\x{1e090}-\x{1e0ff}\x{1e12d}-\x{1e12f}\x{1e13e}\x{1e13f}\x{1e14a}-\x{1e14d}\x{1e150}-\x{1e28f}\x{1e2af}-\x{1e2bf}\x{1e2fa}-\x{1e2fe}\x{1e300}-\x{1e4cf}\x{1e4fa}-\x{1e7df}\x{1e7e7}\x{1e7ec}\x{1e7ef}\x{1e7ff}\x{1e8c5}\x{1e8c6}\x{1e8d7}-\x{1e8ff}\x{1e94c}-\x{1e94f}\x{1e95a}-\x{1e95d}\x{1e960}-\x{1ec70}\x{1ecb5}-\x{1ed00}\x{1ed3e}-\x{1edff}\x{1ee04}\x{1ee20}\x{1ee23}\x{1ee25}\x{1ee26}\x{1ee28}\x{1ee33}\x{1ee38}\x{1ee3a}\x{1ee3c}-\x{1ee41}\x{1ee43}-\x{1ee46}\x{1ee48}\x{1ee4a}\x{1ee4c}\x{1ee50}\x{1ee53}\x{1ee55}\x{1ee56}\x{1ee58}\x{1ee5a}\x{1ee5c}\x{1ee5e}\x{1ee60}\x{1ee63}\x{1ee65}\x{1ee66}\x{1ee6b}\x{1ee73}\x{1ee78}\x{1ee7d}\x{1ee7f}\x{1ee8a}\x{1ee9c}-\x{1eea0}\x{1eea4}\x{1eeaa}\x{1eebc}-\x{1eeef}\x{1eef2}-\x{1efff}\x{1f02c}-\x{1f02f}\x{1f094}-\x{1f09f}\x{1f0af}\x{1f0b0}\x{1f0c0}\x{1f0d0}\x{1f0f6}-\x{1f0ff}\x{1f1ae}-\x{1f1e5}\x{1f203}-\x{1f20f}\x{1f23c}-\x{1f23f}\x{1f249}-\x{1f24f}\x{1f252}-\x{1f25f}\x{1f266}-\x{1f2ff}\x{1f6d8}-\x{1f6db}\x{1f6ed}-\x{1f6ef}\x{1f6fd}-\x{1f6ff}\x{1f777}-\x{1f77a}\x{1f7da}-\x{1f7df}\x{1f7ec}-\x{1f7ef}\x{1f7f1}-\x{1f7ff}\x{1f80c}-\x{1f80f}\x{1f848}-\x{1f84f}\x{1f85a}-\x{1f85f}\x{1f888}-\x{1f88f}\x{1f8ae}\x{1f8af}\x{1f8b2}-\x{1f8ff}\x{1fa54}-\x{1fa5f}\x{1fa6e}\x{1fa6f}\x{1fa7d}-\x{1fa7f}\x{1fa89}-\x{1fa8f}\x{1fabe}\x{1fac6}-\x{1facd}\x{1fadc}-\x{1fadf}\x{1fae9}-\x{1faef}\x{1faf9}-\x{1faff}\x{1fb93}\x{1fbcb}-\x{1fbef}\x{1fbfa}-\x{1ffff}\x{2a6e0}-\x{2a6ff}\x{2b73a}-\x{2b73f}\x{2b81e}\x{2b81f}\x{2cea2}-\x{2ceaf}\x{2ebe1}-\x{2f7ff}\x{2fa1e}-\x{2ffff}\x{3134b}-\x{3134f}\x{323b0}-\x{e0000}\x{e0002}-\x{e001f}\x{e0080}-\x{e00ff}\x{e01f0}-\x{effff}\x{ffffe}\x{fffff}\x{10fffe}\x{10ffff}]
+parse `[\012-\234]\141`: cat{cc{0xa-0x9c}lit{a}} true `[\n-\x9c]a` true [\n-\x9c]a
+parse `[\x{41}-\x7a]\x61`: cat{cc{0x41-0x7a}lit{a}} true `[A-z]a` true [A-z]a
+parse `a{,2}`: str{a{,2}} true `a\{,2\}` true a\{,2\}
+parse `\.\^\$\\`: str{.^$\} true `\.\^\$\\` true \.\^\$\\
+parse `[a-zABC]`: cc{0x41-0x43 0x61-0x7a} true `[A-Ca-z]` true [A-Ca-z]
+parse `[^a]`: cc{0x0-0x60 0x62-0x10ffff} true `[^a]` true [^a]
+parse `[α-ε☺]`: cc{0x3b1-0x3b5 0x263a} true `[α-ε☺]` true [α-ε☺]
+parse `a*{`: cat{star{lit{a}}lit{{}} true `a*\{` true a*\{
+parse `(?:ab)*`: star{str{ab}} true `(?:ab)*` true (?:ab)*
+parse `(ab)*`: star{cap{str{ab}}} true `(ab)*` true (ab)*
+parse `ab|cd`: alt{str{ab}str{cd}} true `ab|cd` true ab|cd
+parse `a(b|c)d`: cat{lit{a}cap{cc{0x62-0x63}}lit{d}} true `a([bc])d` true a([bc])d
+parse `(?:a)`: lit{a} true `a` true a
+parse `(?:ab)(?:cd)`: str{abcd} true `abcd` true abcd
+parse `(?:a+b+)(?:c+d+)`: cat{plus{lit{a}}plus{lit{b}}plus{lit{c}}plus{lit{d}}} true `a+b+c+d+` true a+b+c+d+
+parse `(?:a+|b+)|(?:c+|d+)`: alt{plus{lit{a}}plus{lit{b}}plus{lit{c}}plus{lit{d}}} true `a+|b+|c+|d+` true a+|b+|c+|d+
+parse `(?:a|b)|(?:c|d)`: cc{0x61-0x64} true `[a-d]` true [a-d]
+parse `a|.`: dot{} true `(?s:.)` true (?s:.)
+parse `.|a`: dot{} true `(?s:.)` true (?s:.)
+parse `(?:[abc]|A|Z|hello|world)`: alt{cc{0x41 0x5a 0x61-0x63}str{hello}str{world}} true `[AZa-c]|hello|world` true [AZa-c]|hello|world
+parse `(?:[abc]|A|Z)`: cc{0x41 0x5a 0x61-0x63} true `[AZa-c]` true [AZa-c]
+parse `\Q+|*?{[\E`: str{+|*?{[} true `\+\|\*\?\{\[` true \+\|\*\?\{\[
+parse `\Q+\E+`: plus{lit{+}} true `\++` true \++
+parse `\Qab\E+`: cat{lit{a}plus{lit{b}}} true `ab+` true ab+
+parse `\Q\\E`: lit{\} true `\\` true \\
+parse `\Q\\\E`: str{\\} true `\\\\` true \\\\
+parse `(?m)^`: bol{} true `(?m:^)` true (?m:^)
+parse `(?m)$`: eol{} true `(?m:$)` true (?m:$)
+parse `(?-m)^`: bot{} true `\A` true \A
+parse `(?-m)$`: eot{} true `(?-m:$)` true (?-m:$)
+parse `(?m)\A`: bot{} true `\A` true \A
+parse `(?m)\z`: eot{\z} true `\z` true \z
+parse `(?-m)\A`: bot{} true `\A` true \A
+parse `(?-m)\z`: eot{\z} true `\z` true \z
+parse `(?P<name>a)`: cap{name:lit{a}} true `(?P<name>a)` true (?P<name>a)
+parse `(?<name>a)`: cap{name:lit{a}} true `(?P<name>a)` true (?P<name>a)
+parse `[Aa]`: litfold{A} true `(?i:A)` true (?i:A)
+parse `[\x{100}\x{101}]`: litfold{Ā} true `(?i:Ā)` true (?i:Ā)
+parse `[Δδ]`: litfold{Δ} true `(?i:Δ)` true (?i:Δ)
+parse `abcde`: str{abcde} true `abcde` true abcde
+parse `[Aa][Bb]cd`: cat{strfold{AB}str{cd}} true `(?i:AB)cd` true (?i:AB)cd
+parse `abc|abd|aef|bcx|bcy`: alt{cat{lit{a}alt{cat{lit{b}cc{0x63-0x64}}str{ef}}}cat{str{bc}cc{0x78-0x79}}} true `a(?:b[cd]|ef)|bc[xy]` true a(?:b[cd]|ef)|bc[xy]
+parse `ax+y|ax+z|ay+w`: cat{lit{a}alt{cat{plus{lit{x}}lit{y}}cat{plus{lit{x}}lit{z}}cat{plus{lit{y}}lit{w}}}} true `a(?:x+y|x+z|y+w)` true a(?:x+y|x+z|y+w)
+parse `(?:.)`: dot{} true `(?s:.)` true (?s:.)
+parse `(?:x|(?:xa))`: cat{lit{x}alt{emp{}lit{a}}} true `x(?:(?:)|a)` true x(?:(?:)|a)
+parse `(?:.|(?:.a))`: cat{dot{}alt{emp{}lit{a}}} true `(?s:.(?:(?:)|a))` true (?s:.(?:(?:)|a))
+parse `(?:A(?:A|a))`: cat{lit{A}litfold{A}} true `A(?i:A)` true A(?i:A)
+parse `(?:A|a)`: litfold{A} true `(?i:A)` true (?i:A)
+parse `A|(?:A|a)`: litfold{A} true `(?i:A)` true (?i:A)
+parse `(?s).`: dot{} true `(?s:.)` true (?s:.)
+parse `(?-s).`: dnl{} true `(?-s:.)` true (?-s:.)
+parse `(?:(?:^).)`: cat{bol{}dot{}} true `(?ms:^.)` true (?ms:^.)
+parse `(?-s)(?:(?:^).)`: cat{bol{}dnl{}} true `(?m-s:^.)` true (?m-s:^.)
+parse `[\s\S]a`: cat{cc{0x0-0x10ffff}lit{a}} true `[\x00-\x{10ffff}]a` true [\x00-\x{10ffff}]a
+parse `abc|abd`: cat{str{ab}cc{0x63-0x64}} true `ab[cd]` true ab[cd]
+parse `a(?:b)c|abd`: cat{str{ab}cc{0x63-0x64}} true `ab[cd]` true ab[cd]
+parse `abc|abd|aef|bcx|bcy`: alt{cat{lit{a}alt{cat{lit{b}cc{0x63-0x64}}str{ef}}}cat{str{bc}cc{0x78-0x79}}} true `a(?:b[cd]|ef)|bc[xy]` true a(?:b[cd]|ef)|bc[xy]
+parse `abc|x|abd`: alt{str{abc}lit{x}str{abd}} true `abc|x|abd` true abc|x|abd
+parse `(?i)abc|ABD`: cat{strfold{AB}cc{0x43-0x44 0x63-0x64}} true `(?i:AB[CDcd])` true (?i:AB[CDcd])
+parse `[ab]c|[ab]d`: cat{cc{0x61-0x62}cc{0x63-0x64}} true `[ab][cd]` true [ab][cd]
+parse `.c|.d`: cat{dot{}cc{0x63-0x64}} true `(?s:.[cd])` true (?s:.[cd])
+parse `x{2}|x{2}[0-9]`: cat{rep{2,2 lit{x}}alt{emp{}cc{0x30-0x39}}} true `x{2}(?:(?:)|[0-9])` true xx(?:(?:)|[0-9])
+parse `x{2}y|x{2}[0-9]y`: cat{rep{2,2 lit{x}}alt{lit{y}cat{cc{0x30-0x39}lit{y}}}} true `x{2}(?:y|[0-9]y)` true xx(?:y|[0-9]y)
+parse `a.*?c|a.*?b`: cat{lit{a}alt{cat{nstar{dot{}}lit{c}}cat{nstar{dot{}}lit{b}}}} true `(?s:a(?:.*?c|.*?b))` true (?s:a(?:.*?c|.*?b))
+parse `((((((((((x{2}){2}){2}){2}){2}){2}){2}){2}){2}))`: cap{cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 lit{x}}}}}}}}}}}}}}}}}}}} true `((((((((((x{2}){2}){2}){2}){2}){2}){2}){2}){2}))` true ((((((((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx)))))(((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))))((((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx)))))(((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx)))))))(((((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx)))))(((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))))((((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx)))))(((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))))))((((((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx)))))(((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))))((((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx)))))(((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx)))))))(((((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx)))))(((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))))((((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx)))))(((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))((((xx)(xx))((xx)(xx)))(((xx)(xx))((xx)(xx))))))))))
+parse `((((((((((x{1}){2}){2}){2}){2}){2}){2}){2}){2}){2})`: cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 cap{rep{2,2 cap{rep{1,1 lit{x}}}}}}}}}}}}}}}}}}}}} true `((((((((((x{1}){2}){2}){2}){2}){2}){2}){2}){2}){2})` true ((((((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x))))))((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))))(((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x))))))((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x))))))))((((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x))))))((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))))(((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x))))))((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))))))(((((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x))))))((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))))(((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x))))))((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x))))))))((((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x))))))((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))))(((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x))))))((((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x)))))(((((x)(x))((x)(x)))(((x)(x))((x)(x))))((((x)(x))((x)(x)))(((x)(x))((x)(x))))))))))
+parse len 1998: 5000 true 999 1000
+parse len 4995: 5999 true 0 1
+parse len 12347: 10 true 1 2
+foldcase `AbCdE`: strfold{ABCDE} true `(?i:ABCDE)` false (?i:ABCDE)
+foldcase `[Aa]`: litfold{A} true `(?i:A)` false (?i:A)
+foldcase `a`: litfold{A} true `(?i:A)` false (?i:A)
+foldcase `A[F-g]`: cat{litfold{A}cc{0x41-0x7a 0x17f 0x212a}} true `(?i:A[A-zſK])` false (?i:A[A-zſK])
+foldcase `[[:upper:]]`: cc{0x41-0x5a 0x61-0x7a 0x17f 0x212a} true `[A-Za-zſK]` true [A-Za-zſK]
+foldcase `[[:lower:]]`: cc{0x41-0x5a 0x61-0x7a 0x17f 0x212a} true `[A-Za-zſK]` true [A-Za-zſK]
+literal `(|)^$.[*+?]{5,10},\`: str{(|)^$.[*+?]{5,10},\} true `\(\|\)\^\$\.\[\*\+\?\]\{5,10\},\\` false \(\|\)\^\$\.\[\*\+\?\]\{5,10\},\\
+matchnl `.`: dot{} true `(?s:.)` false (?s:.)
+matchnl "\n": lit{
+} true `\n` true \n
+matchnl `[^a]`: cc{0x0-0x60 0x62-0x10ffff} true `[^a]` true [^a]
+matchnl `[a\n]`: cc{0xa 0x61} true `[\na]` true [\na]
+nomatchnl `.`: dnl{} true `(?-s:.)` false (?-s:.)
+nomatchnl "\n": lit{
+} true `\n` true \n
+nomatchnl `[^a]`: cc{0x0-0x9 0xb-0x60 0x62-0x10ffff} true `[^\na]` true [^\na]
+nomatchnl `[a\n]`: cc{0xa 0x61} true `[\na]` true [\na]
+invalid "missing closing )" "(" "missing closing )" "("
+invalid "unexpected )" ")" "unexpected )" ")"
+invalid "missing closing )" "(a" "missing closing )" "(a"
+invalid "unexpected )" "a)" "unexpected )" "a)"
+invalid "unexpected )" "(a))" "unexpected )" "(a))"
+invalid "missing closing )" "(a|b|" "missing closing )" "(a|b|"
+invalid "unexpected )" "a|b|)" "unexpected )" "a|b|)"
+invalid "unexpected )" "(a|b|))" "unexpected )" "(a|b|))"
+invalid "missing closing )" "(a|b" "missing closing )" "(a|b"
+invalid "unexpected )" "a|b)" "unexpected )" "a|b)"
+invalid "unexpected )" "(a|b))" "unexpected )" "(a|b))"
+invalid "missing closing ]" "[a-z" "missing closing ]" "[a-z"
+invalid "missing closing ]" "[a-z)" "missing closing ]" "[a-z)"
+invalid "missing closing ]" "[a-z)" "missing closing ]" "[a-z)"
+invalid "unexpected )" "([a-z]))" "unexpected )" "([a-z]))"
+invalid "invalid repeat count" "{1001}" "invalid repeat count" "{1001}"
+invalid "invalid repeat count" "{9876543210}" "invalid repeat count" "{9876543210}"
+invalid "invalid repeat count" "{2,1}" "invalid repeat count" "{2,1}"
+invalid "invalid repeat count" "{1,9876543210}" "invalid repeat count" "{1,9876543210}"
+invalid "invalid repeat count" "{0,1001}" "invalid repeat count" "{0,1001}"
+invalid "invalid repeat count" "{1000,1001}" "invalid repeat count" "{1000,1001}"
+invalid "invalid UTF-8" "\xff" "invalid UTF-8" "\xff"
+invalid "invalid UTF-8" "\xff]" "invalid UTF-8" "\xff]"
+invalid "invalid UTF-8" "\xff]" "invalid UTF-8" "\xff]"
+invalid "invalid UTF-8" "\xff" "invalid UTF-8" "\xff"
+invalid "missing closing )" "(?P<name>a" "missing argument to repetition operator" "?"
+invalid "missing closing )" "(?P<name>" "missing argument to repetition operator" "?"
+invalid "invalid named capture" "(?P<name" "missing argument to repetition operator" "?"
+invalid "invalid named capture" "(?P<x y>" "missing argument to repetition operator" "?"
+invalid "invalid named capture" "(?P<>" "missing argument to repetition operator" "?"
+invalid "missing closing )" "(?<name>a" "missing argument to repetition operator" "?"
+invalid "missing closing )" "(?<name>" "missing argument to repetition operator" "?"
+invalid "invalid named capture" "(?<name" "missing argument to repetition operator" "?"
+invalid "invalid named capture" "(?<x y>" "missing argument to repetition operator" "?"
+invalid "invalid named capture" "(?<>" "missing argument to repetition operator" "?"
+invalid "invalid character class range" "a-Z" "invalid character class range" "a-Z"
+invalid "invalid character class range" "a-Z" "missing argument to repetition operator" "?"
+invalid "missing argument to repetition operator" "*" "invalid escape sequence" "\\Q"
+invalid "invalid repeat count" "{100000}" "invalid repeat count" "{100000}"
+invalid "invalid repeat count" "{100000,}" "invalid repeat count" "{100000,}"
+invalid "invalid repeat count" "{2}" "invalid repeat count" "{2}"
+invalid "expression nests too deeply" "((((((((((((((((((((((((((((((((((((((((...(2000)" "expression nests too deeply" "((((((((((((((((((((((((((((((((((((((((...(2000)"
+invalid "expression nests too deeply" "(?:(?:(?:(?:(?:(?:(?:(?:(?:(?:(?:(?:(?:(...(5000)" "missing argument to repetition operator" "?"
+invalid "expression too large" "((xx?)(xx?)(xx?)(xx?)(xx?)(xx?)(xx?)(xx?...(5008)" "expression too large" "((xx?)(xx?)(xx?)(xx?)(xx?)(xx?)(xx?)(xx?...(5008)"
+invalid "expression too large" "(xx?){1000}(xx?){1000}(xx?){1000}(xx?){1...(11000)" "expression too large" "(xx?){1000}(xx?){1000}(xx?){1000}(xx?){1...(11000)"
+invalid "expression too large" "\\pL\\pL\\pL\\pL\\pL\\pL\\pL\\pL\\pL\\pL\\pL\\pL\\pL\\...(81000)" "invalid escape sequence" "\\p"
+onlyPerl <nil> "invalid character class range" "-c"
+onlyPerl <nil> "invalid escape sequence" "\\Q"
+onlyPerl <nil> "invalid escape sequence" "\\Q"
+onlyPerl <nil> "invalid escape sequence" "\\Q"
+onlyPerl <nil> "invalid escape sequence" "\\Q"
+onlyPerl <nil> "invalid escape sequence" "\\Q"
+onlyPerl <nil> "invalid escape sequence" "\\Q"
+onlyPerl <nil> "missing argument to repetition operator" "?"
+onlyPerl <nil> "missing argument to repetition operator" "?"
+onlyPOSIX "invalid nested repetition operator" "++" <nil>
+onlyPOSIX "invalid nested repetition operator" "**" <nil>
+onlyPOSIX "invalid nested repetition operator" "?*" <nil>
+onlyPOSIX "invalid nested repetition operator" "+*" <nil>
+onlyPOSIX "invalid nested repetition operator" "{1}*" <nil>
+onlyPOSIX "invalid nested repetition operator" "{1}{2}" <nil>
+string `x(?i:ab*c|d?e)1` `x(?i:AB*C|D?E)1` true <nil>
+string `x(?i:ab*cd?e)1` `x(?i:AB*CD?E)1` true <nil>
+string `0(?i:ab*c|d?e)1` `(?i:0(?:AB*C|D?E)1)` true <nil>
+string `0(?i:ab*cd?e)1` `(?i:0AB*CD?E1)` true <nil>
+string `x(?i:ab*c|d?e)` `x(?i:AB*C|D?E)` true <nil>
+string `x(?i:ab*cd?e)` `x(?i:AB*CD?E)` true <nil>
+string `0(?i:ab*c|d?e)` `(?i:0(?:AB*C|D?E))` true <nil>
+string `0(?i:ab*cd?e)` `(?i:0AB*CD?E)` true <nil>
+string `(?i:ab*c|d?e)1` `(?i:(?:AB*C|D?E)1)` true <nil>
+string `(?i:ab*cd?e)1` `(?i:AB*CD?E1)` true <nil>
+string `(?i:ab)[123](?i:cd)` `(?i:AB[1-3]CD)` true <nil>
+string `(?i:ab*c|d?e)` `(?i:AB*C|D?E)` true <nil>
+string `[Aa][Bb]` `(?i:AB)` true <nil>
+string `[Aa][Bb]*[Cc]` `(?i:AB*C)` true <nil>
+string `A(?:[Bb][Cc]|[Dd])[Zz]` `A(?i:(?:BC|D)Z)` true <nil>
+string `[Aa](?:[Bb][Cc]|[Dd])Z` `(?i:A(?:BC|D))Z` true <nil>
+class `[!--]` `[!-\-]` <nil> cc{0x21-0x2d}
+class `[--/]` `[\--/]` <nil> cc{0x2d-0x2f}
+class `[+--]` `[\+-\-]` <nil> cc{0x2b-0x2d}
+class `[-]` `-` <nil> lit{-}
+class `[^-]` `[^\-]` <nil> cc{0x0-0x2c 0x2e-0x10ffff}
+class `[^!--]` `[^!-\-]` <nil> cc{0x0-0x20 0x2e-0x10ffff}
+class `[^--/]` `[^\--/]` <nil> cc{0x0-0x2c 0x30-0x10ffff}
+class `[a-]` `[\-a]` <nil> cc{0x2d 0x61}
+class `(?i)[\x{1e943}]` `(?i:𞤡)` <nil> litfold{𞤡}
+class `(?i)\x{1e921}` `(?i:𞤡)` <nil> litfold{𞤡}
+simplify `a` `a` true <nil>
+simplify `ab` `ab` true <nil>
+simplify `a|b` `[ab]` true <nil>
+simplify `ab|cd` `ab|cd` true <nil>
+simplify `(ab)*` `(ab)*` true <nil>
+simplify `(ab)+` `(ab)+` true <nil>
+simplify `(ab)?` `(ab)?` true <nil>
+simplify `.` `(?s:.)` true <nil>
+simplify `^` `(?m:^)` true <nil>
+simplify `$` `(?m:$)` true <nil>
+simplify `[ac]` `[ac]` true <nil>
+simplify `[^ac]` `[^ac]` true <nil>
+simplify `[[:alnum:]]` `[0-9A-Za-z]` true <nil>
+simplify `[[:alpha:]]` `[A-Za-z]` true <nil>
+simplify `[[:blank:]]` `[\t ]` true <nil>
+simplify `[[:cntrl:]]` `[\x00-\x1f\x7f]` true <nil>
+simplify `[[:digit:]]` `[0-9]` true <nil>
+simplify `[[:graph:]]` `[!-~]` true <nil>
+simplify `[[:lower:]]` `[a-z]` true <nil>
+simplify `[[:print:]]` `[ -~]` true <nil>
+simplify `[[:punct:]]` "[!-/:-@\\[-`\\{-~]" true <nil>
+simplify `[[:space:]]` `[\t-\r ]` true <nil>
+simplify `[[:upper:]]` `[A-Z]` true <nil>
+simplify `[[:xdigit:]]` `[0-9A-Fa-f]` true <nil>
+simplify `\d` `[0-9]` true <nil>
+simplify `\s` `[\t\n\f\r ]` true <nil>
+simplify `\w` `[0-9A-Z_a-z]` true <nil>
+simplify `\D` `[^0-9]` true <nil>
+simplify `\S` `[^\t\n\f\r ]` true <nil>
+simplify `\W` `[^0-9A-Z_a-z]` true <nil>
+simplify `[\d]` `[0-9]` true <nil>
+simplify `[\s]` `[\t\n\f\r ]` true <nil>
+simplify `[\w]` `[0-9A-Z_a-z]` true <nil>
+simplify `[\D]` `[^0-9]` true <nil>
+simplify `[\S]` `[^\t\n\f\r ]` true <nil>
+simplify `[\W]` `[^0-9A-Z_a-z]` true <nil>
+simplify `a{1}` `a` true <nil>
+simplify `a{2}` `aa` true <nil>
+simplify `a{5}` `aaaaa` true <nil>
+simplify `a{0,1}` `a?` true <nil>
+simplify `(a){0,2}` `(?:(a)(a)?)?` true <nil>
+simplify `(a){0,4}` `(?:(a)(?:(a)(?:(a)(a)?)?)?)?` true <nil>
+simplify `(a){2,6}` `(a)(a)(?:(a)(?:(a)(?:(a)(a)?)?)?)?` true <nil>
+simplify `a{0,2}` `(?:aa?)?` true <nil>
+simplify `a{0,4}` `(?:a(?:a(?:aa?)?)?)?` true <nil>
+simplify `a{2,6}` `aa(?:a(?:a(?:aa?)?)?)?` true <nil>
+simplify `a{0,}` `a*` true <nil>
+simplify `a{1,}` `a+` true <nil>
+simplify `a{2,}` `aa+` true <nil>
+simplify `a{5,}` `aaaaa+` true <nil>
+simplify `(?:a{1,}){1,}` `a+` true <nil>
+simplify `(a{1,}b{1,})` `(a+b+)` true <nil>
+simplify `a{1,}|b{1,}` `a+|b+` true <nil>
+simplify `(?:a{1,})*` `(?:a+)*` true <nil>
+simplify `(?:a{1,})+` `a+` true <nil>
+simplify `(?:a{1,})?` `(?:a+)?` true <nil>
+simplify `` `(?:)` true <nil>
+simplify `a{0}` `(?:)` true <nil>
+simplify `[ab]` `[ab]` true <nil>
+simplify `[abc]` `[a-c]` true <nil>
+simplify `[a-za-za-z]` `[a-z]` true <nil>
+simplify `[A-Za-zA-Za-z]` `[A-Za-z]` true <nil>
+simplify `[ABCDEFGH]` `[A-H]` true <nil>
+simplify `[AB-CD-EF-GH]` `[A-H]` true <nil>
+simplify `[W-ZP-XE-R]` `[E-Z]` true <nil>
+simplify `[a-ee-gg-m]` `[a-m]` true <nil>
+simplify `[a-ea-ha-m]` `[a-m]` true <nil>
+simplify `[a-ma-ha-e]` `[a-m]` true <nil>
+simplify `[a-zA-Z0-9 -~]` `[ -~]` true <nil>
+simplify `[^[:cntrl:][:^cntrl:]]` `[^\x00-\x{10FFFF}]` true <nil>
+simplify `[[:cntrl:][:^cntrl:]]` `(?s:.)` true <nil>
+simplify `(?i)A` `(?i:A)` true <nil>
+simplify `(?i)a` `(?i:A)` true <nil>
+simplify `(?i)[A]` `(?i:A)` true <nil>
+simplify `(?i)[a]` `(?i:A)` true <nil>
+simplify `(?i)K` `(?i:K)` true <nil>
+simplify `(?i)k` `(?i:K)` true <nil>
+simplify `(?i)\x{212a}` `(?i:K)` true <nil>
+simplify `(?i)[K]` `[KkK]` true <nil>
+simplify `(?i)[k]` `[KkK]` true <nil>
+simplify `(?i)[\x{212a}]` `[KkK]` true <nil>
+simplify `(?i)[a-z]` `[A-Za-zſK]` true <nil>
+simplify `(?i)[\x00-\x{FFFD}]` `[\x00-�]` true <nil>
+simplify `(?i)[\x00-\x{10FFFF}]` `(?s:.)` true <nil>
+simplify `(a|b|c|)` `([a-c]|(?:))` true <nil>
+simplify `(a|b|)` `([ab]|(?:))` true <nil>
+simplify `(|)` `()` true <nil>
+simplify `a()` `a()` true <nil>
+simplify `(()|())` `(()|())` true <nil>
+simplify `(a|)` `(a|(?:))` true <nil>
+simplify `ab()cd()` `ab()cd()` true <nil>
+simplify `()` `()` true <nil>
+simplify `()*` `()*` true <nil>
+simplify `()+` `()+` true <nil>
+simplify `()?` `()?` true <nil>
+simplify `(){0}` `(?:)` true <nil>
+simplify `(){1}` `()` true <nil>
+simplify `(){1,}` `()+` true <nil>
+simplify `(){0,2}` `(?:()()?)?` true <nil>
+prog `a` <nil> "a" true 0 2
+  0	fail
+  1*	rune1 "a" -> 2
+  2	match
+ rune1 "a" -> 2:true -1 -1 false
+prog `[A-M][n-z]` <nil> "" false 0 2
+  0	fail
+  1*	rune "AM" -> 2
+  2	rune "nz" -> 3
+  3	match
+ rune "AM" -> 2:false -1 -1 false rune "nz" -> 3:false -1 -1 false
+prog `` <nil> "" true 0 2
+  0	fail
+  1*	nop -> 2
+  2	match
+
+prog `a?` <nil> "" false 0 2
+  0	fail
+  1	rune1 "a" -> 3
+  2*	alt -> 1, 3
+  3	match
+ rune1 "a" -> 3:true -1 -1 false
+prog `a??` <nil> "" false 0 2
+  0	fail
+  1	rune1 "a" -> 3
+  2*	alt -> 3, 1
+  3	match
+ rune1 "a" -> 3:true -1 -1 false
+prog `a+` <nil> "a" false 0 2
+  0	fail
+  1*	rune1 "a" -> 2
+  2	alt -> 1, 3
+  3	match
+ rune1 "a" -> 2:true -1 -1 false
+prog `a+?` <nil> "a" false 0 2
+  0	fail
+  1*	rune1 "a" -> 2
+  2	alt -> 3, 1
+  3	match
+ rune1 "a" -> 2:true -1 -1 false
+prog `a*` <nil> "" false 0 2
+  0	fail
+  1	rune1 "a" -> 2
+  2*	alt -> 1, 3
+  3	match
+ rune1 "a" -> 2:true -1 -1 false
+prog `a*?` <nil> "" false 0 2
+  0	fail
+  1	rune1 "a" -> 2
+  2*	alt -> 3, 1
+  3	match
+ rune1 "a" -> 2:true -1 -1 false
+prog `a+b+` <nil> "a" false 0 2
+  0	fail
+  1*	rune1 "a" -> 2
+  2	alt -> 1, 3
+  3	rune1 "b" -> 4
+  4	alt -> 3, 5
+  5	match
+ rune1 "a" -> 2:true -1 -1 false rune1 "b" -> 4:false -1 -1 false
+prog `(a+)(b+)` <nil> "a" false 0 6
+  0	fail
+  1*	cap 2 -> 2
+  2	rune1 "a" -> 3
+  3	alt -> 2, 4
+  4	cap 3 -> 5
+  5	cap 4 -> 6
+  6	rune1 "b" -> 7
+  7	alt -> 6, 8
+  8	cap 5 -> 9
+  9	match
+ rune1 "a" -> 3:true -1 -1 false rune1 "b" -> 7:false -1 -1 false
+prog `a+|b+` <nil> "" false 0 2
+  0	fail
+  1	rune1 "a" -> 2
+  2	alt -> 1, 6
+  3	rune1 "b" -> 4
+  4	alt -> 3, 6
+  5*	alt -> 1, 3
+  6	match
+ rune1 "a" -> 2:true -1 -1 false rune1 "b" -> 4:false -1 -1 false
+prog `A[Aa]` <nil> "A" false 0 2
+  0	fail
+  1*	rune1 "A" -> 2
+  2	rune "A"/i -> 3
+  3	match
+ rune1 "A" -> 2:false -1 -1 false rune "A"/i -> 3:true -1 -1 false
+prog `(?:(?:^).)` <nil> "" false 4 2
+  0	fail
+  1*	empty 4 -> 2
+  2	anynotnl -> 3
+  3	match
+ empty 4 -> 2:true false false false
+prog `(?:|a)+` <nil> "" false 0 2
+  0	fail
+  1	nop -> 4
+  2	rune1 "a" -> 4
+  3*	alt -> 1, 2
+  4	alt -> 3, 5
+  5	match
+ rune1 "a" -> 4:true -1 -1 false
+prog `(?:|a)*` <nil> "" false 0 2
+  0	fail
+  1	nop -> 4
+  2	rune1 "a" -> 4
+  3	alt -> 1, 2
+  4	alt -> 3, 6
+  5*	alt -> 3, 6
+  6	match
+ rune1 "a" -> 4:true -1 -1 false
+prog `(?i)k\x{212a}ſ` <nil> "" false 0 2
+  0	fail
+  1*	rune "K"/i -> 2
+  2	rune "K"/i -> 3
+  3	rune "S"/i -> 4
+  4	match
+ rune "K"/i -> 2:false 0 0 false rune "K"/i -> 3:false 0 0 false rune "S"/i -> 4:false -1 -1 false
+prog `\bx\B$` <nil> "" false 16 2
+  0	fail
+  1*	empty 16 -> 2
+  2	rune1 "x" -> 3
+  3	empty 32 -> 4
+  4	empty 8 -> 5
+  5	match
+ empty 16 -> 2:true true false false rune1 "x" -> 3:false -1 -1 false empty 32 -> 4:false false true true empty 8 -> 5:false false false true
+prog `[^a]日+` <nil> "" false 0 2
+  0	fail
+  1*	rune "\x00`b\U0010ffff" -> 2
+  2	rune1 "\u65e5" -> 3
+  3	alt -> 2, 4
+  4	match
+ rune "\x00`b\U0010ffff" -> 2:false 1 1 true rune1 "\u65e5" -> 3:false -1 -1 true
+prog `(?s).` <nil> "" false 0 2
+  0	fail
+  1*	any -> 2
+  2	match
+
+Op(0) NoMatch EmptyMatch Literal CharClass AnyCharNotNL AnyChar BeginLine EndLine BeginText EndText WordBoundary NoWordBoundary Capture Star Plus Quest Repeat Concat Alternate Op(20) opPseudo Op(200)
+InstAlt|InstAlt|0 InstAltMatch|InstAltMatch|1 InstCapture|InstCapture|2 InstEmptyWidth|InstEmptyWidth|3 InstMatch|InstMatch|4 InstFail|InstFail|5 InstNop|InstNop|6 InstRune|InstRune|7 InstRune1|InstRune1|8 InstRuneAny|InstRuneAny|9 InstRuneAnyNotNL|InstRuneAnyNotNL|10 ||11 
+47 21 21 21 21 37 39 37 37 false
+26 32 32 32 32 16 18 16 16 true
+26 32 32 32 32 16 18 16 16 true
+26 32 32 32 32 16 18 16 16 true
+26 32 32 32 32 16 18 16 16 true
+42 16 16 16 16 32 34 32 32 false
+43 17 17 17 17 33 35 33 33 false
+42 16 16 16 16 32 34 32 32 false
+42 16 16 16 16 32 34 32 32 false
+["" "" "x" "" "y"] 4 true false false
+(a)(?P<x>b(c))|(?P<y>d) Alternate 0 2 Concat x 2
+error parsing regexp: invalid repeat count: `{2,1}`
+missing closing ] expression too large 212 0 12

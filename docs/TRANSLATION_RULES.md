@@ -2330,6 +2330,8 @@ Go's `unicode` maps, in part, to the namespace `unicode` from `<eo/unicode.h>`. 
 
 They compute their results as Go's `letter.go`, `graphic.go`, and `digit.go` do, from tables that `tools/unicode` generates from Go's own: `go run tools/unicode/main.go > src/eo/unicode/tables.h`. The category tables keep Go's ranges with their strides, and a Latin-1 code point is looked up in a table of its properties, as in Go. The tables are those of Unicode 15.0.0, which Go 1.26 uses. Parity cases compare every code point's results with Go's.
 
+`go run tools/unicode/main.go -ranges > src/eo/unicode/range_tables.h` writes the range tables of every category and script, with Go's `FoldCategory`, `FoldScript`, and `CategoryAliases`, which [the regexp/syntax package](#the-regexp-and-regexpsyntax-packages) reads for `\p{...}` classes. Only `src/eo/regexp/syntax.cpp` includes them.
+
 #### The unicode package not covered yet
 
 - the `RangeTable` variables, such as `unicode.Letter` and `unicode.Han`, and the functions that take them, `Is`, `In`, `IsOneOf`, and the `Range16` and `Range32` types;
@@ -2344,6 +2346,63 @@ A `rune` is `int32_t` and an `int` result is `int64_t`, so `r, size := utf8.Deco
 ### The unicode/utf16 package
 
 Go's `unicode/utf16` maps to the namespace `utf16` from `<eo/unicode/utf16.h>`. It covers every function of the package: `IsSurrogate`, `DecodeRune`, `EncodeRune`, `RuneLen`, `Encode`, `AppendRune`, and `Decode`. A rune is `int32_t`, a UTF-16 sequence is a `slice<uint16_t>`, and `r1, r2 := utf16.EncodeRune(r)` is `auto [r1, r2] = utf16::EncodeRune(r);`. The functions are ported from Go 1.26's `utf16.go`, so an unpaired surrogate decodes to U+FFFD, and a surrogate, a negative rune, or a rune above U+10FFFF encodes as U+FFFD. `Decode` returns an empty slice that is not nil for an empty or nil input, as Go's does.
+
+### The regexp and regexp/syntax packages
+
+Go's `regexp` and `regexp/syntax` map to the namespaces `regexp` from `<eo/regexp.h>` and `syntax` from `<eo/regexp/syntax.h>`, named by their import names as the other packages that Eo maps are. Both cover every exported name of their packages:
+
+- `regexp`: `Compile`, `CompilePOSIX`, `MustCompile`, `MustCompilePOSIX`, `Match`, `MatchString`, `MatchReader`, `QuoteMeta`, and the type `Regexp` with all its methods: `String`, `Copy`, `Longest`, `NumSubexp`, `SubexpNames`, `SubexpIndex`, `LiteralPrefix`, `Match`, `MatchString`, `MatchReader`, `Find`, `FindIndex`, `FindString`, `FindStringIndex`, `FindReaderIndex`, `FindSubmatch`, `FindSubmatchIndex`, `FindStringSubmatch`, `FindStringSubmatchIndex`, `FindReaderSubmatchIndex`, the eight `FindAll` methods, `ReplaceAll`, `ReplaceAllString`, `ReplaceAllLiteral`, `ReplaceAllLiteralString`, `ReplaceAllFunc`, `ReplaceAllStringFunc`, `Expand`, `ExpandString`, `Split`, `AppendText`, `MarshalText`, and `UnmarshalText`;
+- `regexp/syntax`: `Parse`, `Compile`, `EmptyOpContext`, `IsWordChar`, the types `Regexp`, with `Equal`, `String`, `MaxCap`, `CapNames`, and `Simplify`, `Prog`, with `String`, `Prefix`, and `StartCond`, `Inst`, with `MatchRune`, `MatchRunePos`, `MatchEmptyWidth`, and `String`, and `Error`, the defined types `Op`, `Flags`, `ErrorCode`, `InstOp`, and `EmptyOp` with their constants, and the `String` methods of `Op`, `ErrorCode`, and `InstOp`.
+
+The types are written as translated types, so their methods are static members whose first parameter is the receiver (see [Methods](#methods)). Every method of `Regexp`, `syntax.Regexp`, `syntax.Prog`, `syntax.Inst`, and `syntax.Error` has a pointer receiver, and the `String` methods of the defined types have value receivers:
+
+```go
+re := regexp.MustCompile(`a(x*)b`)
+fmt.Println(re.FindStringSubmatch("-axxb-"), re.ReplaceAllString("-ab-", "${1}W"))
+loc := re.FindReaderIndex(strings.NewReader("ab"))
+tree, err := syntax.Parse(`a|b`, syntax.Perl)
+fmt.Println(tree.Simplify().String(), tree.Op, err)
+var serr *syntax.Error
+if errors.As(err, &serr) {
+	fmt.Println(serr.Code.String())
+}
+```
+
+```cpp
+auto re = regexp::MustCompile(R"(a(x*)b)"s);
+auto _eo_call_0 = regexp::Regexp::FindStringSubmatch(re, "-axxb-"s);
+auto _eo_call_1 = regexp::Regexp::ReplaceAllString(re, "-ab-"s, "${1}W"s);
+fmt::Println(_eo_call_0, _eo_call_1);
+auto loc = regexp::Regexp::FindReaderIndex(re, strings::NewReader("ab"s));
+auto [tree, err] = syntax::Parse(R"(a|b)"s, syntax::Perl);
+fmt::Println(syntax::Regexp::String(syntax::Regexp::Simplify(tree)), tree->Op, err);
+auto serr = New<ptr<syntax::Error_>>();
+if (errors::As(err, serr)) {
+  fmt::Println(syntax::ErrorCode::String((*serr)->Code));
+}
+```
+
+- `*regexp.Regexp` is `ptr<regexp::Regexp>`, and `new(regexp.Regexp)` is `New<regexp::Regexp>()`. Its fields are Go's unexported fields.
+- `syntax.Error` has a method `Error`, so the C++ type is `syntax::Error_` (see [Types named like one of their methods](#types-named-like-one-of-their-methods)), and a parse error is a `ptr<syntax::Error_>` in an `error`. A `syntax.Regexp` literal is a translated struct literal, as `&syntax.Regexp{Op: syntax.OpCharClass}` is `New<syntax::Regexp>(syntax::Regexp{.Op = syntax::OpCharClass})`, and `&p.Inst[i]` is `ptr(p->Inst, &eo::at(p->Inst, i))`, as for any slice element.
+- The fields of `syntax.Regexp` named after their types are written as [Package-level names hidden by members](#package-level-names-hidden-by-members) requires: `syntax::Op Op{}` and `syntax::Flags Flags{}`, and `syntax.Prog`'s `slice<syntax::Inst> Inst{}`.
+- `MatchReader`, `FindReaderIndex`, and `FindReaderSubmatchIndex` take an `io::RuneReader`, so a `ptr<strings::Reader>`, a `ptr<bytes::Reader>`, or a `ptr<bufio::Reader>` is passed as it is.
+- The function arguments of `ReplaceAllFunc` and `ReplaceAllStringFunc` are plain function values, `fn<slice<uint8_t>(slice<uint8_t>)>` and `fn<std::string(std::string)>`, so a function or a function literal is passed as it is, and a coroutine is not covered.
+- `fmt` prints a `ptr<regexp::Regexp>` by its `String` method, and `%T` names it `*regexp.Regexp`.
+
+The packages are ported from Go 1.26's `regexp` and `regexp/syntax`, with Go's three matchers, the one-pass matcher, the bounded backtracker, and the NFA, which `regexp` chooses among as Go does:
+
+- The parser and its errors are Go's, with the error codes and the offending text, as in ``error parsing regexp: missing argument to repetition operator: `*` ``, and the limits on nesting, repetition, program size, and the number of runes in classes. `MustCompile` and `MustCompilePOSIX` panic with Go's string, as in ``regexp: Compile(`(`): error parsing regexp: missing closing ): `(` ``. `\p{...}` takes the names of `unicode.Categories`, `unicode.Scripts`, and `unicode.CategoryAliases`, with `Any`, `ASCII`, and `Assigned`, matched as Go matches them, and `(?i)` folds with `unicode.SimpleFold` and the fold tables (see [The unicode package](#the-unicode-package)).
+- The matches are Go's: leftmost-first, or leftmost-longest for `CompilePOSIX` and after `Longest`, with Go's submatches, and a byte that is not valid UTF-8 matches as U+FFFD. A result that finds nothing is nil, as `Find`, `FindAll`, `FindStringSubmatch`, and the index methods give, and `Split` with a count of 0 is nil.
+- A `[]byte` result is a slice of the input, as in Go: `Find`, `FindAll`, `FindSubmatch`, and `FindAllSubmatch` give three-index slices whose capacity ends at the match, and `ReplaceAllFunc` passes its function a two-index slice of `src`, so a function that appends to it writes into `src`, as in Go.
+- A `Regexp` is safe for concurrent use, as in Go: the matchers take their working state from pools that a mutex guards, where Go uses `sync.Pool`.
+
+The parity cases `regexp_package`, `regexp_vectors`, and `regexp_random` check the packages against Go: the tables of Go's `find_test.go`, `all_test.go`, `parse_test.go`, `simplify_test.go`, and `prog_test.go`; RE2's search log and a sample of every 128th regexp of its exhaustive log, and Glenn Fowler's POSIX tests, run as Go's `exec_test.go` runs them; and 2000 random patterns, valid and invalid, over random inputs with invalid UTF-8.
+
+#### The regexp and regexp/syntax packages not covered yet
+
+- the storage of `syntax.Regexp`'s `Sub0` and `Rune0`: Go makes them the backing arrays of a short `Sub` and `Rune`, and Eo gives those slices arrays of their own, because a slice of a field of the node would keep the node alive forever, so `Sub0` and `Rune0` stay zero. A program that reads them, or that relies on `Sub` or `Rune` sharing them, is outside the mapping;
+- the capacity of `Rune`, and of a result that `regexp` grows by appending, such as an index slice of more than 16 submatches or the result of `ReplaceAll`, which follows [Slices](#slices) where Go rounds to allocation size classes;
+- method values and method expressions of the methods, `%v` of a `regexp.Regexp` value rather than a pointer, which Go prints as its unexported fields, and `reflect` of a `Regexp`.
 
 ### The math/bits package
 
