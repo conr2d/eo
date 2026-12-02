@@ -90,7 +90,7 @@ auto runCmd(ptr<confchange::Changer> c, ptr<datadriven::TestData> d) -> std::str
   return _eo_result_0;
 }
 
-auto testDataDriven() -> int64_t {
+auto testDataDriven() -> func<int64_t> {
   auto mismatches = int64_t{0};
   for (auto [_eo_range_key, name] : eo::range(slice<std::string>::of({
          "joint_autoleave.txt"s,
@@ -108,11 +108,11 @@ auto testDataDriven() -> int64_t {
       .Tracker = tr,
       .LastIndex = 0, // incremented in this test with each cmd
     });
-    mismatches += datadriven::RunFile("../../upstream/raft/confchange/testdata/"s + name,
+    mismatches += co_await datadriven::RunFile("../../upstream/raft/confchange/testdata/"s + name,
       name,
       [=](ptr<datadriven::TestData> d) mutable -> std::string { return runCmd(c, d); });
   }
-  return mismatches;
+  co_return mismatches;
 }
 
 auto rng::next(ptr<rng> r) -> uint64_t {
@@ -531,7 +531,7 @@ void testInvariants() {
 }
 
 func<> eo_main() {
-  auto mismatches = testDataDriven();
+  auto mismatches = co_await testDataDriven();
   fmt::Println("mismatches:"s, mismatches);
   testQuick(1, 1000, 5);
   testQuick(2, 3000, 0);

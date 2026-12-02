@@ -54,3 +54,24 @@ raft_add_test(quorum)
 raft_add_test(raftpb TIMEOUT 120)
 raft_add_test(tracker TIMEOUT 120)
 raft_add_test(confchange TIMEOUT 120)
+raft_add_test(interaction TIMEOUT 300)
+raft_add_test(testify)
+
+# The unit tests of package raft: its _test.go files, translated in raft/*_test.cpp, with the test
+# main of unit/cpp, against go test's binary of upstream/raft. See unit.cmake.
+file(GLOB raft_unit_sources CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/raft/*_test.cpp)
+add_executable(raft_unit ${raft_unit_sources} ${CMAKE_CURRENT_SOURCE_DIR}/unit/cpp/main.cpp)
+target_link_libraries(raft_unit PRIVATE raft eo::main)
+add_test(
+  NAME unit
+  COMMAND
+    ${CMAKE_COMMAND}
+    -DGO=${RAFT_GO_EXECUTABLE}
+    -DPACKAGE_DIR=${PROJECT_SOURCE_DIR}/upstream/raft
+    -DGO_PROGRAM=${CMAKE_CURRENT_BINARY_DIR}/unit-go
+    -DPROGRAM=$<TARGET_FILE:raft_unit>
+    -DMAIN=${CMAKE_CURRENT_SOURCE_DIR}/unit/cpp/main.cpp
+    -DNORMALIZE=${CMAKE_CURRENT_SOURCE_DIR}/unit/normalize.cmake
+    -DTIMEOUT=600
+    -P
+    ${CMAKE_CURRENT_SOURCE_DIR}/unit.cmake)

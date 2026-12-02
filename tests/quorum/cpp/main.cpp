@@ -264,7 +264,7 @@ func<> eo_main() {
   auto mismatches = int64_t{0};
   for (auto [_eo_range_key, name] : eo::range(slice<std::string>::of(
          {"joint_commit.txt"s, "joint_vote.txt"s, "majority_commit.txt"s, "majority_vote.txt"s}))) {
-    mismatches += datadriven::RunFile("../../upstream/raft/quorum/testdata/"s + name, name, run);
+    mismatches += co_await datadriven::RunFile("../../upstream/raft/quorum/testdata/"s + name, name, run);
   }
   fmt::Println("mismatches:"s, mismatches);
   if (mismatches != 0) {

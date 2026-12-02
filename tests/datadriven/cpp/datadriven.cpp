@@ -309,14 +309,18 @@ auto readExpected(ptr<lineScanner> scanner) -> std::string {
 // directive line, and the output, which ends in a newline, as datadriven adds one. It also prints
 // the position of each directive whose output is not the expected one, and returns how many there
 // were.
-auto RunFile(std::string path, std::string sourceName, fn<std::string(ptr<TestData>)> f) -> int64_t {
+//
+// The library is built once for every test program, so its function slots are decided over all of
+// them: f is a coroutine slot because the interaction test passes InteractionEnv.Handle's
+// coroutine, and RunFile, which calls it, is a coroutine.
+auto RunFile(std::string path, std::string sourceName, fn<func<std::string>(ptr<TestData>)> f) -> func<int64_t> {
   auto [contents, err] = os::ReadFile(path);
   if (err != nullptr) {
     panic(err.Error());
   }
   auto mismatches = int64_t{0};
   for (auto [_eo_range_key, d] : eo::range(Parse(sourceName, eo::string_from_bytes(contents)))) {
-    auto actual = f(d);
+    auto actual = co_await f(d);
     if (!strings::HasSuffix(actual, "\n"s)) {
       actual += "\n"s;
     }
@@ -330,7 +334,7 @@ auto RunFile(std::string path, std::string sourceName, fn<std::string(ptr<TestDa
       fmt::Printf("MISMATCH at %s, expected:\n%s"s, d->Pos, d->Expected);
     }
   }
-  return mismatches;
+  co_return mismatches;
 }
 
 } // namespace github_com_conr2d_raft_tests_datadriven

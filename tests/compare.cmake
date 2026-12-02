@@ -31,6 +31,16 @@ foreach(side go cpp)
     TIMEOUT ${TIMEOUT})
 endforeach()
 
+# A test may rewrite the stdout of both sides with <name>/normalize.cmake, which reads and sets the
+# variable stdout.
+if(EXISTS "${TESTS_DIR}/${CASE_NAME}/normalize.cmake")
+  foreach(side go cpp)
+    set(stdout "${${side}_stdout}")
+    include("${TESTS_DIR}/${CASE_NAME}/normalize.cmake")
+    set(${side}_stdout "${stdout}")
+  endforeach()
+endif()
+
 set(details "")
 if(NOT go_exitcode STREQUAL cpp_exitcode)
   string(APPEND details "exit code: Go ${go_exitcode}, C++ ${cpp_exitcode}\n")

@@ -44,7 +44,7 @@ auto fnv(uint64_t h, std::string s) -> uint64_t {
 }
 
 // attempt calls f and records the value of a panic.
-void attempt(std::string name, fn<void()> f) {
+auto attempt(std::string name, fn<func<>()> f) -> func<> {
   eo_defer_scope;
   try {
     eo_defer([&] {
@@ -52,11 +52,12 @@ void attempt(std::string name, fn<void()> f) {
         emit(name + " panic: "s + fmt::Sprint(r));
       }
     });
-    f();
+    co_await f();
     eo_defer_run;
   } catch (...) {
     eo_defer_panic;
   }
+  co_return;
 }
 
 // dump prints a Progress with its unexported fields, and its Inflights.
@@ -241,7 +242,7 @@ void testProgress() {
   }
 }
 
-void testInflights() {
+auto testInflights() -> func<> {
   emit("== TestInflightsAdd"s);
   auto in = tracker::NewInflights(10, 0);
   for (auto i = int64_t{0}; i < 5; i++) {
@@ -331,7 +332,7 @@ void testInflights() {
     addUntilFull(0, tc.fullAt);
     tracker::Inflights::FreeLE(in, tc.freeLE);
     addUntilFull(tc.fullAt, tc.againAt);
-    attempt(tc.name, [=]() mutable { tracker::Inflights::Add(in, 100, 1024); });
+    co_await attempt(tc.name, [=]() mutable { tracker::Inflights::Add(in, 100, 1024); });
     emit(fmt::Sprintf("%+v"s, *in));
   }
 
@@ -390,7 +391,7 @@ auto set(slice<uint64_t> ids) -> map<uint64_t, eo::empty_struct> {
   return m;
 }
 
-void describe(ptr<tracker::ProgressTracker> p) {
+auto describe(ptr<tracker::ProgressTracker> p) -> func<> {
   emit(tracker::Config::String(p->Config));
   emit(tracker::Config::String(p->Config));
   emit(tracker::ProgressMap::String(p->Progress));
@@ -407,13 +408,13 @@ void describe(ptr<tracker::ProgressTracker> p) {
     *cs->AutoLeave));
   auto _eo_call_0 = tracker::ProgressTracker::IsSingleton(p);
   auto _eo_call_1 = tracker::ProgressTracker::Committed(p);
-  auto _eo_call_2 = tracker::ProgressTracker::QuorumActive(p);
+  auto _eo_call_2 = co_await tracker::ProgressTracker::QuorumActive(p);
   emit(fmt::Sprint("IsSingleton "s, _eo_call_0, " Committed "s, _eo_call_1, " QuorumActive "s, _eo_call_2));
   auto voters = tracker::ProgressTracker::VoterNodes(p);
   auto learners = tracker::ProgressTracker::LearnerNodes(p);
   emit(fmt::Sprint("VoterNodes "s, voters, voters == nullptr, " LearnerNodes "s, learners, learners == nullptr));
   slice<std::string> visited;
-  tracker::ProgressTracker::Visit(p, [=, &visited](uint64_t id, ptr<tracker::Progress> pr) mutable {
+  co_await tracker::ProgressTracker::Visit(p, [=, &visited](uint64_t id, ptr<tracker::Progress> pr) mutable {
     visited = eo::append(visited, {fmt::Sprintf("%d:%d"s, id, pr->Match)});
   });
   emit(fmt::Sprint("Visit "s, visited));
@@ -421,10 +422,10 @@ void describe(ptr<tracker::ProgressTracker> p) {
   emit(fmt::Sprint("TallyVotes "s, granted, rejected, result));
 }
 
-void testProgressTracker() {
+auto testProgressTracker() -> func<> {
   emit("== ProgressTracker"s);
   auto p = tracker::MakeProgressTracker(3, 100);
-  describe(ref(p));
+  co_await describe(ref(p));
   emit(fmt::Sprint(p.MaxInflight,
     p.MaxInflightBytes,
     p.Votes == nullptr,
@@ -434,7 +435,7 @@ void testProgressTracker() {
   eo::map_entry(eo::at(p.Config.Voters, 0), 1) = eo::empty_struct{};
   eo::map_entry(p.Progress, 1) = New<tracker::Progress>(
     tracker::Progress{.Match = 4, .Next = 5, .RecentActive = true, .Inflights = tracker::NewInflights(3, 0)});
-  describe(ref(p));
+  co_await describe(ref(p));
 
   for (auto id = uint64_t{2}; id <= 5; id++) {
     eo::map_entry(eo::at(p.Config.Voters, 0), id) = eo::empty_struct{};
@@ -459,13 +460,13 @@ void testProgressTracker() {
   tracker::ProgressTracker::RecordVote(ref(p), 2, true);
   tracker::ProgressTracker::RecordVote(ref(p), 7, true);
   tracker::ProgressTracker::RecordVote(ref(p), 42, false);
-  describe(ref(p));
+  co_await describe(ref(p));
 
   tracker::ProgressTracker::ResetVotes(ref(p));
   for (auto id = uint64_t{1}; id <= 6; id++) {
     tracker::ProgressTracker::RecordVote(ref(p), id, id != 3);
   }
-  describe(ref(p));
+  co_await describe(ref(p));
 
   auto clone = tracker::Config::Clone(ref(p.Config));
   eo::map_entry(eo::at(clone.Voters, 0), 10) = eo::empty_struct{};
@@ -482,14 +483,14 @@ void testProgressTracker() {
     clone.Learners == nullptr,
     clone.LearnersNext == nullptr,
     eo::at(clone.Voters, 1) == nullptr));
-  describe(ref(p));
+  co_await describe(ref(p));
 
   // More than seven progresses, which Visit sorts in a slice it allocates.
   for (auto id = uint64_t{10}; id < 20; id++) {
     eo::map_entry(p.Progress, id) =
       New<tracker::Progress>(tracker::Progress{.Match = id, .Next = id + 1, .Inflights = tracker::NewInflights(3, 0)});
   }
-  describe(ref(p));
+  co_await describe(ref(p));
 
   // A nil Votes map, a missing Inflights, and a nil Progress in the map.
   tracker::ProgressTracker z;
@@ -500,43 +501,44 @@ void testProgressTracker() {
   emit(fmt::Sprint(_eo_call_0, _eo_call_1, _eo_call_2, _eo_call_3 == nullptr));
   auto [g, r, res] = tracker::ProgressTracker::TallyVotes(ref(z));
   emit(fmt::Sprint(g, r, res));
-  attempt("RecordVote on nil Votes"s, [=, &z]() mutable { tracker::ProgressTracker::RecordVote(ref(z), 1, true); });
-  attempt("ConfState"s,
+  co_await attempt("RecordVote on nil Votes"s,
+    [=, &z]() mutable { tracker::ProgressTracker::RecordVote(ref(z), 1, true); });
+  co_await attempt("ConfState"s,
     [=, &z]() mutable { emit(fmt::Sprint(*tracker::ProgressTracker::ConfState(ref(z))->AutoLeave)); });
   eo::map_entry(p.Progress, 30) = nullptr;
-  attempt("Visit with a nil Progress"s, [=, &p]() mutable {
-    tracker::ProgressTracker::Visit(ref(p), [=](uint64_t id, ptr<tracker::Progress> pr) mutable {
+  co_await attempt("Visit with a nil Progress"s, [=, &p]() mutable -> func<> {
+    co_await tracker::ProgressTracker::Visit(ref(p), [=](uint64_t id, ptr<tracker::Progress> pr) mutable {
       if (pr == nullptr) {
         emit(fmt::Sprint("nil progress "s, id));
       }
     });
   });
-  attempt("Committed with a nil Progress"s, [=, &p]() mutable {
+  co_await attempt("Committed with a nil Progress"s, [=, &p]() mutable {
     eo::map_entry(eo::at(p.Config.Voters, 0), 30) = eo::empty_struct{};
     emit(fmt::Sprint(tracker::ProgressTracker::Committed(ref(p))));
   });
-  attempt("ProgressMap.String with a nil Progress"s,
+  co_await attempt("ProgressMap.String with a nil Progress"s,
     [=, &p]() mutable { emit(tracker::ProgressMap::String(p.Progress)); });
-  attempt("Progress.String with nil Inflights"s,
+  co_await attempt("Progress.String with nil Inflights"s,
     [=]() mutable { emit(tracker::Progress::String(New<tracker::Progress>(tracker::Progress{}))); });
-  attempt("ResetState with nil Inflights"s,
+  co_await attempt("ResetState with nil Inflights"s,
     [=]() mutable { tracker::Progress::ResetState(New<tracker::Progress>(tracker::Progress{}), tracker::StateProbe); });
-  attempt("SentEntries in StateSnapshot"s, [=]() mutable {
+  co_await attempt("SentEntries in StateSnapshot"s, [=]() mutable {
     tracker::Progress::SentEntries(New<tracker::Progress>(tracker::Progress{.State = tracker::StateSnapshot}), 1, 1);
   });
-  attempt("SentEntries in StateType(7)"s, [=]() mutable {
+  co_await attempt("SentEntries in StateType(7)"s, [=]() mutable {
     tracker::Progress::SentEntries(New<tracker::Progress>(tracker::Progress{.State = tracker::StateType{7}}), 0, 0);
   });
-  attempt("IsPaused in StateType(3)"s, [=]() mutable {
+  co_await attempt("IsPaused in StateType(3)"s, [=]() mutable {
     tracker::Progress::IsPaused(New<tracker::Progress>(tracker::Progress{.State = tracker::StateType{3}}));
   });
-  attempt("StateType(3).String"s, [=]() mutable { emit(tracker::StateType::String(tracker::StateType{3})); });
+  co_await attempt("StateType(3).String"s, [=]() mutable { emit(tracker::StateType::String(tracker::StateType{3})); });
   emit(fmt::Sprint(tracker::StateProbe, tracker::StateReplicate, tracker::StateSnapshot));
   emit(fmt::Sprintf("%v %d %T"s, tracker::StateReplicate, tracker::StateSnapshot, tracker::StateProbe));
 }
 
 // randomProgress applies n seeded steps to a Progress and prints it after each of the first full.
-void randomProgress(uint64_t seed, int64_t n, int64_t full) {
+auto randomProgress(uint64_t seed, int64_t n, int64_t full) -> func<> {
   emit(fmt::Sprint("== random Progress "s, seed));
   auto r = New<rng>(rng{.state = seed});
   auto h = uint64_t{14695981039346656037u};
@@ -572,7 +574,7 @@ void randomProgress(uint64_t seed, int64_t n, int64_t full) {
       auto entries = rng::intn(r, 4);
       auto bytes = uint64_t(rng::intn(r, 60));
       rec = fmt::Sprint("SentEntries "s, entries, " "s, bytes);
-      attempt(rec, [=]() mutable { tracker::Progress::SentEntries(pr, entries, bytes); });
+      co_await attempt(rec, [=]() mutable { tracker::Progress::SentEntries(pr, entries, bytes); });
     } else if (_eo_switch == 6) {
       auto idx = small();
       rec = fmt::Sprint("CanBumpCommit "s, idx, " "s, tracker::Progress::CanBumpCommit(pr, idx));
@@ -641,7 +643,7 @@ void randomProgress(uint64_t seed, int64_t n, int64_t full) {
 }
 
 // randomTracker builds n seeded ProgressTrackers and prints the results of each of the first full.
-void randomTracker(uint64_t seed, int64_t n, int64_t full) {
+auto randomTracker(uint64_t seed, int64_t n, int64_t full) -> func<> {
   emit(fmt::Sprint("== random ProgressTracker "s, seed));
   auto r = New<rng>(rng{.state = seed});
   auto h = uint64_t{14695981039346656037u};
@@ -687,7 +689,7 @@ void randomTracker(uint64_t seed, int64_t n, int64_t full) {
     if (rng::intn(r, 6) == 0) {
       tracker::ProgressTracker::ResetVotes(ref(p));
     }
-    describe(ref(p));
+    co_await describe(ref(p));
     if (i >= full) {
       h = fnv(h, eo::substr(out.String(), before));
       auto s = eo::substr(out.String(), 0, before);
@@ -700,16 +702,16 @@ void randomTracker(uint64_t seed, int64_t n, int64_t full) {
 
 func<> eo_main() {
   testProgress();
-  testInflights();
+  co_await testInflights();
   flush();
-  testProgressTracker();
+  co_await testProgressTracker();
   flush();
-  randomProgress(1, 20000, 400);
-  randomProgress(2, 20000, 0);
-  randomProgress(3, 20000, 0);
+  co_await randomProgress(1, 20000, 400);
+  co_await randomProgress(2, 20000, 0);
+  co_await randomProgress(3, 20000, 0);
   flush();
-  randomTracker(1, 3000, 150);
-  randomTracker(2, 3000, 0);
+  co_await randomTracker(1, 3000, 150);
+  co_await randomTracker(2, 3000, 0);
   flush();
   os::Exit(0);
   co_return;

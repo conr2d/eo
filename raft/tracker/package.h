@@ -328,7 +328,7 @@ struct Config {
   // as soon as possible.
   map<uint64_t, eo::empty_struct> LearnersNext{};
 
-  auto operator==(const Config&) const -> bool = default;
+  auto operator==(const Config&) const -> bool = delete;
 
   static auto String(Config c) -> std::string;
   // Clone returns a copy of the Config that shares no memory with the original.
@@ -365,10 +365,10 @@ struct ProgressTracker {
   // the voting members of the group have acknowledged.
   static auto Committed(ptr<ProgressTracker> p) -> uint64_t;
   // Visit invokes the supplied closure for all tracked progresses in stable order.
-  static void Visit(ptr<ProgressTracker> p, fn<void(uint64_t, ptr<_eo_package::Progress>)> f);
+  static auto Visit(ptr<ProgressTracker> p, fn<func<>(uint64_t, ptr<_eo_package::Progress>)> f) -> func<>;
   // QuorumActive returns true if the quorum is active from the view of the local
   // raft state machine. Otherwise, it returns false.
-  static auto QuorumActive(ptr<ProgressTracker> p) -> bool;
+  static auto QuorumActive(ptr<ProgressTracker> p) -> func<bool>;
   // VoterNodes returns a sorted slice of voters.
   static auto VoterNodes(ptr<ProgressTracker> p) -> slice<uint64_t>;
   // LearnerNodes returns a sorted slice of learners.

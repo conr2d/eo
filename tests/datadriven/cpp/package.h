@@ -89,7 +89,7 @@ auto ParseLine(std::string line) -> std::tuple<std::string, slice<CmdArg>, error
 auto newLineScanner(std::string contents) -> ptr<lineScanner>;
 auto Parse(std::string sourceName, std::string contents) -> slice<ptr<TestData>>;
 auto readExpected(ptr<lineScanner> scanner) -> std::string;
-auto RunFile(std::string path, std::string sourceName, fn<std::string(ptr<TestData>)> f) -> int64_t;
+auto RunFile(std::string path, std::string sourceName, fn<func<std::string>(ptr<TestData>)> f) -> func<int64_t>;
 
 inline func<> eo_init() {
   co_return;

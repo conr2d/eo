@@ -108,7 +108,7 @@ auto ProgressTracker::Committed(ptr<ProgressTracker> p) -> uint64_t {
 }
 
 // Visit invokes the supplied closure for all tracked progresses in stable order.
-void ProgressTracker::Visit(ptr<ProgressTracker> p, fn<void(uint64_t, ptr<_eo_package::Progress>)> f) {
+auto ProgressTracker::Visit(ptr<ProgressTracker> p, fn<func<>(uint64_t, ptr<_eo_package::Progress>)> f) -> func<> {
   auto n = eo::len(p->Progress);
   // We need to sort the IDs and don't want to allocate since this is hot code.
   // The optimization here mirrors that in `(MajorityConfig).CommittedIndex`,
@@ -126,22 +126,22 @@ void ProgressTracker::Visit(ptr<ProgressTracker> p, fn<void(uint64_t, ptr<_eo_pa
   }
   slices::Sort(ids);
   for (auto [_eo_range_key, id] : eo::range(ids)) {
-    f(id, eo::map_get(p->Progress, id));
+    co_await f(id, eo::map_get(p->Progress, id));
   }
 }
 
 // QuorumActive returns true if the quorum is active from the view of the local
 // raft state machine. Otherwise, it returns false.
-auto ProgressTracker::QuorumActive(ptr<ProgressTracker> p) -> bool {
+auto ProgressTracker::QuorumActive(ptr<ProgressTracker> p) -> func<bool> {
   auto votes = map<uint64_t, bool>::of({});
-  ProgressTracker::Visit(p, [=](uint64_t id, ptr<_eo_package::Progress> pr) mutable {
+  co_await ProgressTracker::Visit(p, [=](uint64_t id, ptr<_eo_package::Progress> pr) mutable {
     if (pr->IsLearner) {
       return;
     }
     eo::map_entry(votes, id) = pr->RecentActive;
   });
 
-  return quorum::JointConfig::VoteResult(p->Config.Voters, votes) == quorum::VoteWon;
+  co_return quorum::JointConfig::VoteResult(p->Config.Voters, votes) == quorum::VoteWon;
 }
 
 // VoterNodes returns a sorted slice of voters.

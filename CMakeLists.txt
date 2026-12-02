@@ -32,6 +32,8 @@ file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/raft ${RAFT_INCLUDE_DIR}/${RAFT_MOD
 # Every translated package, in one library. A package is a directory with package.h and one .cpp
 # per Go file. A shim may have sources too.
 file(GLOB_RECURSE raft_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/raft/*.cpp)
+# The translations of test files, *_test.cpp, build only into the test binary (see tests).
+list(FILTER raft_sources EXCLUDE REGEX "_test\\.cpp$")
 file(GLOB_RECURSE shim_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/shim/*.cpp)
 add_library(raft STATIC ${raft_sources} ${shim_sources})
 # shim holds the packages outside raft that are not translated but written over a C or C++ library,
