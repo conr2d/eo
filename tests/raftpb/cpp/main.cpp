@@ -19,7 +19,7 @@ namespace github_com_conr2d_raft_tests_raftpb {
 
 void emit(std::string s) {
   out.WriteString(s);
-  out.WriteByte('\n');
+  out.WriteByte(10);
 }
 
 void flush() {

@@ -146,16 +146,16 @@ auto ConfChangesToString(slice<ptr<ConfChangeSingle>> ccs) -> std::string {
   auto buf = New<strings::Builder>();
   for (auto [i, cc] : eo::range(ccs)) {
     if (i > 0) {
-      buf->WriteByte(' ');
+      buf->WriteByte(32);
     }
     if (auto _eo_switch = ConfChangeSingle::GetType(cc); _eo_switch == ConfChangeAddNode) {
-      buf->WriteByte('v');
+      buf->WriteByte(118);
     } else if (_eo_switch == ConfChangeAddLearnerNode) {
-      buf->WriteByte('l');
+      buf->WriteByte(108);
     } else if (_eo_switch == ConfChangeRemoveNode) {
-      buf->WriteByte('r');
+      buf->WriteByte(114);
     } else if (_eo_switch == ConfChangeUpdateNode) {
-      buf->WriteByte('u');
+      buf->WriteByte(117);
     } else {
       buf->WriteString("unknown"s);
     }
