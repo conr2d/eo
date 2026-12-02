@@ -140,6 +140,16 @@ eo_add_parity_case(func_values)
 eo_add_parity_case(goroutine_panic)
 eo_add_parity_case(integer_arithmetic)
 eo_add_parity_case(integer_panic_recover)
+eo_add_parity_case(interface_coroutine_methods ENVIRONMENT EOMAXPROCS=4)
+eo_add_parity_variant(
+  interface_coroutine_methods
+  maxprocs1
+  TIMEOUT
+  10
+  ENVIRONMENT
+  EOMAXPROCS=1
+  GO_ENVIRONMENT
+  GOMAXPROCS=1)
 eo_add_parity_case(interface_printing)
 eo_add_parity_case(interface_values)
 eo_add_parity_case(labels)

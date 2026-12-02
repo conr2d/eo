@@ -1759,6 +1759,43 @@ void Shape::Scale(double k) const {
 
 Go's `any` and `interface{}` map to `any`, Eo's empty interface, whose name is `interface {}`. Go's predeclared `error` maps to `error` (see [Errors](#errors)), and `fmt.Stringer` to `fmt::Stringer`. A package-level name that hides `any`, or a member named `any`, makes it `eo::any`, as for other Eo names (see [Package-level names hidden by members](#package-level-names-hidden-by-members)).
 
+#### Interface methods translated as coroutines
+
+An interface method is a coroutine when a type in the program that implements the interface has a method of that name translated as a coroutine (see [Blocking operations](#blocking-operations)), as a method that locks a `sync.Mutex` or receives from a channel is. Its member then returns `func<R>`, or `func<>` for a method without results, and keeps its body: `return _eo_call<&I::M>(args...);` returns the coroutine of the method that the dynamic value holds, without being a coroutine itself. A call through the interface is `co_await x.M(args)`, so a function that makes one is a coroutine too:
+
+```go
+type Store interface {
+	Get(k string) (int, error)
+	Put(k string, v int)
+}
+
+v, err := s.Get("a") // s is a Store
+```
+
+```cpp
+struct Store : interface<Store> {
+  using interface::interface;
+  static constexpr std::string_view _eo_name = "main.Store";
+
+  auto Get(std::string k) const -> func<std::tuple<int64_t, error>>;
+  auto Put(std::string k, int64_t v) const -> func<>;
+
+  using _eo_methods = eo::methods<eo::method<&Store::Get, "Get">, eo::method<&Store::Put, "Put">>;
+};
+
+auto Store::Get(std::string k) const -> func<std::tuple<int64_t, error>> {
+  return _eo_call<&Store::Get>(k);
+}
+
+auto [v, err] = co_await s.Get("a"s);
+```
+
+- The table matches a method by its translated signature, so a coroutine method `func<R>(A...)` implements the interface method of that signature, for a conversion and for a type assertion `x.(I)` alike.
+- The coroutine of a translated method copies its receiver and arguments into its frame when it is called, so it does not depend on the interface value after the call.
+- A call through a nil interface panics when the call is made, before it is awaited, as Go panics at the call.
+- A forwarder of a promoted coroutine method returns the coroutine of the call in the same way, as `return _eo_receiver->Mutex.Lock();` for a promoted `sync.Mutex`'s `Lock`, which returns `func<>`. That coroutine refers to the embedded field, not to a copy of the receiver, so it relies on the object staying alive while it runs. A translation awaits the call in the full expression that makes it, as `co_await l.Lock()`, where the interface value or the pointer that the call goes through holds the object.
+- Every method that implements a coroutine interface method must then be a coroutine. A type with a method of that name that is a plain function is not covered yet: its conversion to the interface does not compile, and a type assertion `x.(I)` of it fails at run time, where Go's succeeds.
+
 #### Interface values
 
 | Go | C++ |
@@ -1846,7 +1883,7 @@ Go calls these methods only for exported struct fields, as a value that `reflect
 
 #### Interfaces not covered yet
 
-- methods translated as coroutines, whose signatures differ from the interface's ([#108](https://github.com/conr2d/eo/issues/108));
+- an interface method that one implementing type translates as a coroutine and another as a plain function, whose signatures differ ([#108](https://github.com/conr2d/eo/issues/108));
 - method values and method expressions of interfaces, and `go` and `defer` launches of interface method calls ([#67](https://github.com/conr2d/eo/issues/67));
 - generic interfaces and type constraints, such as `comparable` and `~int | ~string`;
 - interface types declared inside a function, local struct types held in an interface, and methods with unexported names of interfaces from other packages;
@@ -3066,7 +3103,7 @@ A Go operation that blocks the calling goroutine translates to an awaitable that
 | `for v := range ch` | a loop on `co_await eo::recv_ok(...)` | frozen, see [Range loops](#range-loops) |
 | `time.Sleep(d)` | `co_await time::Sleep(d)`, with `d` a `time::Duration` | see [The time package](#the-time-package) |
 
-A Go function whose body contains a blocking operation, or a call to a function translated as a coroutine, is translated as a coroutine returning `func<T>`, and every call to it is `co_await`ed. Other functions stay plain C++ functions. Calls through function values follow [Coroutine function values](#coroutine-function-values). Calls through interface methods, whose target is not known statically, are provisional ([#108](https://github.com/conr2d/eo/issues/108)).
+A Go function whose body contains a blocking operation, or a call to a function translated as a coroutine, is translated as a coroutine returning `func<T>`, and every call to it is `co_await`ed. Other functions stay plain C++ functions. Calls through function values follow [Coroutine function values](#coroutine-function-values). A call through an interface method is a call of a coroutine when the method is one (see [Interface methods translated as coroutines](#interface-methods-translated-as-coroutines)).
 
 Two call sites do not `co_await`:
 
