@@ -1,0 +1,17 @@
+"1a<nil> 2.5 [1 2]x3 4"
+"1 a <nil> 2.5 [1 2] x 3 4\n"
+"1 a <nil> 2.5 [1 2] x|3%!(EXTRA int=4)"
+"%!d(MISSING) %!d(MISSING)"
+"2 one"
+"" "\n"
+"ab1 2c"
+"" "x%!d(MISSING)"
+ctx 7: base true true
+base and other true true
+%!w(string=not an error) true
+1a1 a
+x/3
+2.5 [1 2]
+a|3|
+%!(EXTRA int=4)10
+"<1a1 a\n1>"

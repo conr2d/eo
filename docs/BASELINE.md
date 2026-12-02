@@ -57,6 +57,7 @@ Each area below has a canonical rule and at least one [parity case](../tests/par
 | The `reflect` package and struct field tables | [The reflect package](./TRANSLATION_RULES.md#the-reflect-package), [Field tags and embedding](./TRANSLATION_RULES.md#field-tags-and-embedding) | `reflect_package` |
 | `fmt`'s flags, widths, precisions, operand indexes, `%+v`, `%#v`, and `%p`, and `strconv.FormatFloat` | [Formatted printing](./TRANSLATION_RULES.md#formatted-printing), [The strconv package](./TRANSLATION_RULES.md#the-strconv-package) | `fmt_flags`, `fmt_random` |
 | `fmt.Formatter` and `fmt.State`, the `Print`, `Fprint`, and `Append` families over an `io.Writer`, methods of unexported fields, and `(*big.Int).Format` with flags | [Printing methods](./TRANSLATION_RULES.md#printing-methods), [Formatted printing](./TRANSLATION_RULES.md#formatted-printing), [The math/big package](./TRANSLATION_RULES.md#the-mathbig-package) | `fmt_formatter` |
+| A `...any` argument passed on to `fmt`'s functions, `fmt.Sprintf(format, v...)` | [Formatted printing](./TRANSLATION_RULES.md#formatted-printing) | `fmt_spread` |
 | Goroutines | [Goroutine](./TRANSLATION_RULES.md#goroutine) | `shared_variable`, `method_goroutine`, `loop_variable_goroutine` |
 | Channels | [Channels](./TRANSLATION_RULES.md#channels) | `channel_buffered`, `channel_panics`, `channel_recv_ok` |
 | `select` | [Select](./TRANSLATION_RULES.md#select) | `select_default`, `labels` |
