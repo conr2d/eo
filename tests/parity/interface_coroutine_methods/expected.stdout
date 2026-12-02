@@ -1,0 +1,7 @@
+missing d0
+*main.lockedStore 14850 0
+missing d0
+*main.chanStore 14850 0
+7
+7 <nil>
+recovered: runtime error: invalid memory address or nil pointer dereference
