@@ -2,6 +2,8 @@ add_library(
   eo
   STATIC
     context.cpp
+    log.cpp
+    log/slog.cpp
     math/rand.cpp
     os.cpp
     regexp/regexp.cpp
