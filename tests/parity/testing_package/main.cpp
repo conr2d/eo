@@ -1,7 +1,8 @@
 // The testing package: logs, errors, Fatal and Skip with deferred calls, a skip after a failure,
 // subtests with rewritten, duplicate, and empty names, a failing nested subtest, cleanups, Helper, a
-// subtest that calls FailNow on its parent, and the -test.v and -test.skip flags, which main adds to
-// os.Args. normalize.cmake rewrites Go's source positions and the durations.
+// subtest that calls FailNow on its parent, cleanups that call Goexit and FailNow, and the -test.v
+// and -test.skip flags, which main adds to os.Args. normalize.cmake rewrites Go's source positions and
+// the durations.
 #include <eo/fmt.h>
 #include <eo/os.h>
 #include <eo/regexp.h>
@@ -182,6 +183,34 @@ auto TestInterface(ptr<testing::T> t) -> func<> {
   co_return;
 }
 
+// A cleanup that calls Goexit: the remaining cleanups still run, and the test passes.
+auto TestCleanupGoexit(ptr<testing::T> t) -> func<> {
+  testing::T::Cleanup(t, [=]() mutable -> func<> {
+    fmt::Println("cleanup after goexit"s);
+    co_return;
+  });
+  testing::T::Cleanup(t, [=]() mutable -> func<> {
+    runtime::Goexit();
+    co_return;
+  });
+  co_return;
+}
+
+// A cleanup that calls FailNow while the test panics: the Goexit replaces the panic, and the test
+// fails without ending the program.
+auto TestCleanupFailNowPanic(ptr<testing::T> t) -> func<> {
+  testing::T::Cleanup(t, [=]() mutable -> func<> {
+    fmt::Println("cleanup after FailNow"s);
+    co_return;
+  });
+  testing::T::Cleanup(t, [=]() mutable -> func<> {
+    testing::T::FailNow(t);
+    co_return;
+  });
+  panic("replaced"s);
+  co_return;
+}
+
 auto TestLast(ptr<testing::T> t) -> func<> {
   fmt::Println("last ran"s);
   co_return;
@@ -199,6 +228,8 @@ func<> eo_main() {
     testing::InternalTest{"TestHelper"s, TestHelper},
     testing::InternalTest{"TestFailNowParent"s, TestFailNowParent},
     testing::InternalTest{"TestInterface"s, TestInterface},
+    testing::InternalTest{"TestCleanupGoexit"s, TestCleanupGoexit},
+    testing::InternalTest{"TestCleanupFailNowPanic"s, TestCleanupFailNowPanic},
     testing::InternalTest{"TestLast"s, TestLast},
   });
   co_await testing::Main(matchString, _eo_list_0, nullptr, nullptr);

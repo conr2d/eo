@@ -40,10 +40,10 @@ namespace {
     return f;
   }
 
-  [[noreturn]] void usage(const std::string& message) {
+  [[noreturn]] void usage(const std::string& message, int64_t code = 2) {
     std::fputs(message.c_str(), stderr);
     std::fputs("usage: test binary [-test.v] [-test.run regexp] [-test.skip regexp]\n", stderr);
-    os::Exit(2);
+    os::Exit(code);
   }
 
   // Go's flag.Parse of the flags that Eo maps, from os.Args: -name, --name, -name=value, and -name
@@ -87,6 +87,11 @@ namespace {
         }
         f.chatty = v;
         continue;
+      }
+      // Go's flag package prints the usage for -h and -help, which are not defined, and exits with
+      // status 0.
+      if (name == "h" || name == "help") {
+        usage(""s, 0);
       }
       if (name != "test.run" && name != "test.skip") {
         usage("flag provided but not defined: -" + name + "\n");
@@ -263,15 +268,21 @@ namespace {
     c->ran = true;
   }
 
-  // The result of runCleanup: the value that a recover() of a panic in a cleanup function returns, or
-  // nil, and a Goexit that a cleanup function called, which goes on.
+  // The result of runCleanup: the panic or the Goexit of the last cleanup function that raised one,
+  // which goes on in Go once the remaining cleanup functions have run. A later one replaces an earlier
+  // one, as a panic or a Goexit raised in a deferred call does in Go.
   struct cleanupResult {
-    std::exception_ptr panic;
-    bool goexit = false;
+    std::exception_ptr exited;
+
+    // The value that a recover() of the panic returns, or nil for a Goexit, which recover does not
+    // stop.
+    auto panic() const -> std::exception_ptr {
+      return exited != nullptr && !eo::detail::is_goexit(exited) ? exited : std::exception_ptr{};
+    }
   };
 
   // runCleanup is called at the end of the test. Every cleanup function runs, in last added, first
-  // called order, even when one panics. The last panic, or a Goexit, is returned.
+  // called order, even when one panics or calls Goexit.
   auto runCleanup(const ptr<T>& c) -> func<cleanupResult> {
     {
       auto lock = std::lock_guard{c->mu};
@@ -293,11 +304,7 @@ namespace {
       try {
         co_await cleanup();
       } catch (...) {
-        if (eo::detail::is_goexit(std::current_exception())) {
-          result.goexit = true;
-        } else {
-          result.panic = std::current_exception();
-        }
+        result.exited = std::current_exception();
       }
     }
     {
@@ -343,10 +350,10 @@ namespace {
       exited = std::current_exception();
     }
 
-    // Go's second deferred call: the cleanup functions, whose panic replaces the test's.
+    // Go's second deferred call: the cleanup functions, whose panic or Goexit replaces the test's.
     auto cleaned = co_await runCleanup(t);
-    if (cleaned.panic != nullptr) {
-      exited = cleaned.panic;
+    if (cleaned.exited != nullptr) {
+      exited = cleaned.exited;
     }
 
     // When this goroutine is done, either because fn(t)
@@ -386,8 +393,8 @@ namespace {
       // doPanic
       T::Fail(t);
       auto cleanedAgain = co_await runCleanup(t);
-      if (cleanedAgain.panic != nullptr) {
-        T::Logf(t, "cleanup panicked with %v"s, slice<any>::of({eo::detail::panic_value(cleanedAgain.panic)}));
+      if (cleanedAgain.panic() != nullptr) {
+        T::Logf(t, "cleanup panicked with %v"s, slice<any>::of({eo::detail::panic_value(cleanedAgain.panic())}));
       }
       // Flush the output log up to the root before dying.
       for (auto root = t; root->parent != nullptr; root = root->parent) {
@@ -400,9 +407,9 @@ namespace {
         flushPartial(root);
         flushToParent(root, root->name, fmt::Sprintf("--- FAIL: %s (%s)\n"s, root->name, fmtDuration(d)));
         auto parentCleaned = co_await runCleanup(root->parent);
-        if (parentCleaned.panic != nullptr) {
+        if (parentCleaned.panic() != nullptr) {
           writeW(*root->parent,
-            fmt::Sprintf("cleanup panicked with %v"s, eo::detail::panic_value(parentCleaned.panic)));
+            fmt::Sprintf("cleanup panicked with %v"s, eo::detail::panic_value(parentCleaned.panic())));
         }
       }
       if (nilPanicOrGoexit) {

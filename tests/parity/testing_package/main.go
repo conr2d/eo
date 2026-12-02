@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"runtime"
 	"testing"
 )
 
@@ -104,6 +105,20 @@ func TestInterface(t *testing.T) {
 	report(t)
 }
 
+// A cleanup that calls Goexit: the remaining cleanups still run, and the test passes.
+func TestCleanupGoexit(t *testing.T) {
+	t.Cleanup(func() { fmt.Println("cleanup after goexit") })
+	t.Cleanup(func() { runtime.Goexit() })
+}
+
+// A cleanup that calls FailNow while the test panics: the Goexit replaces the panic, and the test
+// fails without ending the program.
+func TestCleanupFailNowPanic(t *testing.T) {
+	t.Cleanup(func() { fmt.Println("cleanup after FailNow") })
+	t.Cleanup(func() { t.FailNow() })
+	panic("replaced")
+}
+
 func TestLast(t *testing.T) {
 	fmt.Println("last ran")
 }
@@ -120,6 +135,8 @@ func main() {
 		{"TestHelper", TestHelper},
 		{"TestFailNowParent", TestFailNowParent},
 		{"TestInterface", TestInterface},
+		{"TestCleanupGoexit", TestCleanupGoexit},
+		{"TestCleanupFailNowPanic", TestCleanupFailNowPanic},
 		{"TestLast", TestLast},
 	}, nil, nil)
 }
