@@ -460,12 +460,16 @@ fmt::Println(_eo_call_3, _eo_call_6);
 
 The temporary is initialized from the left operand, and it is declared where the `&&` or `||` would be saved. A `&&` assigns the right operand when the temporary is `true`, and a `||` when it is `false`. The right operand's temporaries are declared inside the `if`. The form applies when the `&&` or `||` is nested, and also when it is the whole full expression, as in `ok` above or the condition of an `if`, which then tests the temporary: `if (_eo_call_0) {`.
 
-A right operand that contains a `co_await` takes this form too, even when it needs no temporary. GCC 13, which builds Eo in CI, stops with an internal compiler error in `lower_stmt` when the left operand of such an `&&` or `||` creates a temporary that has a destructor, such as the `std::string` arguments of `name("a"s) == "a"s`. Clang compiles it. The form keeps the `co_await` out of the left operand's full expression. It applies whatever the left operand is, so the translation does not depend on which of its temporaries have destructors. A `co_await` in the left operand needs nothing more.
+A `&&` or `||` also takes this form, even when its operands need no temporary, when the statement that it would otherwise stay in contains a `co_await`, outside the body of a function literal. GCC 13, which builds Eo in CI, miscompiles such a statement when an operand of the `&&` or `||` creates a temporary that has a destructor: it evaluates that operand before the `co_await`, even when the other operand decides the result. `co_await ready(ch) || name("a"s) == "a"s` calls `name` when `ready` returns `true`, and `co_await pass(ch, n <= eo::len(b) && eo::len(eo::subslice(b, 0, n)) == 3)` slices `b` out of range and panics when `n` is greater than its length. When the `co_await` is in the right operand and the left operand creates the temporary, as in `name("a"s) == "a"s && co_await ready(ch)`, GCC 13 stops with an internal compiler error in `lower_stmt` instead. Clang compiles all of these correctly. The form puts each operand in a statement of its own, so no statement that suspends holds a `&&` or `||`. It applies whatever the operands are, so the translation does not depend on which of their temporaries have destructors. A `co_await` inside a function literal belongs to the literal's body and does not suspend the statement.
 
 ```go
 if name("a") == "a" && ready(ch) {
 	fmt.Println("ready")
 }
+if ready(ch) || name("b") == "b" {
+	fmt.Println("either")
+}
+fmt.Println(pass(ch, n <= len(b) && len(b[:n]) == 3))
 ```
 
 ```cpp
@@ -476,9 +480,21 @@ if (_eo_call_0) {
 if (_eo_call_0) {
   fmt::Println("ready"s);
 }
+auto _eo_call_1 = co_await ready(ch);
+if (!_eo_call_1) {
+  _eo_call_1 = name("b"s) == "b"s;
+}
+if (_eo_call_1) {
+  fmt::Println("either"s);
+}
+auto _eo_call_2 = n <= eo::len(b);
+if (_eo_call_2) {
+  _eo_call_2 = eo::len(eo::subslice(b, 0, n)) == 3;
+}
+fmt::Println(co_await pass(ch, _eo_call_2));
 ```
 
-A chain such as `a && b && c` is `(a && b) && c`: when `b` and `c` suspend, the inner `&&` takes the form with its own temporary, and the outer one starts from it, `auto _eo_call_1 = _eo_call_0;`. Moving the right operand into the `if` does not change what Go observes: the left operand still runs first, and the right one only when the left one does not decide the result.
+A chain such as `a && b && c` is `(a && b) && c`: when `b` and `c` suspend, the inner `&&` takes the form with its own temporary, and the outer one starts from it, `auto _eo_call_1 = _eo_call_0;`. A `||` of an `&&` starts from the inner temporary in the same way. Moving the operands into statements of their own does not change what Go observes: the left operand still runs first, and the right one only when the left one does not decide the result.
 
 #### Positions that no statement can precede
 

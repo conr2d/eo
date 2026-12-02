@@ -1,6 +1,7 @@
 // Conditions and assignments whose && or || has a right operand that calls a coroutine and a left
 // operand that builds a string: the right operand runs only when the left one does not decide the
-// result.
+// result. Also a left operand that calls a coroutine, a || of an && whose right operand suspends, an
+// && that is an argument, and an && that guards a slice expression in an argument of a coroutine.
 package main
 
 import "fmt"
@@ -25,6 +26,13 @@ func count(ch chan int, n int) int {
 	return <-ch
 }
 
+// pass hands its argument back after a send and a receive, so it is translated as a coroutine.
+func pass(ch chan int, b bool) bool {
+	ch <- 0
+	<-ch
+	return b
+}
+
 func main() {
 	ch := make(chan int, 1)
 	if name("a") == "a" && ready(ch, 1) {
@@ -47,5 +55,15 @@ func main() {
 	for i := 0; name("h") == "h" && count(ch, i) < 2; i++ {
 		fmt.Println("loop", i)
 	}
+	if ready(ch, 7) && name("i") == "i" {
+		fmt.Println("i")
+	}
+	if name("j") == "x" && count(ch, 8) > 0 || ready(ch, 9) {
+		fmt.Println("j")
+	}
+	fmt.Println(name("k") == "k" && ready(ch, 10), "tail")
+	b := []int{1}
+	n := 3
+	fmt.Println(pass(ch, n <= len(b) && len(b[:n]) == 3))
 	fmt.Println(seen)
 }

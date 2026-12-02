@@ -1,6 +1,7 @@
 // Conditions and assignments whose && or || has a right operand that calls a coroutine and a left
 // operand that builds a string: the right operand runs only when the left one does not decide the
-// result.
+// result. Also a left operand that calls a coroutine, a || of an && whose right operand suspends, an
+// && that is an argument, and an && that guards a slice expression in an argument of a coroutine.
 #include <eo/fmt.h>
 
 #include <cstdint>
@@ -28,6 +29,13 @@ auto count(chan<int64_t> ch, int64_t n) -> func<int64_t> {
   auto _eo_call_0 = fmt::Sprint("c"s, n);
   seen = eo::append(seen, {_eo_call_0});
   co_return co_await *ch;
+}
+
+// pass hands its argument back after a send and a receive, so it is translated as a coroutine.
+auto pass(chan<int64_t> ch, bool b) -> func<bool> {
+  co_await (ch << 0);
+  co_await *ch;
+  co_return b;
 }
 
 func<> eo_main() {
@@ -89,5 +97,35 @@ func<> eo_main() {
     }
     fmt::Println("loop"s, i);
   }
+  auto _eo_call_8 = co_await ready(ch, 7);
+  if (_eo_call_8) {
+    _eo_call_8 = name("i"s) == "i"s;
+  }
+  if (_eo_call_8) {
+    fmt::Println("i"s);
+  }
+  auto _eo_call_9 = name("j"s) == "x"s;
+  if (_eo_call_9) {
+    _eo_call_9 = co_await count(ch, 8) > 0;
+  }
+  auto _eo_call_10 = _eo_call_9;
+  if (!_eo_call_10) {
+    _eo_call_10 = co_await ready(ch, 9);
+  }
+  if (_eo_call_10) {
+    fmt::Println("j"s);
+  }
+  auto _eo_call_11 = name("k"s) == "k"s;
+  if (_eo_call_11) {
+    _eo_call_11 = co_await ready(ch, 10);
+  }
+  fmt::Println(_eo_call_11, "tail"s);
+  auto b = slice<int64_t>::of({1});
+  auto n = int64_t{3};
+  auto _eo_call_12 = n <= eo::len(b);
+  if (_eo_call_12) {
+    _eo_call_12 = eo::len(eo::subslice(b, 0, n)) == 3;
+  }
+  fmt::Println(co_await pass(ch, _eo_call_12));
   fmt::Println(seen);
 }
