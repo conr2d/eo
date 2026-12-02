@@ -735,6 +735,30 @@ Assigning, passing, and returning a struct copies its fields, as in Go. A pointe
 
 The defaulted `operator==` compares the fields in declaration order and stops at the first pair that differs, as Go does. If a field's type has no `==` in Go, such as a slice, the operator is deleted, so a comparison does not compile, as it does not in Go. Clang warns about such a deleted operator with `-Wdefaulted-function-deleted`. The warning is expected.
 
+`std::array` declares `==` for every element type, so an array field does not delete the defaulted operator when its element type has no `==` in Go, and the struct would then claim a comparison that does not compile once it is used, as when the struct converts to `any`. A struct with a field whose type is an array, or a defined type over an array, whose element type is not comparable in Go, at any depth, declares the operator deleted instead, as for `[2]map[int]struct{}` or `[2][]int`:
+
+```go
+type set map[int]struct{}
+type pair [2]set
+type cfg struct {
+	name   string
+	voters pair
+}
+```
+
+```cpp
+struct cfg {
+  static constexpr std::string_view _eo_name = "main.cfg";
+
+  std::string name{};
+  pair voters{};
+
+  auto operator==(const cfg&) const -> bool = delete;
+};
+```
+
+A struct with a field of such a struct type keeps the defaulted operator, which that field deletes. As for a struct with a map field, comparing two interface values that hold one panics with `runtime error: comparing uncomparable type main.cfg`.
+
 #### Composite literals
 
 A positional literal `T{a, b}` lists every field in order, as Go requires, and is the same aggregate initialization in C++. A keyed literal uses designated initializers, which C++ requires in declaration order, so the keys are reordered when Go lists them in another order. An omitted field keeps its `{}` zero value. A literal whose type Go elides spells it, as in [Slices](#slices): `[]Point{{1, 2}, {Y: 3}}` is `slice<Point>::of({Point{1, 2}, Point{.Y = 3}})`, and `[]*Point{{1, 2}}` is `slice<ptr<Point>>::of({New<Point>(Point{1, 2})})`.

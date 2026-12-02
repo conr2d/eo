@@ -22,7 +22,7 @@ Each area below has a canonical rule and at least one [parity case](../tests/par
 | Identifiers | [Identifier mapping](./TRANSLATION_RULES.md#identifier-mapping) | `redeclared_names`, `struct_names` |
 | Strings | [Strings](./TRANSLATION_RULES.md#strings) | `string_bytes`, `string_index_panic`, `string_index_recover` |
 | Slices | [Slices](./TRANSLATION_RULES.md#slices) | `slice_alias`, `slice_element_address`, `slice_index_recover` |
-| Arrays | [Arrays](./TRANSLATION_RULES.md#arrays) | `array_values`, `array_slicing`, `array_defined` |
+| Arrays | [Arrays](./TRANSLATION_RULES.md#arrays) | `array_values`, `array_slicing`, `array_defined`, `array_field_equality` |
 | The `slices` package, in part | [The slices package](./TRANSLATION_RULES.md#the-slices-package) | `slices_package` |
 | Maps and the `maps` package | [Maps](./TRANSLATION_RULES.md#maps) | `map_values`, `map_nil_panic`, `map_range_mutation`, `maps_package` |
 | Structs and embedding | [Structs](./TRANSLATION_RULES.md#structs) | `struct_copy`, `struct_literal`, `struct_embedding` |

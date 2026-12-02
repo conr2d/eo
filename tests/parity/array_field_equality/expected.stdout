@@ -1,0 +1,7 @@
+{c [map[1:{}] map[]]} {[[1] []]}
+{{c [map[1:{}] map[]]} 2} {rows:[[1] []]}
+recovered: runtime error: comparing uncomparable type main.cfg
+recovered: runtime error: comparing uncomparable type main.grid
+recovered: runtime error: comparing uncomparable type main.wrap
+false
+recovered: runtime error: comparing uncomparable type main.pair
