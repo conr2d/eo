@@ -240,6 +240,7 @@ eo_embed(eo_parity_regexp_vectors VARIABLE nullsubexprDat BASE_DIR ${regexp_vect
 eo_embed(eo_parity_regexp_vectors VARIABLE repetitionDat BASE_DIR ${regexp_vectors_dir} FILES testdata/repetition.dat)
 eo_add_parity_case(method_goroutine ENVIRONMENT EOMAXPROCS=4)
 eo_add_parity_variant(method_goroutine maxprocs1 TIMEOUT 10 ENVIRONMENT EOMAXPROCS=1 GO_ENVIRONMENT GOMAXPROCS=1)
+eo_add_parity_case(multi_value_declarations)
 eo_add_parity_case(multi_value_defer ENVIRONMENT EOMAXPROCS=4)
 eo_add_parity_variant(multi_value_defer maxprocs1 TIMEOUT 10 ENVIRONMENT EOMAXPROCS=1 GO_ENVIRONMENT GOMAXPROCS=1)
 eo_add_parity_case(multi_value_results)
