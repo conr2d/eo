@@ -15,6 +15,8 @@ type Celsius float64
 
 var calls int
 
+var keep *int
+
 func next() int {
 	calls++
 	return calls * 10
@@ -59,4 +61,16 @@ func main() {
 	px := new(xs)
 	(*px)[0] = 7
 	fmt.Println(xs, *px)
+
+	// An untyped value that is not constant takes its default type.
+	i := 3
+	t := new(i > 0)
+	fmt.Printf("%T %v\n", t, *t)
+
+	// A boxed operand: w's address escapes, and new(w) copies its value.
+	w := 1
+	keep = &w
+	cw := new(w)
+	*keep = 2
+	fmt.Println(w, *cw)
 }

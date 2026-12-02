@@ -53,12 +53,15 @@ function(eo_add_parity_test test name known_gap timeout environment)
   endif()
 endfunction()
 
-# eo_add_parity_case(<name> [TIMEOUT <seconds>] [ENVIRONMENT <VAR=value>...])
+# eo_add_parity_case(<name> [TIMEOUT <seconds>] [GO_VERSION <major.minor>]
+#   [ENVIRONMENT <VAR=value>...])
 #
 # Registers parity.<name>.cpp and, with Go, parity.<name>.go. ENVIRONMENT
-# applies to the C++ side. <name>/KNOWN_GAP marks a known C++ gap.
+# applies to the C++ side. GO_VERSION registers the Go test only with that Go
+# or newer, for a case whose main.go needs a newer language version than
+# go.mod's. <name>/KNOWN_GAP marks a known C++ gap.
 function(eo_add_parity_case name)
-  cmake_parse_arguments(PARSE_ARGV 1 arg "" "TIMEOUT" "ENVIRONMENT")
+  cmake_parse_arguments(PARSE_ARGV 1 arg "" "TIMEOUT;GO_VERSION" "ENVIRONMENT")
   if(NOT arg_TIMEOUT)
     set(arg_TIMEOUT 60)
   endif()
@@ -80,7 +83,9 @@ function(eo_add_parity_case name)
   target_link_libraries(eo_parity_${name} PRIVATE eo::main)
 
   eo_add_parity_test(parity.${name}.cpp ${name} KNOWN_GAP ${arg_TIMEOUT} "${arg_ENVIRONMENT}")
-  if(EO_GO_EXECUTABLE)
+  if(EO_GO_EXECUTABLE AND arg_GO_VERSION AND eo_go_minor VERSION_LESS arg_GO_VERSION)
+    message(STATUS "Go reports '${eo_go_version}', not go${arg_GO_VERSION} or newer; skipping parity.${name}.go")
+  elseif(EO_GO_EXECUTABLE)
     eo_add_parity_test(parity.${name}.go ${name} "" ${arg_TIMEOUT} "" GO)
   endif()
 endfunction()
@@ -124,7 +129,7 @@ eo_add_parity_case(eval_order_calls)
 eo_add_parity_case(eval_order_receives)
 eo_add_parity_case(exit_from_goroutine)
 eo_add_parity_case(field_address)
-eo_add_parity_case(new_expression)
+eo_add_parity_case(new_expression GO_VERSION 1.26)
 eo_add_parity_case(fmt_flags)
 eo_add_parity_case(fmt_random)
 eo_add_parity_case(fmt_formatter)
