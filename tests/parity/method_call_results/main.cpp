@@ -1,7 +1,7 @@
-// Calls h(f()) where h is a method, of a struct or of an interface, or a function value: f runs
-// first, and the receiver or the function value is read after it, so a nil pointer receiver or a nil
-// function value panics after f. Go leaves the order unspecified for a nil interface, which this case
-// leaves out.
+// Calls h(f()) where h is a method, of a struct or of an interface, or a function value. A nil
+// function value, and a nil pointer receiver that the method dereferences, panic after f runs, and a
+// call in the receiver runs before f. Go does not order the read of the receiver against f, or a
+// call through a nil interface, so the case prints nothing that depends on them.
 #include <eo/fmt.h>
 
 #include <cstdint>
@@ -79,8 +79,17 @@ auto pair(std::string tag) -> std::tuple<int64_t, std::string> {
   return {1, tag};
 }
 
+auto quiet() -> std::tuple<int64_t, std::string> {
+  return {1, "q"s};
+}
+
 auto two() -> std::tuple<int64_t, int64_t> {
   return {2, 3};
+}
+
+auto next(int64_t n) -> ptr<T> {
+  fmt::Println("next"s, n);
+  return New<T>(T{.n = n});
 }
 
 // waitTwo is a coroutine: it receives from a channel.
@@ -103,8 +112,8 @@ void attempt(std::string name, fn<void()> f) {
 func<> eo_main() {
   ptr<T> p{};
   attempt("value receiver via nil pointer"s, [=]() mutable {
-    fmt::Println(std::apply([&](int64_t _eo_arg_0, std::string _eo_arg_1) { return T::val(*p, _eo_arg_0, _eo_arg_1); },
-      pair("a"s)));
+    fmt::Println(
+      std::apply([&](int64_t _eo_arg_0, std::string _eo_arg_1) { return T::val(*p, _eo_arg_0, _eo_arg_1); }, quiet()));
   });
   attempt("pointer receiver nil"s, [=]() mutable {
     fmt::Println(
@@ -115,17 +124,19 @@ func<> eo_main() {
   attempt("nil func value"s, [=, &fv]() mutable { fmt::Println(std::apply(fv, pair("d"s))); });
 
   auto q = New<T>(T{.n = 1});
-  fmt::Println(std::apply([&](int64_t _eo_arg_0, std::string _eo_arg_1) { return T::val(*q, _eo_arg_0, _eo_arg_1); },
-    [=, &q]() mutable -> std::tuple<int64_t, std::string> {
-      q = New<T>(T{.n = 2});
-      return {5, "x"s};
-    }()));
-  auto v = T{.n = 1};
-  fmt::Println(std::apply([&](int64_t _eo_arg_0, std::string _eo_arg_1) { return T::val(v, _eo_arg_0, _eo_arg_1); },
-    [=, &v]() mutable -> std::tuple<int64_t, std::string> {
-      v.n = 3;
-      return {6, "y"s};
-    }()));
+  fmt::Println(
+    std::apply([&](int64_t _eo_arg_0, std::string _eo_arg_1) { return T::val(*q, _eo_arg_0, _eo_arg_1); }, pair("x"s)));
+  auto v = T{.n = 3};
+  fmt::Println(
+    std::apply([&](int64_t _eo_arg_0, std::string _eo_arg_1) { return T::val(v, _eo_arg_0, _eo_arg_1); }, quiet()));
+  auto _eo_call_0 = next(5);
+  fmt::Println(
+    std::apply([&](int64_t _eo_arg_0, std::string _eo_arg_1) { return T::val(*_eo_call_0, _eo_arg_0, _eo_arg_1); },
+      pair("z"s)));
+  attempt("pointer receiver dereferenced"s, [=]() mutable {
+    std::apply(fmt::Println,
+      std::apply([&](int64_t _eo_arg_0, int64_t _eo_arg_1) { return T::sum(p, _eo_arg_0, _eo_arg_1); }, two()));
+  });
   I i = T{.n = 4};
   fmt::Println(
     std::apply([&](int64_t _eo_arg_0, std::string _eo_arg_1) { return i.val(_eo_arg_0, _eo_arg_1); }, pair("e"s)));

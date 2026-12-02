@@ -1,7 +1,7 @@
-// Calls h(f()) where h is a method, of a struct or of an interface, or a function value: f runs
-// first, and the receiver or the function value is read after it, so a nil pointer receiver or a nil
-// function value panics after f. Go leaves the order unspecified for a nil interface, which this case
-// leaves out.
+// Calls h(f()) where h is a method, of a struct or of an interface, or a function value. A nil
+// function value, and a nil pointer receiver that the method dereferences, panic after f runs, and a
+// call in the receiver runs before f. Go does not order the read of the receiver against f, or a
+// call through a nil interface, so the case prints nothing that depends on them.
 package main
 
 import "fmt"
@@ -28,7 +28,14 @@ func pair(tag string) (int, string) {
 	return 1, tag
 }
 
+func quiet() (int, string) { return 1, "q" }
+
 func two() (int, int) { return 2, 3 }
+
+func next(n int) *T {
+	fmt.Println("next", n)
+	return &T{n: n}
+}
 
 // waitTwo is a coroutine: it receives from a channel.
 func waitTwo(ch chan int) (int, int) {
@@ -43,15 +50,17 @@ func attempt(name string, f func()) {
 
 func main() {
 	var p *T
-	attempt("value receiver via nil pointer", func() { fmt.Println(p.val(pair("a"))) })
+	attempt("value receiver via nil pointer", func() { fmt.Println(p.val(quiet())) })
 	attempt("pointer receiver nil", func() { fmt.Println(p.viaPtr(pair("b"))) })
 	var fv func(int, string) string
 	attempt("nil func value", func() { fmt.Println(fv(pair("d"))) })
 
 	q := &T{n: 1}
-	fmt.Println(q.val(func() (int, string) { q = &T{n: 2}; return 5, "x" }()))
-	v := T{n: 1}
-	fmt.Println(v.val(func() (int, string) { v.n = 3; return 6, "y" }()))
+	fmt.Println(q.val(pair("x")))
+	v := T{n: 3}
+	fmt.Println(v.val(quiet()))
+	fmt.Println(next(5).val(pair("z")))
+	attempt("pointer receiver dereferenced", func() { fmt.Println(p.sum(two())) })
 	var i I = T{n: 4}
 	fmt.Println(i.val(pair("e")))
 	fv = q.viaPtr
