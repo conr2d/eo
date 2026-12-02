@@ -3142,7 +3142,17 @@ A panic in a deferred call during `eo_defer_run` leaves `eo_defer_run`, and the 
 
 Any other `recover()` is unsupported, because a call from inside a deferred function would recover where Go returns nil.
 
-The report of a panic that no goroutine recovers prints the value as `%v` does. Go prints a value that is not an error, a `Stringer`, or of a basic kind as its type and address, such as `(main.T) 0xc000012345`, and adds ` [recovered, repanicked]` for a value raised again. Stderr is not part of parity. `runtime.Goexit` has no mapping.
+The report of a panic that no goroutine recovers prints the value as `%v` does. Go prints a value that is not an error, a `Stringer`, or of a basic kind as its type and address, such as `(main.T) 0xc000012345`, and adds ` [recovered, repanicked]` for a value raised again. Stderr is not part of parity.
+
+#### Goexit
+
+`runtime.Goexit()` translates to `runtime::Goexit()`, from `<eo/panic.h>`, which ends the calling goroutine after running all of its deferred calls, as in Go. It throws an exception that is not a panic: each function that it leaves runs its deferred calls with `eo_defer_panic`, where `recover()` returns nil and does not stop it, and the goroutine then ends without a report. Go's own recovers in the library let it through, as Go's return nil: `fmt`'s recover of a panic in an `Error`, `String`, `GoString`, or `Format` method, and `slog`'s of a panic in a `LogValue` method or a value's printing.
+
+A deferred call that panics during a Goexit replaces it, as in Go. The panic is marked as raised during the Goexit, and when a deferred call recovers it, in the same function or in a caller, the function does not return: the Goexit goes on, as in Go. `sync.OnceFunc`, `OnceValue`, and `OnceValues` raise a `*runtime.PanicNilError` when their function calls Goexit, as Go's `panic(p)` of the nil that their recover returns does, and the first of these panics is raised during the Goexit.
+
+When the main goroutine calls Goexit, the program does not end: its other goroutines run on, and one of them may end it, as with `os.Exit`. When every other goroutine has returned, the program ends with status 2, as Go does, and reports `fatal error: no goroutines (main called runtime.Goexit) - deadlock!`. A goroutine blocked forever, as on a channel that no one sends on, keeps the program running, where Go reports `all goroutines are asleep - deadlock!` and ends with status 2, as with any deadlock (see [Program termination](#program-termination)).
+
+Not covered yet: a C++ exception other than `eo::Panic` that a deferred call throws during a Goexit. Recovered by a caller, it does not carry the mark, and the caller goes on.
 
 ### Blocking operations
 
@@ -3513,7 +3523,6 @@ Examples currently requiring additional canonical rules include:
 - untyped complex constant arguments of `go` and `defer`;
 - goroutine launches of method expressions, interface method calls, and variadic calls, and launches with a nil function value (see [Unfrozen launch forms](./GOROUTINE.md#unfrozen-launch-forms));
 - the forms in [Multiple results not covered yet](#multiple-results-not-covered-yet), such as `a, b = b, a`;
-- `runtime.Goexit` (see [Panic and recover](#panic-and-recover));
 - the forms in [Maps not covered yet](#maps-not-covered-yet);
 - the forms in [Errors not covered yet](#errors-not-covered-yet) and [Formatted printing not covered yet](#formatted-printing-not-covered-yet);
 - the forms in [The math/big package not covered yet](#the-mathbig-package-not-covered-yet);

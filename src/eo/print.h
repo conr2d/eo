@@ -869,6 +869,8 @@ void print_method(printer& p, const T& value, const entry<std::string()>* method
   auto s = std::string{};
   try {
     s = method->fn(&value);
+  } catch (const detail::goexit_signal&) {
+    throw;
   } catch (...) {
     catch_panic(p, value, verb, method->name);
     return;
@@ -889,6 +891,8 @@ void print_formatter(printer& p, const T& value, const entry<void(State, int32_t
   auto state = Pp{&p};
   try {
     method->fn(&value, Pp::_eo_state(state), verb);
+  } catch (const detail::goexit_signal&) {
+    throw;
   } catch (...) {
     catch_panic(p, value, verb, method->name);
   }

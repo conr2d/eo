@@ -865,6 +865,9 @@ auto Value::Resolve(Value v) -> Value {
     }
     auto err = fmt::Errorf("LogValue called too many times on Value of type %T"s, Value::Any(orig));
     return AnyValue(err);
+  } catch (const eo::detail::goexit_signal&) {
+    // Go's recover returns nil during a Goexit, which goes on.
+    throw;
   } catch (...) {
     // Go's deferred recover, which catches a panic in LogValue.
     return AnyValue(fmt::Errorf("LogValue panicked\n%s"s, stack(3, 5)));
@@ -1676,6 +1679,9 @@ void handleState::appendValue(ptr<handleState> s, slog::Value v) {
     if (err != nullptr) {
       handleState::appendError(s, err);
     }
+  } catch (const eo::detail::goexit_signal&) {
+    // Go's recover returns nil during a Goexit, which goes on.
+    throw;
   } catch (...) {
     // Go's deferred recover.
     auto r = eo::detail::panic_value(std::current_exception());

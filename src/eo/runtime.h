@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 //
 #pragma once
+#include <eo/defer.h>
+
 #include <boost/asio/thread_pool.hpp>
 
 #include <exception>
@@ -32,11 +34,12 @@ extern boost::asio::thread_pool execution_context;
 
 namespace detail {
 
-  // Completion handler for goroutines started by go(): a panic ends the program.
+  // Completion handler for goroutines started by go(): a panic ends the program, and a Goexit ends
+  // only the goroutine.
   struct goroutine_completion {
     template<typename... R>
     void operator()(std::exception_ptr eptr, R&&...) const {
-      if (eptr) {
+      if (eptr && !eo::detail::is_goexit(eptr)) {
         fatal_panic(eptr);
       }
     }
