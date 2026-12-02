@@ -129,6 +129,57 @@ void panicDuringCaller() {
   }
 }
 
+// A deferred call calls Goexit during a panic, and a later one panics: the caller recovers that
+// panic, and the Goexit goes on.
+void goexitDuringPanic() {
+  eo_defer_scope;
+  try {
+    auto _eo_defer_arg_0_0 = std::string{"caller of panicking callee still exiting"s};
+    eo_defer([=] { fmt::Println(_eo_defer_arg_0_0); });
+    eo_defer([&] { fmt::Println("caller recovered:"s, recover()); });
+    [&]() {
+      eo_defer_scope;
+      try {
+        eo_defer([&] { panic("after goexit"s); });
+        eo_defer([&] { runtime::Goexit(); });
+        panic("before goexit"s);
+        eo_defer_run;
+      } catch (...) {
+        eo_defer_panic;
+      }
+    }();
+    fmt::Println("unreachable"s);
+    eo_defer_run;
+  } catch (...) {
+    eo_defer_panic;
+  }
+}
+
+// A panic in a function that a deferred call calls during a Goexit, recovered in that function: the
+// deferred call goes on, as in Go, and so does the Goexit after it.
+void recoveredBelow() {
+  eo_defer_scope;
+  try {
+    eo_defer([&] {
+      [&]() {
+        eo_defer_scope;
+        try {
+          eo_defer([&] { fmt::Println("recovered below:"s, recover()); });
+          panic("below"s);
+          eo_defer_run;
+        } catch (...) {
+          eo_defer_panic;
+        }
+      }();
+      fmt::Println("deferred call goes on"s);
+    });
+    runtime::Goexit();
+    eo_defer_run;
+  } catch (...) {
+    eo_defer_panic;
+  }
+}
+
 void printing() {
   fmt::Println("prints"s, loud{});
 }
@@ -159,6 +210,8 @@ func<> eo_main() {
     co_await run("nested"s, nested);
     co_await run("panic during"s, panicDuring);
     co_await run("panic during, caller"s, panicDuringCaller);
+    co_await run("goexit during panic"s, goexitDuringPanic);
+    co_await run("recovered below"s, recoveredBelow);
     co_await run("printing"s, printing);
     co_await run("once"s, []() {
       once();

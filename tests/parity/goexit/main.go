@@ -62,6 +62,32 @@ func panicDuringCaller() {
 	fmt.Println("unreachable")
 }
 
+// A deferred call calls Goexit during a panic, and a later one panics: the caller recovers that
+// panic, and the Goexit goes on.
+func goexitDuringPanic() {
+	defer fmt.Println("caller of panicking callee still exiting")
+	defer func() { fmt.Println("caller recovered:", recover()) }()
+	func() {
+		defer func() { panic("after goexit") }()
+		defer func() { runtime.Goexit() }()
+		panic("before goexit")
+	}()
+	fmt.Println("unreachable")
+}
+
+// A panic in a function that a deferred call calls during a Goexit, recovered in that function: the
+// deferred call goes on, as in Go, and so does the Goexit after it.
+func recoveredBelow() {
+	defer func() {
+		func() {
+			defer func() { fmt.Println("recovered below:", recover()) }()
+			panic("below")
+		}()
+		fmt.Println("deferred call goes on")
+	}()
+	runtime.Goexit()
+}
+
 func printing() {
 	fmt.Println("prints", loud{})
 }
@@ -84,6 +110,8 @@ func main() {
 	run("nested", nested)
 	run("panic during", panicDuring)
 	run("panic during, caller", panicDuringCaller)
+	run("goexit during panic", goexitDuringPanic)
+	run("recovered below", recoveredBelow)
 	run("printing", printing)
 	run("once", func() {
 		once()

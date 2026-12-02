@@ -97,8 +97,12 @@ inline void mark_goexit(const std::exception_ptr& e) {
   }
 }
 
-// Counts a panic when a frame starts running deferred calls for it.
+// Counts a panic when a frame starts running deferred calls for it. A Goexit is not a panic, and Go's
+// runningPanicDefers does not count it.
 inline void begin_panic(const std::exception_ptr& panic) {
+  if (is_goexit(panic)) {
+    return;
+  }
   if (auto* p = find_counted_panic(panic)) {
     if (p->counted) {
       return;
@@ -110,6 +114,9 @@ inline void begin_panic(const std::exception_ptr& panic) {
 
 // Uncounts a panic that was recovered or replaced, or any non-Panic exception when its frame is done.
 inline void end_panic(const std::exception_ptr& panic) {
+  if (is_goexit(panic)) {
+    return;
+  }
   if (auto* p = find_counted_panic(panic)) {
     if (!p->counted) {
       return;
@@ -199,6 +206,9 @@ public:
           state.panic = std::current_exception();
           state.recovered = false;
           state.goexit = is_goexit(state.panic);
+          // A Goexit that replaces a panic is pending from here on, as is one that the replaced
+          // panic was raised during.
+          goexiting = goexiting || state.goexit;
           if (goexiting) {
             mark_goexit(state.panic);
           }
