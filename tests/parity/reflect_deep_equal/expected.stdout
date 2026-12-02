@@ -1,0 +1,46 @@
+ints true
+ints differ false
+int and string false
+nil and nil true
+nil and typed nil false
+typed nils true
+nil and empty slice false
+nil slices true
+slices true
+slices differ false
+slices lengths false
+same NaN slice true
+NaN slices false
+NaN false
+subslices true
+same NaN map true
+NaN maps false
+maps true
+maps keys differ false
+nil and empty map false
+maps of slices false
+slices of maps false
+maps of interfaces false
+arrays true
+arrays differ false
+bytes true
+bytes differ false
+defined bytes true
+defined bytes and bytes false
+cycles true
+cycles differ false
+pointers true
+structs true
+outer true
+outer unexported differs false
+outer any type differs false
+outer array differs false
+outer bytes nil false
+outer func false
+outer same chan true
+outer chans false
+outer nil chans and funcs true
+nil errors true
+errors true
+interfaces in slices true
+interfaces in slices differ false

@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <set>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -1347,6 +1348,257 @@ auto TypeAssert(Value v) -> std::tuple<T, bool> {
     return {T{}, false};
   }
   return {*static_cast<const T*>(v._eo_ptr.get()), true};
+}
+
+// deepequal.go
+
+namespace detail {
+
+  // During deepValueEqual, must keep track of checks that are
+  // in progress. The comparison algorithm assumes that all
+  // checks in progress are true when it reencounters them.
+  // Visited comparisons are stored in a map indexed by visit.
+  using visit = std::tuple<uintptr_t, uintptr_t, const eo::detail::rtype*>;
+
+  // The visited comparisons, and the storage of their values. Go's map keeps the pointers alive, so
+  // no later value can be found at the address of one already visited. A Value from MapIndex or
+  // MapRange holds a copy, which would otherwise be freed and its address reused.
+  struct visited_set {
+    std::set<visit> visits;
+    std::vector<std::shared_ptr<void>> storage;
+  };
+
+  // Tests for deep equality using reflected types. The map argument tracks
+  // comparisons that have already been seen, which allows short circuiting on
+  // recursive types.
+  inline auto deepValueEqual(Value v1, Value v2, visited_set& visited) -> bool {
+    if (!Value::IsValid(v1) || !Value::IsValid(v2)) {
+      return Value::IsValid(v1) == Value::IsValid(v2);
+    }
+    if (v1._eo_typ != v2._eo_typ) {
+      return false;
+    }
+
+    // We want to avoid putting more in the visited map than we need to.
+    // For any possible reference cycle that might be encountered,
+    // hard(v1, v2) needs to return true for at least one of the types in the cycle,
+    // and it's safe and valid to get Value's internal pointer.
+    auto hard = [](const Value& v1, const Value& v2) {
+      switch (Value::kind(v1)) {
+      case eo::detail::rk_pointer:
+      case eo::detail::rk_map:
+      case eo::detail::rk_slice:
+      case eo::detail::rk_interface:
+        // Nil pointers cannot be cyclic. Avoid putting them in the visited map.
+        return !Value::IsNil(v1) && !Value::IsNil(v2);
+      default:
+        return false;
+      }
+    };
+
+    if (hard(v1, v2)) {
+      // A pointer or a map is known by its target or table, as Go's pointer method gives, and a slice
+      // or an interface by the address of its storage, as Go's v.ptr.
+      auto ptrval = [](const Value& v) {
+        switch (Value::kind(v)) {
+        case eo::detail::rk_pointer:
+        case eo::detail::rk_map:
+          return Value::Pointer(v);
+        default:
+          return reinterpret_cast<uintptr_t>(v._eo_ptr.get());
+        }
+      };
+      auto addr1 = ptrval(v1);
+      auto addr2 = ptrval(v2);
+      if (addr1 > addr2) {
+        // Canonicalize order to reduce number of entries in visited.
+        std::swap(addr1, addr2);
+      }
+
+      // Short circuit if references are already seen.
+      auto v = visit{addr1, addr2, v1._eo_typ};
+      if (visited.visits.contains(v)) {
+        return true;
+      }
+
+      // Remember for later.
+      visited.visits.insert(v);
+      visited.storage.push_back(v1._eo_ptr);
+      visited.storage.push_back(v2._eo_ptr);
+    }
+
+    switch (Value::kind(v1)) {
+    case eo::detail::rk_array:
+      for (auto i = int64_t{0}; i < Value::Len(v1); i++) {
+        if (!deepValueEqual(Value::Index(v1, i), Value::Index(v2, i), visited)) {
+          return false;
+        }
+      }
+      return true;
+    case eo::detail::rk_slice:
+      if (Value::IsNil(v1) != Value::IsNil(v2)) {
+        return false;
+      }
+      if (Value::Len(v1) != Value::Len(v2)) {
+        return false;
+      }
+      if (Value::Pointer(v1) == Value::Pointer(v2)) {
+        return true;
+      }
+      // Special case for []byte, which is common. A slice of a defined byte type, which Eo's Bytes
+      // does not cover, is compared by its elements, with the same result.
+      if (v1._eo_typ->elem() == eo::detail::rtype_of<uint8_t>() && v1._eo_typ->get_bytes != nullptr) {
+        auto b1 = Value::Bytes(v1);
+        auto b2 = Value::Bytes(v2);
+        return std::equal(b1.data(), b1.data() + b1.size(), b2.data());
+      }
+      for (auto i = int64_t{0}; i < Value::Len(v1); i++) {
+        if (!deepValueEqual(Value::Index(v1, i), Value::Index(v2, i), visited)) {
+          return false;
+        }
+      }
+      return true;
+    case eo::detail::rk_interface:
+      if (Value::IsNil(v1) || Value::IsNil(v2)) {
+        return Value::IsNil(v1) == Value::IsNil(v2);
+      }
+      return deepValueEqual(Value::Elem(v1), Value::Elem(v2), visited);
+    case eo::detail::rk_pointer:
+      if (Value::Pointer(v1) == Value::Pointer(v2)) {
+        return true;
+      }
+      return deepValueEqual(Value::Elem(v1), Value::Elem(v2), visited);
+    case eo::detail::rk_struct: {
+      if (!v1._eo_typ->opaque_uncomparable.empty()) {
+        panic_not_covered("DeepEqual of " + v1._eo_typ->string());
+      }
+      for (auto i = int64_t{0}, n = Value::NumField(v1); i < n; i++) {
+        if (!deepValueEqual(Value::Field(v1, i), Value::Field(v2, i), visited)) {
+          return false;
+        }
+      }
+      return true;
+    }
+    case eo::detail::rk_map: {
+      if (Value::IsNil(v1) != Value::IsNil(v2)) {
+        return false;
+      }
+      if (Value::Len(v1) != Value::Len(v2)) {
+        return false;
+      }
+      if (Value::Pointer(v1) == Value::Pointer(v2)) {
+        return true;
+      }
+      auto iter = Value::MapRange(v1);
+      while (MapIter::Next(iter)) {
+        auto val1 = MapIter::Value(iter);
+        auto val2 = Value::MapIndex(v2, MapIter::Key(iter));
+        if (!Value::IsValid(val1) || !Value::IsValid(val2) || !deepValueEqual(val1, val2, visited)) {
+          return false;
+        }
+      }
+      return true;
+    }
+    case eo::detail::rk_func:
+      if (Value::IsNil(v1) && Value::IsNil(v2)) {
+        return true;
+      }
+      // Can't do better than this:
+      return false;
+    case eo::detail::rk_int:
+    case eo::detail::rk_int8:
+    case eo::detail::rk_int16:
+    case eo::detail::rk_int32:
+    case eo::detail::rk_int64:
+      return Value::Int(v1) == Value::Int(v2);
+    case eo::detail::rk_uint:
+    case eo::detail::rk_uint8:
+    case eo::detail::rk_uint16:
+    case eo::detail::rk_uint32:
+    case eo::detail::rk_uint64:
+    case eo::detail::rk_uintptr:
+      return Value::Uint(v1) == Value::Uint(v2);
+    case eo::detail::rk_string:
+      return Value::String(v1) == Value::String(v2);
+    case eo::detail::rk_bool:
+      return Value::Bool(v1) == Value::Bool(v2);
+    case eo::detail::rk_float32:
+    case eo::detail::rk_float64:
+      return Value::Float(v1) == Value::Float(v2);
+    default:
+      // Normal equality suffices. A mapped library type without a field table, whose kind Eo
+      // reports as Invalid, has no equality to use.
+      if (v1._eo_typ->equal == nullptr) {
+        panic_not_covered("DeepEqual of " + v1._eo_typ->string());
+      }
+      return v1._eo_typ->equal(v1._eo_ptr.get(), v2._eo_ptr.get());
+    }
+  }
+
+} // namespace detail
+
+// DeepEqual reports whether x and y are “deeply equal,” defined as follows.
+// Two values of identical type are deeply equal if one of the following cases applies.
+// Values of distinct types are never deeply equal.
+//
+// Array values are deeply equal when their corresponding elements are deeply equal.
+//
+// Struct values are deeply equal if their corresponding fields,
+// both exported and unexported, are deeply equal.
+//
+// Func values are deeply equal if both are nil; otherwise they are not deeply equal.
+//
+// Interface values are deeply equal if they hold deeply equal concrete values.
+//
+// Map values are deeply equal when all of the following are true:
+// they are both nil or both non-nil, they have the same length,
+// and either they are the same map object or their corresponding keys
+// (matched using Go equality) map to deeply equal values.
+//
+// Pointer values are deeply equal if they are equal using Go's == operator
+// or if they point to deeply equal values.
+//
+// Slice values are deeply equal when all of the following are true:
+// they are both nil or both non-nil, they have the same length,
+// and either they point to the same initial entry of the same underlying array
+// (that is, &x[0] == &y[0]) or their corresponding elements (up to length) are deeply equal.
+// Note that a non-nil empty slice and a nil slice (for example, []byte{} and []byte(nil))
+// are not deeply equal.
+//
+// Other values - numbers, bools, strings, and channels - are deeply equal
+// if they are equal using Go's == operator.
+//
+// In general DeepEqual is a recursive relaxation of Go's == operator.
+// However, this idea is impossible to implement without some inconsistency.
+// Specifically, it is possible for a value to be unequal to itself,
+// either because it is of func type (uncomparable in general)
+// or because it is a floating-point NaN value (not equal to itself in floating-point comparison),
+// or because it is an array, struct, or interface containing
+// such a value.
+// On the other hand, pointer values are always equal to themselves,
+// even if they point at or contain such problematic values,
+// because they compare equal using Go's == operator, and that
+// is a sufficient condition to be deeply equal, regardless of content.
+// DeepEqual has been defined so that the same short-cut applies
+// to slices and maps: if x and y are the same slice or the same map,
+// they are deeply equal regardless of content.
+//
+// As DeepEqual traverses the data values it may find a cycle. The
+// second and subsequent times that DeepEqual compares two pointer
+// values that have been compared before, it treats the values as
+// equal rather than examining the values to which they point.
+// This ensures that DeepEqual terminates.
+inline auto DeepEqual(const any& x, const any& y) -> bool {
+  if (x == nullptr || y == nullptr) {
+    return x == y;
+  }
+  auto v1 = ValueOf(x);
+  auto v2 = ValueOf(y);
+  if (v1._eo_typ != v2._eo_typ) {
+    return false;
+  }
+  auto visited = detail::visited_set{};
+  return detail::deepValueEqual(v1, v2, visited);
 }
 
 // fmt prints a Value operand as the value it holds, as Go's printArg does. A Value inside another
