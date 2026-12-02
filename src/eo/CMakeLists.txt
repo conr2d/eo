@@ -1,4 +1,14 @@
-add_library(eo STATIC context.cpp math/rand.cpp os.cpp runtime.cpp syscall.cpp time.cpp)
+add_library(
+  eo
+  STATIC
+    context.cpp
+    math/rand.cpp
+    os.cpp
+    regexp/regexp.cpp
+    regexp/syntax.cpp
+    runtime.cpp
+    syscall.cpp
+    time.cpp)
 
 target_include_directories(eo PUBLIC ${PROJECT_SOURCE_DIR}/src ${Boost_INCLUDE_DIRS})
 target_link_libraries(eo PUBLIC fmt::fmt Threads::Threads)
