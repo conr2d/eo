@@ -19,6 +19,7 @@ maps true
 maps keys differ false
 nil and empty map false
 maps of slices false
+slices of maps false
 maps of interfaces false
 arrays true
 arrays differ false

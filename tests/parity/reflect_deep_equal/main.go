@@ -62,6 +62,9 @@ func main() {
 	check("maps of slices",
 		map[string][]int{"a": {1}, "b": {2}, "c": {3}, "d": {4}},
 		map[string][]int{"a": {1}, "b": {2}, "c": {3}, "d": {5}})
+	check("slices of maps",
+		[]map[int]any{{0: "x"}, {0: "x"}},
+		[]map[int]any{{0: "x"}, {0: "y"}})
 	check("maps of interfaces",
 		map[string]any{"a": []int{1}, "b": []int{2}, "c": []int{3}, "d": []int{4}},
 		map[string]any{"a": []int{1}, "b": []int{2}, "c": []int{3}, "d": []int{5}})

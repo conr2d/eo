@@ -1526,7 +1526,11 @@ namespace detail {
     case eo::detail::rk_float64:
       return Value::Float(v1) == Value::Float(v2);
     default:
-      // Normal equality suffices
+      // Normal equality suffices. A mapped library type without a field table, whose kind Eo
+      // reports as Invalid, has no equality to use.
+      if (v1._eo_typ->equal == nullptr) {
+        panic_not_covered("DeepEqual of " + v1._eo_typ->string());
+      }
       return v1._eo_typ->equal(v1._eo_ptr.get(), v2._eo_ptr.get());
     }
   }

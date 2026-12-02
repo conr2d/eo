@@ -103,6 +103,9 @@ func<> eo_main() {
       {"b"s, slice<int64_t>::of({2})},
       {"c"s, slice<int64_t>::of({3})},
       {"d"s, slice<int64_t>::of({5})}}));
+  check("slices of maps"s,
+    slice<map<int64_t, any>>::of({map<int64_t, any>::of({{0, "x"s}}), map<int64_t, any>::of({{0, "x"s}})}),
+    slice<map<int64_t, any>>::of({map<int64_t, any>::of({{0, "x"s}}), map<int64_t, any>::of({{0, "y"s}})}));
   check("maps of interfaces"s,
     map<std::string, any>::of({{"a"s, slice<int64_t>::of({1})},
       {"b"s, slice<int64_t>::of({2})},
