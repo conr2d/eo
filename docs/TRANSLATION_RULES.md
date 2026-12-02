@@ -2674,6 +2674,12 @@ Go's `math/bits` maps to the namespace `bits` from `<eo/math/bits.h>`. It covers
 
 Go's `uint` is `uint64_t`, and its `int` results are `int64_t`. Two results are a `std::tuple`, so `sum, carry := bits.Add64(x, y, 0)` is `auto [sum, carry] = bits::Add64(x, y, 0);`. A negative `RotateLeft` count rotates right. `Div` and `Rem` panic with `runtime error: integer divide by zero` for a zero divisor, as Go's do. `Div` also panics with `runtime error: integer overflow` when the quotient does not fit, and `Rem` does not.
 
+### The math/rand package
+
+Go's `math/rand` maps, in part, to the namespace `math::rand` from `<eo/math/rand.h>`, since `rand` is the namespace of [crypto/rand](#the-cryptorand-cryptoelliptic-and-cryptoecdsa-packages): `rand.Float64()` is `math::rand::Float64()`. It covers the top-level functions `Int63`, `Int`, `Intn`, `Int63n`, and `Float64`. Go's `int` is `int64_t`, so `Intn` takes an `int64_t`, `Int` and `Intn` return one, and `Float64` returns a `double` in [0, 1), never 1. `Intn` and `Int63n` panic with `invalid argument to Intn` and `invalid argument to Int63n` for a bound that is not positive, as Go's do.
+
+Go seeds these functions at random since Go 1.20, so a program cannot depend on their sequence, and Eo's source, a Mersenne Twister for each thread seeded from `std::random_device`, gives a different one. Parity cases print only properties of the results. Not covered yet: `rand.Seed`, `rand.New` and `rand.NewSource` with their `Rand` and `Source` types, whose seeded sequences a program can depend on, and the other functions, such as `Perm`, `Shuffle`, `Uint64`, and `Float32`.
+
 ### The hash package
 
 Go's `hash` maps to the namespace `hash` from `<eo/hash.h>`. It covers every interface of the package: `Hash`, `Hash32`, `Hash64`, `Cloner`, and `XOF`. They are [interface values](#interface-values), whose methods are called as members, as in `h.Sum(nullptr)`, and an embedded interface is spelled out as its methods, so a `hash::Hash` converts to an `io::Writer`. `Size` and `BlockSize` return `int64_t`, and `Clone` returns `std::tuple<hash::Cloner, error>`. A translated type implements one by declaring the methods in its method set.
