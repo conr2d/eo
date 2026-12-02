@@ -460,6 +460,26 @@ fmt::Println(_eo_call_3, _eo_call_6);
 
 The temporary is initialized from the left operand, and it is declared where the `&&` or `||` would be saved. A `&&` assigns the right operand when the temporary is `true`, and a `||` when it is `false`. The right operand's temporaries are declared inside the `if`. The form applies when the `&&` or `||` is nested, and also when it is the whole full expression, as in `ok` above or the condition of an `if`, which then tests the temporary: `if (_eo_call_0) {`.
 
+A right operand that contains a `co_await` takes this form too, even when it needs no temporary. GCC 13, which builds Eo in CI, stops with an internal compiler error in `lower_stmt` when the left operand of such an `&&` or `||` creates a temporary that has a destructor, such as the `std::string` arguments of `name("a"s) == "a"s`. Clang compiles it. The form keeps the `co_await` out of the left operand's full expression. It applies whatever the left operand is, so the translation does not depend on which of its temporaries have destructors. A `co_await` in the left operand needs nothing more.
+
+```go
+if name("a") == "a" && ready(ch) {
+	fmt.Println("ready")
+}
+```
+
+```cpp
+auto _eo_call_0 = name("a"s) == "a"s;
+if (_eo_call_0) {
+  _eo_call_0 = co_await ready(ch);
+}
+if (_eo_call_0) {
+  fmt::Println("ready"s);
+}
+```
+
+A chain such as `a && b && c` is `(a && b) && c`: when `b` and `c` suspend, the inner `&&` takes the form with its own temporary, and the outer one starts from it, `auto _eo_call_1 = _eo_call_0;`. Moving the right operand into the `if` does not change what Go observes: the left operand still runs first, and the right one only when the left one does not decide the result.
+
 #### Positions that no statement can precede
 
 A temporary must be declared before the expression that uses it. These positions have no place for a statement, so they take another form when they need temporaries. The init statement of a three-clause `for` loop is not one of them: its temporaries go immediately before the `for` statement.
