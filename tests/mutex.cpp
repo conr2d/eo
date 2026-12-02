@@ -13,6 +13,7 @@
 #include <mutex>
 #include <stdexcept>
 #include <thread>
+#include <utility>
 
 // Lets a test wait until goroutines are queued in a lock, so that handoff order is deterministic.
 struct eo::sync::detail::probe {

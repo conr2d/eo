@@ -22,8 +22,8 @@ namespace eo::sync {
 //
 // A Mutex cannot be copied, as Go's vet requires. It can be moved, so that a Go literal &T{...} of a
 // struct that holds one, which is New<T>(T{...}), moves the literal into its allocation. The moved
-// Mutex keeps whether it is locked. A goroutine waiting for it holds its address, so moving a Mutex
-// with waiters is a fatal error.
+// Mutex keeps whether it is locked. The goroutines that wait for a Mutex, and later unlock it, use
+// the source, so moving a Mutex with waiters is a fatal error.
 struct Mutex {
   Mutex() = default;
   Mutex(const Mutex&) = delete;
