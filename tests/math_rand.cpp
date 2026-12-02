@@ -35,6 +35,20 @@ void test_Int63n_range() {
   }
 }
 
+void test_Float64_range() {
+  for (int i = 0; i < 1000; ++i) {
+    auto value = eo::math::rand::Float64();
+    check(0 <= value && value < 1, "Float64 result must remain within [0, 1)");
+  }
+}
+
+void test_Int63_non_negative() {
+  for (int i = 0; i < 1000; ++i) {
+    check(eo::math::rand::Int63() >= 0, "Int63 result must be non-negative");
+    check(eo::math::rand::Int() >= 0, "Int result must be non-negative");
+  }
+}
+
 void test_non_positive_bounds_throw() {
   check_throws([]() { eo::math::rand::Intn(0); }, "Intn must reject zero bounds");
   check_throws([]() { eo::math::rand::Intn(-1); }, "Intn must reject negative bounds");
@@ -45,5 +59,7 @@ void test_non_positive_bounds_throw() {
 int main() {
   test_Intn_range();
   test_Int63n_range();
+  test_Float64_range();
+  test_Int63_non_negative();
   test_non_positive_bounds_throw();
 }

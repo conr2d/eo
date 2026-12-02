@@ -1,0 +1,4 @@
+in range: true
+every value of Intn(7): [true true true true true true true]
+Intn(0): invalid argument to Intn
+Int63n(-1): invalid argument to Int63n
