@@ -18,7 +18,7 @@ Each area below has a canonical rule and at least one [parity case](../tests/par
 | Area | Rules | Parity cases include |
 |---|---|---|
 | Basic types, arithmetic, conversions, constants | [Basic types](./TRANSLATION_RULES.md#basic-types) | `integer_arithmetic`, `integer_panic_recover`, `constants` |
-| Evaluation order | [Evaluation order](./TRANSLATION_RULES.md#evaluation-order) | `eval_order_calls`, `eval_order_receives` |
+| Evaluation order | [Evaluation order](./TRANSLATION_RULES.md#evaluation-order) | `eval_order_calls`, `eval_order_receives`, `coroutine_list_temporaries` |
 | Identifiers | [Identifier mapping](./TRANSLATION_RULES.md#identifier-mapping) | `redeclared_names`, `struct_names` |
 | Strings | [Strings](./TRANSLATION_RULES.md#strings) | `string_bytes`, `string_index_panic`, `string_index_recover` |
 | Slices | [Slices](./TRANSLATION_RULES.md#slices) | `slice_alias`, `slice_element_address`, `slice_index_recover` |
