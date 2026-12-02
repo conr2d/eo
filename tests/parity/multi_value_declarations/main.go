@@ -73,6 +73,29 @@ func main() {
 	hooks[0]()
 	fmt.Println(bx, by)
 
+	// Temporaries: a var with the blank identifier, and a new boxed variable.
+	var _, v = f("var", 0), "v"
+	fmt.Println(v, calls)
+	nb, bx := 2, 7
+	keep = &nb
+	fmt.Println(*keep, bx)
+
+	// Temporaries: _ in the middle, and a variable that a function on the right reads.
+	msg := "old"
+	read := func() string { return msg }
+	msg, _, got := "new", f("mid", 0), read()
+	fmt.Println(msg, got, calls)
+
+	// Separate declarations: only x is renamed, because the statement reads the outer x.
+	{
+		x, y := 1, x
+		fmt.Println(x, y)
+	}
+
+	// All blank: each operand is still evaluated, in order.
+	var _, _ = f("p", 0), f("q", 0)
+	fmt.Println(calls)
+
 	// Temporaries: a panic on the right leaves the reused variable unchanged.
 	fmt.Println(partial())
 }

@@ -99,6 +99,37 @@ func<> eo_main() {
   eo::at(hooks, 0)();
   fmt::Println(*bx, by);
 
+  // Temporaries: a var with the blank identifier, and a new boxed variable.
+  auto [_eo_value_6, _eo_value_7] = std::tuple<int64_t, std::string>{f("var"s, 0), "v"s};
+  auto v = _eo_value_7;
+  fmt::Println(v, calls);
+  auto [_eo_value_8, _eo_value_9] = std::tuple<int64_t, int64_t>{2, 7};
+  auto nb = New<int64_t>(_eo_value_8);
+  *bx = _eo_value_9;
+  keep = nb;
+  fmt::Println(*keep, *bx);
+
+  // Temporaries: _ in the middle, and a variable that a function on the right reads.
+  auto msg = "old"s;
+  auto read = [=, &msg]() mutable -> std::string { return msg; };
+  auto [_eo_value_10, _eo_value_11, _eo_value_12] =
+    std::tuple<std::string, int64_t, std::string>{"new"s, f("mid"s, 0), read()};
+  msg = _eo_value_10;
+  auto got = _eo_value_12;
+  fmt::Println(msg, got, calls);
+
+  // Separate declarations: only x is renamed, because the statement reads the outer x.
+  {
+    auto _eo_shadow_x = int64_t{1};
+    auto y = x;
+    fmt::Println(_eo_shadow_x, y);
+  }
+
+  // All blank: each operand is still evaluated, in order.
+  static_cast<void>(f("p"s, 0));
+  static_cast<void>(f("q"s, 0));
+  fmt::Println(calls);
+
   // Temporaries: a panic on the right leaves the reused variable unchanged.
   fmt::Println(partial());
   co_return;

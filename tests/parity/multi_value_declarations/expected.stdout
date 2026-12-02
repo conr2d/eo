@@ -9,5 +9,10 @@ s 114 1.5
 10 1
 9 [a b blank]
 6 1
+v [a b blank var]
+2 7
+new old [a b blank var mid]
+1 10
+[a b blank var mid p q]
 recovered: boom
 1
