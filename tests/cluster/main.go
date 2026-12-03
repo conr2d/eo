@@ -24,6 +24,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"syscall"
+	"time"
 )
 
 // proc is one node's process.
@@ -44,6 +46,9 @@ func start(path string, id, size int) (*proc, error) {
 		return nil, err
 	}
 	cmd.Stderr = os.Stderr
+	// Kill the node when the coordinator dies, so that a node stuck in a loop does not outlive a run that
+	// a timeout has killed.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
@@ -69,9 +74,20 @@ func (p *proc) do(command string) ([]string, error) {
 	}
 }
 
+// stop closes the node's input, and kills the node if it has not exited 10 seconds later.
 func (p *proc) stop() {
 	p.in.Close()
-	p.cmd.Wait()
+	done := make(chan struct{})
+	go func() {
+		p.cmd.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		p.cmd.Process.Kill()
+		<-done
+	}
 }
 
 type message struct {
