@@ -71,6 +71,166 @@ auto TestUnstableAcceptInProgress(ptr<testing::T> t) -> func<>;
 auto TestUnstableStableTo(ptr<testing::T> t) -> func<>;
 auto TestUnstableTruncateAndAppend(ptr<testing::T> t) -> func<>;
 
+// node_test.go
+auto readyWithTimeout(Node n) -> func<Ready>;
+auto TestNodeStep(ptr<testing::T> t) -> func<>;
+auto TestNodeStepUnblock(ptr<testing::T> t) -> func<>;
+auto TestNodePropose(ptr<testing::T> t) -> func<>;
+
+struct ignoreSizeHintMemStorage;
+
+struct ignoreSizeHintMemStorage {
+  static constexpr std::string_view _eo_name = "raft.ignoreSizeHintMemStorage";
+
+  ptr<_eo_package::MemoryStorage> MemoryStorage{};
+
+  static constexpr eo::field _eo_fields[] = {{.embedded = true}};
+
+  auto operator==(const ignoreSizeHintMemStorage&) const -> bool = default;
+
+  static auto Entries(ptr<ignoreSizeHintMemStorage> s,
+    uint64_t lo,
+    uint64_t hi,
+    uint64_t _eo_arg_2) -> func<std::tuple<slice<ptr<pb::Entry>>, error>>;
+  static auto Append(ignoreSizeHintMemStorage _eo_receiver, slice<ptr<pb::Entry>> entries) -> func<error>;
+  static auto ApplySnapshot(ignoreSizeHintMemStorage _eo_receiver, ptr<pb::Snapshot> snap) -> func<error>;
+  static auto Compact(ignoreSizeHintMemStorage _eo_receiver, uint64_t compactIndex) -> func<error>;
+  static auto CreateSnapshot(ignoreSizeHintMemStorage _eo_receiver,
+    uint64_t i,
+    ptr<pb::ConfState> cs,
+    slice<uint8_t> data) -> func<std::tuple<ptr<pb::Snapshot>, error>>;
+  static auto FirstIndex(ignoreSizeHintMemStorage _eo_receiver) -> func<std::tuple<uint64_t, error>>;
+  static auto InitialState(
+    ignoreSizeHintMemStorage _eo_receiver) -> std::tuple<ptr<pb::HardState>, ptr<pb::ConfState>, error>;
+  static auto LastIndex(ignoreSizeHintMemStorage _eo_receiver) -> func<std::tuple<uint64_t, error>>;
+  static auto Lock(ignoreSizeHintMemStorage _eo_receiver) -> func<>;
+  static auto SetHardState(ignoreSizeHintMemStorage _eo_receiver, ptr<pb::HardState> st) -> func<error>;
+  static auto Snapshot(ignoreSizeHintMemStorage _eo_receiver) -> func<std::tuple<ptr<pb::Snapshot>, error>>;
+  static auto Term(ignoreSizeHintMemStorage _eo_receiver, uint64_t i) -> func<std::tuple<uint64_t, error>>;
+  static auto TryLock(ignoreSizeHintMemStorage _eo_receiver) -> bool;
+  static void Unlock(ignoreSizeHintMemStorage _eo_receiver);
+  static auto firstIndex(ignoreSizeHintMemStorage _eo_receiver) -> uint64_t;
+  static auto lastIndex(ignoreSizeHintMemStorage _eo_receiver) -> uint64_t;
+
+  using _eo_methods = eo::methods<eo::method<&ignoreSizeHintMemStorage::Entries, "Entries">,
+    eo::method<&ignoreSizeHintMemStorage::Append, "Append">,
+    eo::method<&ignoreSizeHintMemStorage::ApplySnapshot, "ApplySnapshot">,
+    eo::method<&ignoreSizeHintMemStorage::Compact, "Compact">,
+    eo::method<&ignoreSizeHintMemStorage::CreateSnapshot, "CreateSnapshot">,
+    eo::method<&ignoreSizeHintMemStorage::FirstIndex, "FirstIndex">,
+    eo::method<&ignoreSizeHintMemStorage::InitialState, "InitialState">,
+    eo::method<&ignoreSizeHintMemStorage::LastIndex, "LastIndex">,
+    eo::method<&ignoreSizeHintMemStorage::Lock, "Lock">,
+    eo::method<&ignoreSizeHintMemStorage::SetHardState, "SetHardState">,
+    eo::method<&ignoreSizeHintMemStorage::Snapshot, "Snapshot">,
+    eo::method<&ignoreSizeHintMemStorage::Term, "Term">,
+    eo::method<&ignoreSizeHintMemStorage::TryLock, "TryLock">,
+    eo::method<&ignoreSizeHintMemStorage::Unlock, "Unlock">,
+    eo::method<&ignoreSizeHintMemStorage::firstIndex, "firstIndex">,
+    eo::method<&ignoreSizeHintMemStorage::lastIndex, "lastIndex">>;
+};
+
+auto TestDisableProposalForwarding(ptr<testing::T> t) -> func<>;
+auto TestNodeReadIndexToOldLeader(ptr<testing::T> t) -> func<>;
+auto TestNodeProposeConfig(ptr<testing::T> t) -> func<>;
+auto TestNodeProposeAddDuplicateNode(ptr<testing::T> t) -> func<>;
+auto TestBlockProposal(ptr<testing::T> t) -> func<>;
+auto TestNodeTick(ptr<testing::T> t) -> func<>;
+auto TestNodeStop(ptr<testing::T> t) -> func<>;
+auto TestNodeStart(ptr<testing::T> t) -> func<>;
+auto TestNodeRestart(ptr<testing::T> t) -> func<>;
+auto TestNodeRestartFromSnapshot(ptr<testing::T> t) -> func<>;
+auto TestNodeAdvance(ptr<testing::T> t) -> func<>;
+auto TestSoftStateEqual(ptr<testing::T> t) -> func<>;
+auto TestIsHardStateEqual(ptr<testing::T> t) -> func<>;
+auto TestAppendPagination(ptr<testing::T> t) -> func<>;
+auto TestCommitPagination(ptr<testing::T> t) -> func<>;
+auto TestCommitPaginationWithAsyncStorageWrites(ptr<testing::T> t) -> func<>;
+auto TestNodeCommitPaginationAfterRestart(ptr<testing::T> t) -> func<>;
+
+// node_util_test.go
+struct nodeTestHarness;
+
+struct nodeTestHarness {
+  static constexpr std::string_view _eo_name = "raft.nodeTestHarness";
+
+  ptr<_eo_package::node> node{};
+  ptr<testing::T> t{};
+
+  static constexpr eo::field _eo_fields[] = {{.embedded = true}, {}};
+
+  auto operator==(const nodeTestHarness&) const -> bool = default;
+
+  static void Debug(ptr<nodeTestHarness> l, slice<any> v);
+  static void Debugf(ptr<nodeTestHarness> l, std::string format, slice<any> v);
+  static void Error(ptr<nodeTestHarness> l, slice<any> v);
+  static void Errorf(ptr<nodeTestHarness> l, std::string format, slice<any> v);
+  static void Info(ptr<nodeTestHarness> l, slice<any> v);
+  static void Infof(ptr<nodeTestHarness> l, std::string format, slice<any> v);
+  static void Warning(ptr<nodeTestHarness> l, slice<any> v);
+  static void Warningf(ptr<nodeTestHarness> l, std::string format, slice<any> v);
+  static void Fatal(ptr<nodeTestHarness> l, slice<any> v);
+  static void Fatalf(ptr<nodeTestHarness> l, std::string format, slice<any> v);
+  static void Panic(ptr<nodeTestHarness> l, slice<any> v);
+  static void Panicf(ptr<nodeTestHarness> l, std::string format, slice<any> v);
+  static auto Advance(nodeTestHarness _eo_receiver) -> func<>;
+  static auto ApplyConfChange(nodeTestHarness _eo_receiver, pb::ConfChangeI cc) -> func<ptr<pb::ConfState>>;
+  static auto Campaign(nodeTestHarness _eo_receiver, context::Context ctx) -> func<error>;
+  static auto ForgetLeader(nodeTestHarness _eo_receiver, context::Context ctx) -> func<error>;
+  static auto Propose(nodeTestHarness _eo_receiver, context::Context ctx, slice<uint8_t> data) -> func<error>;
+  static auto ProposeConfChange(nodeTestHarness _eo_receiver, context::Context ctx, pb::ConfChangeI cc) -> func<error>;
+  static auto ReadIndex(nodeTestHarness _eo_receiver, context::Context ctx, slice<uint8_t> rctx) -> func<error>;
+  static auto Ready(nodeTestHarness _eo_receiver) -> chan<_eo_package::Ready>;
+  static auto ReportSnapshot(nodeTestHarness _eo_receiver, uint64_t id, SnapshotStatus status) -> func<>;
+  static auto ReportUnreachable(nodeTestHarness _eo_receiver, uint64_t id) -> func<>;
+  static auto Status(nodeTestHarness _eo_receiver) -> func<_eo_package::Status>;
+  static auto Step(nodeTestHarness _eo_receiver, context::Context ctx, ptr<pb::Message> m) -> func<error>;
+  static auto Stop(nodeTestHarness _eo_receiver) -> func<>;
+  static void Tick(nodeTestHarness _eo_receiver);
+  static auto TransferLeadership(
+    nodeTestHarness _eo_receiver, context::Context ctx, uint64_t lead, uint64_t transferee) -> func<>;
+  static auto run(nodeTestHarness _eo_receiver) -> func<>;
+  static auto step(nodeTestHarness _eo_receiver, context::Context ctx, ptr<pb::Message> m) -> func<error>;
+  static auto stepWait(nodeTestHarness _eo_receiver, context::Context ctx, ptr<pb::Message> m) -> func<error>;
+  static auto stepWithWaitOption(
+    nodeTestHarness _eo_receiver, context::Context ctx, ptr<pb::Message> m, bool wait) -> func<error>;
+
+  using _eo_methods = eo::methods<eo::method<&nodeTestHarness::Debug, "Debug">,
+    eo::method<&nodeTestHarness::Debugf, "Debugf">,
+    eo::method<&nodeTestHarness::Error, "Error">,
+    eo::method<&nodeTestHarness::Errorf, "Errorf">,
+    eo::method<&nodeTestHarness::Info, "Info">,
+    eo::method<&nodeTestHarness::Infof, "Infof">,
+    eo::method<&nodeTestHarness::Warning, "Warning">,
+    eo::method<&nodeTestHarness::Warningf, "Warningf">,
+    eo::method<&nodeTestHarness::Fatal, "Fatal">,
+    eo::method<&nodeTestHarness::Fatalf, "Fatalf">,
+    eo::method<&nodeTestHarness::Panic, "Panic">,
+    eo::method<&nodeTestHarness::Panicf, "Panicf">,
+    eo::method<&nodeTestHarness::Advance, "Advance">,
+    eo::method<&nodeTestHarness::ApplyConfChange, "ApplyConfChange">,
+    eo::method<&nodeTestHarness::Campaign, "Campaign">,
+    eo::method<&nodeTestHarness::ForgetLeader, "ForgetLeader">,
+    eo::method<&nodeTestHarness::Propose, "Propose">,
+    eo::method<&nodeTestHarness::ProposeConfChange, "ProposeConfChange">,
+    eo::method<&nodeTestHarness::ReadIndex, "ReadIndex">,
+    eo::method<&nodeTestHarness::Ready, "Ready">,
+    eo::method<&nodeTestHarness::ReportSnapshot, "ReportSnapshot">,
+    eo::method<&nodeTestHarness::ReportUnreachable, "ReportUnreachable">,
+    eo::method<&nodeTestHarness::Status, "Status">,
+    eo::method<&nodeTestHarness::Step, "Step">,
+    eo::method<&nodeTestHarness::Stop, "Stop">,
+    eo::method<&nodeTestHarness::Tick, "Tick">,
+    eo::method<&nodeTestHarness::TransferLeadership, "TransferLeadership">,
+    eo::method<&nodeTestHarness::run, "run">,
+    eo::method<&nodeTestHarness::step, "step">,
+    eo::method<&nodeTestHarness::stepWait, "stepWait">,
+    eo::method<&nodeTestHarness::stepWithWaitOption, "stepWithWaitOption">>;
+};
+
+auto newNodeTestHarness(context::Context ctx, ptr<testing::T> t, ptr<Config> cfg, slice<Peer> peers)
+  -> func<std::tuple<context::Context, fn<void()>, ptr<nodeTestHarness>>>;
+
 // raft_flow_control_test.go
 auto TestMsgAppFlowControlFull(ptr<testing::T> t) -> func<>;
 auto TestMsgAppFlowControlMoveForward(ptr<testing::T> t) -> func<>;

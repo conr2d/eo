@@ -24,6 +24,10 @@ own datadriven scenarios.
 - `tests/<name>` holds a Go program, `main.go`, that uses upstream packages, and its translation in
   `tests/<name>/cpp`. The test builds both and requires the same stdout and exit code. `go.work`
   puts the test module and raft in one workspace.
+- `tests/unit` runs the translations of raft's `_test.go` files, `raft/*_test.cpp`, against
+  `go test` on the same tests. As `go test` does, it builds package raft again with them, as the
+  library `raft_testing` with `RAFT_TESTING` defined, which declares the methods that the test files
+  add to raft's types, so a program that is not a test does not have them.
 - `tests/cluster` runs Go and C++ nodes in one cluster. `tests/cluster/node` is a raft node that
   reads commands on its standard input, and `tests/cluster/node/cpp` is its translation.
   `tests/cluster/main.go`, which is not translated, starts a process for each node, routes the

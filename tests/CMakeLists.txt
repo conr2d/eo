@@ -60,7 +60,8 @@ raft_add_test(testify)
 # The cluster test: nodes of the Go program cluster/node and of its translation, in cluster/node/cpp,
 # in one cluster, driven by cluster/main.go. See cluster.cmake.
 file(MAKE_DIRECTORY ${RAFT_INCLUDE_DIR}/${RAFT_TEST_MODULE}/cluster)
-file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/cluster/node/cpp ${RAFT_INCLUDE_DIR}/${RAFT_TEST_MODULE}/cluster/node SYMBOLIC)
+file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/cluster/node/cpp ${RAFT_INCLUDE_DIR}/${RAFT_TEST_MODULE}/cluster/node
+     SYMBOLIC)
 file(GLOB cluster_node_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/cluster/node/cpp/*.cpp)
 add_executable(raft_test_cluster_node ${cluster_node_sources})
 target_link_libraries(raft_test_cluster_node PRIVATE raft eo::main)
@@ -101,11 +102,19 @@ foreach(size 3 5)
       ${CMAKE_CURRENT_SOURCE_DIR}/cluster.cmake)
 endforeach()
 
+# The packages built as go test builds package raft for its tests: with RAFT_TESTING, which declares
+# the methods that raft's _test.go files add to its types. A program that is not a test does not
+# have them, so the library raft is built without them.
+add_library(raft_testing STATIC ${raft_sources} ${shim_sources})
+target_compile_definitions(raft_testing PUBLIC RAFT_TESTING)
+target_include_directories(raft_testing PUBLIC ${RAFT_INCLUDE_DIR} ${PROJECT_SOURCE_DIR}/shim)
+target_link_libraries(raft_testing PUBLIC eo::eo)
+
 # The unit tests of package raft: its _test.go files, translated in raft/*_test.cpp, with the test
 # main of unit/cpp, against go test's binary of upstream/raft. See unit.cmake.
 file(GLOB raft_unit_sources CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/raft/*_test.cpp)
 add_executable(raft_unit ${raft_unit_sources} ${CMAKE_CURRENT_SOURCE_DIR}/unit/cpp/main.cpp)
-target_link_libraries(raft_unit PRIVATE raft eo::main)
+target_link_libraries(raft_unit PRIVATE raft_testing eo::main)
 add_test(
   NAME unit
   COMMAND

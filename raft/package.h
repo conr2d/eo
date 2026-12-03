@@ -1,6 +1,7 @@
 #pragma once
 
 #include <eo/bytes.h>
+#include <eo/context.h>
 #include <eo/crypto/rand.h>
 #include <eo/encoding/binary.h>
 #include <eo/errors.h>
@@ -61,7 +62,10 @@ struct DefaultLogger;
 struct SnapshotStatus;
 struct SoftState;
 struct Ready;
+struct Node;
 struct Peer;
+struct msgWithResult;
+struct node;
 struct ReadOnlyOption;
 struct lockedRand;
 struct CampaignType;
@@ -647,6 +651,139 @@ struct Ready {
     eo::method<&Ready::equal, "equal">>;
 };
 
+// Node represents a node in a raft cluster.
+struct Node : interface<Node> {
+  using interface::interface;
+  static constexpr std::string_view _eo_name = "raft.Node";
+
+  // Tick increments the internal logical clock for the Node by a single tick. Election
+  // timeouts and heartbeat timeouts are in units of ticks.
+  void Tick() const;
+  // Campaign causes the Node to transition to candidate state and start campaigning to become leader.
+  auto Campaign(context::Context ctx) const -> func<error>;
+  // Propose proposes that data be appended to the log. Note that proposals can be lost without
+  // notice, therefore it is user's job to ensure proposal retries.
+  auto Propose(context::Context ctx, slice<uint8_t> data) const -> func<error>;
+  // ProposeConfChange proposes a configuration change. Like any proposal, the
+  // configuration change may be dropped with or without an error being
+  // returned. In particular, configuration changes are dropped unless the
+  // leader has certainty that there is no prior unapplied configuration
+  // change in its log.
+  //
+  // The method accepts either a pb.ConfChange (deprecated) or pb.ConfChangeV2
+  // message. The latter allows arbitrary configuration changes via joint
+  // consensus, notably including replacing a voter. Passing a ConfChangeV2
+  // message is only allowed if all Nodes participating in the cluster run a
+  // version of this library aware of the V2 API. See pb.ConfChangeV2 for
+  // usage details and semantics.
+  auto ProposeConfChange(context::Context ctx, pb::ConfChangeI cc) const -> func<error>;
+
+  // Step advances the state machine using the given message. ctx.Err() will be returned, if any.
+  auto Step(context::Context ctx, ptr<pb::Message> msg) const -> func<error>;
+
+  // Ready returns a channel that returns the current point-in-time state.
+  // Users of the Node must call Advance after retrieving the state returned by Ready (unless
+  // async storage writes is enabled, in which case it should never be called).
+  //
+  // NOTE: No committed entries from the next Ready may be applied until all committed entries
+  // and snapshots from the previous one have finished.
+  auto Ready() const -> chan<_eo_package::Ready>;
+
+  // Advance notifies the Node that the application has saved progress up to the last Ready.
+  // It prepares the node to return the next available Ready.
+  //
+  // The application should generally call Advance after it applies the entries in last Ready.
+  //
+  // However, as an optimization, the application may call Advance while it is applying the
+  // commands. For example. when the last Ready contains a snapshot, the application might take
+  // a long time to apply the snapshot data. To continue receiving Ready without blocking raft
+  // progress, it can call Advance before finishing applying the last ready.
+  //
+  // NOTE: Advance must not be called when using AsyncStorageWrites. Response messages from the
+  // local append and apply threads take its place.
+  auto Advance() const -> func<>;
+  // ApplyConfChange applies a config change (previously passed to
+  // ProposeConfChange) to the node. This must be called whenever a config
+  // change is observed in Ready.CommittedEntries, except when the app decides
+  // to reject the configuration change (i.e. treats it as a noop instead), in
+  // which case it must not be called.
+  //
+  // Returns an opaque non-nil ConfState protobuf which must be recorded in
+  // snapshots.
+  auto ApplyConfChange(pb::ConfChangeI cc) const -> func<ptr<pb::ConfState>>;
+
+  // TransferLeadership attempts to transfer leadership to the given transferee.
+  auto TransferLeadership(context::Context ctx, uint64_t lead, uint64_t transferee) const -> func<>;
+
+  // ForgetLeader forgets a follower's current leader, changing it to None. It
+  // remains a leaderless follower in the current term, without campaigning.
+  //
+  // This is useful with PreVote+CheckQuorum, where followers will normally not
+  // grant pre-votes if they've heard from the leader in the past election
+  // timeout interval. Leaderless followers can grant pre-votes immediately, so
+  // if a quorum of followers have strong reason to believe the leader is dead
+  // (for example via a side-channel or external failure detector) and forget it
+  // then they can elect a new leader immediately, without waiting out the
+  // election timeout. They will also revert to normal followers if they hear
+  // from the leader again, or transition to candidates on an election timeout.
+  //
+  // For example, consider a three-node cluster where 1 is the leader and 2+3
+  // have just received a heartbeat from it. If 2 and 3 believe the leader has
+  // now died (maybe they know that an orchestration system shut down 1's VM),
+  // we can instruct 2 to forget the leader and 3 to campaign. 2 will then be
+  // able to grant 3's pre-vote and elect 3 as leader immediately (normally 2
+  // would reject the vote until an election timeout passes because it has heard
+  // from the leader recently). However, 3 can not campaign unilaterally, a
+  // quorum have to agree that the leader is dead, which avoids disrupting the
+  // leader if individual nodes are wrong about it being dead.
+  //
+  // This does nothing with ReadOnlyLeaseBased, since it would allow a new
+  // leader to be elected without the old leader knowing.
+  auto ForgetLeader(context::Context ctx) const -> func<error>;
+
+  // ReadIndex request a read state. The read state will be set in the ready.
+  // Read state has a read index. Once the application advances further than the read
+  // index, any linearizable read requests issued before the read request can be
+  // processed safely. The read state will have the same rctx attached.
+  // Note that request can be lost without notice, therefore it is user's job
+  // to ensure read index retries.
+  auto ReadIndex(context::Context ctx, slice<uint8_t> rctx) const -> func<error>;
+
+  // Status returns the current status of the raft state machine.
+  auto Status() const -> func<_eo_package::Status>;
+  // ReportUnreachable reports the given node is not reachable for the last send.
+  auto ReportUnreachable(uint64_t id) const -> func<>;
+  // ReportSnapshot reports the status of the sent snapshot. The id is the raft ID of the follower
+  // who is meant to receive the snapshot, and the status is SnapshotFinish or SnapshotFailure.
+  // Calling ReportSnapshot with SnapshotFinish is a no-op. But, any failure in applying a
+  // snapshot (for e.g., while streaming it from leader to follower), should be reported to the
+  // leader with SnapshotFailure. When leader sends a snapshot to a follower, it pauses any raft
+  // log probes until the follower can apply the snapshot and advance its state. If the follower
+  // can't do that, for e.g., due to a crash, it could end up in a limbo, never getting any
+  // updates from the leader. Therefore, it is crucial that the application ensures that any
+  // failure in snapshot sending is caught and reported back to the leader; so it can resume raft
+  // log probing in the follower.
+  auto ReportSnapshot(uint64_t id, SnapshotStatus status) const -> func<>;
+  // Stop performs any necessary termination of the Node.
+  auto Stop() const -> func<>;
+
+  using _eo_methods = eo::methods<eo::method<&Node::Tick, "Tick">,
+    eo::method<&Node::Campaign, "Campaign">,
+    eo::method<&Node::Propose, "Propose">,
+    eo::method<&Node::ProposeConfChange, "ProposeConfChange">,
+    eo::method<&Node::Step, "Step">,
+    eo::method<&Node::Ready, "Ready">,
+    eo::method<&Node::Advance, "Advance">,
+    eo::method<&Node::ApplyConfChange, "ApplyConfChange">,
+    eo::method<&Node::TransferLeadership, "TransferLeadership">,
+    eo::method<&Node::ForgetLeader, "ForgetLeader">,
+    eo::method<&Node::ReadIndex, "ReadIndex">,
+    eo::method<&Node::Status, "Status">,
+    eo::method<&Node::ReportUnreachable, "ReportUnreachable">,
+    eo::method<&Node::ReportSnapshot, "ReportSnapshot">,
+    eo::method<&Node::Stop, "Stop">>;
+};
+
 struct Peer {
   static constexpr std::string_view _eo_name = "raft.Peer";
 
@@ -654,6 +791,79 @@ struct Peer {
   slice<uint8_t> Context{};
 
   auto operator==(const Peer&) const -> bool = default;
+};
+
+struct msgWithResult {
+  static constexpr std::string_view _eo_name = "raft.msgWithResult";
+
+  ptr<pb::Message> m{};
+  chan<error> result{};
+
+  auto operator==(const msgWithResult&) const -> bool = default;
+};
+
+// node is the canonical implementation of the Node interface
+struct node {
+  static constexpr std::string_view _eo_name = "raft.node";
+
+  chan<msgWithResult> propc{};
+  chan<ptr<pb::Message>> recvc{};
+  chan<ptr<pb::ConfChangeV2>> confc{};
+  chan<ptr<pb::ConfState>> confstatec{};
+  chan<_eo_package::Ready> readyc{};
+  chan<empty_struct> advancec{};
+  chan<empty_struct> tickc{};
+  chan<empty_struct> done{};
+  chan<empty_struct> stop{};
+  chan<chan<_eo_package::Status>> status{};
+
+  ptr<RawNode> rn{};
+
+  auto operator==(const node&) const -> bool = default;
+
+  static auto Stop(ptr<node> n) -> func<>;
+  static auto run(ptr<node> n) -> func<>;
+  // Tick increments the internal logical clock for this Node. Election timeouts
+  // and heartbeat timeouts are in units of ticks.
+  static void Tick(ptr<node> n);
+  static auto Campaign(ptr<node> n, context::Context ctx) -> func<error>;
+  static auto Propose(ptr<node> n, context::Context ctx, slice<uint8_t> data) -> func<error>;
+  static auto Step(ptr<node> n, context::Context ctx, ptr<pb::Message> m) -> func<error>;
+  static auto ProposeConfChange(ptr<node> n, context::Context ctx, pb::ConfChangeI cc) -> func<error>;
+  static auto step(ptr<node> n, context::Context ctx, ptr<pb::Message> m) -> func<error>;
+  static auto stepWait(ptr<node> n, context::Context ctx, ptr<pb::Message> m) -> func<error>;
+  // Step advances the state machine using msgs. The ctx.Err() will be returned,
+  // if any.
+  static auto stepWithWaitOption(ptr<node> n, context::Context ctx, ptr<pb::Message> m, bool wait) -> func<error>;
+  static auto Ready(ptr<node> n) -> chan<_eo_package::Ready>;
+  static auto Advance(ptr<node> n) -> func<>;
+  static auto ApplyConfChange(ptr<node> n, pb::ConfChangeI cc) -> func<ptr<pb::ConfState>>;
+  static auto Status(ptr<node> n) -> func<_eo_package::Status>;
+  static auto ReportUnreachable(ptr<node> n, uint64_t id) -> func<>;
+  static auto ReportSnapshot(ptr<node> n, uint64_t id, SnapshotStatus status) -> func<>;
+  static auto TransferLeadership(ptr<node> n, context::Context ctx, uint64_t lead, uint64_t transferee) -> func<>;
+  static auto ForgetLeader(ptr<node> n, context::Context ctx) -> func<error>;
+  static auto ReadIndex(ptr<node> n, context::Context ctx, slice<uint8_t> rctx) -> func<error>;
+
+  using _eo_methods = eo::methods<eo::method<&node::Stop, "Stop">,
+    eo::method<&node::run, "run">,
+    eo::method<&node::Tick, "Tick">,
+    eo::method<&node::Campaign, "Campaign">,
+    eo::method<&node::Propose, "Propose">,
+    eo::method<&node::Step, "Step">,
+    eo::method<&node::ProposeConfChange, "ProposeConfChange">,
+    eo::method<&node::step, "step">,
+    eo::method<&node::stepWait, "stepWait">,
+    eo::method<&node::stepWithWaitOption, "stepWithWaitOption">,
+    eo::method<&node::Ready, "Ready">,
+    eo::method<&node::Advance, "Advance">,
+    eo::method<&node::ApplyConfChange, "ApplyConfChange">,
+    eo::method<&node::Status, "Status">,
+    eo::method<&node::ReportUnreachable, "ReportUnreachable">,
+    eo::method<&node::ReportSnapshot, "ReportSnapshot">,
+    eo::method<&node::TransferLeadership, "TransferLeadership">,
+    eo::method<&node::ForgetLeader, "ForgetLeader">,
+    eo::method<&node::ReadIndex, "ReadIndex">>;
 };
 
 struct ReadOnlyOption : eo::defined<ReadOnlyOption, int64_t> {
@@ -1078,11 +1288,14 @@ struct raft {
   // the uncommitted entry size limit.
   static void reduceUncommittedSize(ptr<raft> r, entryPayloadSize s);
 
-  // raft_test.go declares these methods of raft, so they are defined only in a test program.
+#ifdef RAFT_TESTING
+  // raft_test.go declares these methods of raft, so they are declared and defined only when the
+  // package is built with its tests, as go test builds it (see raft_testing in tests).
   static auto readMessages(ptr<raft> r) -> func<slice<ptr<pb::Message>>>;
   static auto advanceMessagesAfterAppend(ptr<raft> r) -> func<>;
   static auto takeMessagesAfterAppend(ptr<raft> r) -> slice<ptr<pb::Message>>;
   static auto stepOrSend(ptr<raft> r, slice<ptr<pb::Message>> msgs) -> func<error>;
+#endif
 
   using _eo_methods = eo::methods<eo::method<&raft::hasLeader, "hasLeader">,
     eo::method<&raft::softState, "softState">,
@@ -1126,11 +1339,15 @@ struct raft {
     eo::method<&raft::committedEntryInCurrentTerm, "committedEntryInCurrentTerm">,
     eo::method<&raft::responseToReadIndexReq, "responseToReadIndexReq">,
     eo::method<&raft::increaseUncommittedSize, "increaseUncommittedSize">,
-    eo::method<&raft::reduceUncommittedSize, "reduceUncommittedSize">,
+    eo::method<&raft::reduceUncommittedSize, "reduceUncommittedSize">
+#ifdef RAFT_TESTING
+    ,
     eo::method<&raft::readMessages, "readMessages">,
     eo::method<&raft::advanceMessagesAfterAppend, "advanceMessagesAfterAppend">,
     eo::method<&raft::takeMessagesAfterAppend, "takeMessagesAfterAppend">,
-    eo::method<&raft::stepOrSend, "stepOrSend">>;
+    eo::method<&raft::stepOrSend, "stepOrSend">
+#endif
+    >;
 };
 
 // RawNode is a thread-unsafe Node.
@@ -1611,6 +1828,18 @@ auto isHardStateEqual(ptr<pb::HardState> a, ptr<pb::HardState> b) -> bool;
 auto IsEmptyHardState(ptr<pb::HardState> st) -> bool;
 // IsEmptySnap returns true if the given Snapshot is empty.
 auto IsEmptySnap(ptr<pb::Snapshot> sp) -> bool;
+auto setupNode(ptr<Config> c, slice<Peer> peers) -> func<ptr<node>>;
+// StartNode returns a new Node given configuration and a list of raft peers.
+// It appends a ConfChangeAddNode entry for each given peer to the initial log.
+//
+// Peers must not be zero length; call RestartNode in that case.
+auto StartNode(ptr<Config> c, slice<Peer> peers) -> func<Node>;
+// RestartNode is similar to StartNode but does not take a list of peers.
+// The current membership of the cluster will be restored from the Storage.
+// If the caller has an existing state machine, pass in the last log index that
+// has been applied to it; otherwise use zero.
+auto RestartNode(ptr<Config> c) -> func<Node>;
+auto newNode(ptr<RawNode> rn) -> node;
 auto confChangeToMsg(pb::ConfChangeI c) -> std::tuple<ptr<pb::Message>, error>;
 auto newRaft(ptr<Config> c) -> func<ptr<raft>>;
 auto stepLeader(ptr<raft> r, ptr<pb::Message> m) -> func<error>;
