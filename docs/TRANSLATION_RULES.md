@@ -2746,7 +2746,7 @@ Not covered yet: `FS.Open` and `FS.ReadDir`, the `fs.File` and `fs.DirEntry` val
 
 ### The time package
 
-Go's `time` maps, in part, to the namespace `time` from `<eo/time.h>`, ported from Go 1.26's `time.go`, `format.go`, `format_rfc3339.go`, `zoneinfo.go`, `zoneinfo_read.go`, `zoneinfo_unix.go`, and `sys_unix.go`. Its code is in the Eo library, `time.cpp`.
+Go's `time` maps, in part, to the namespace `time` from `<eo/time.h>`, ported from Go 1.26's `time.go`, `format.go`, `format_rfc3339.go`, `zoneinfo.go`, `zoneinfo_read.go`, `zoneinfo_unix.go`, `sys_unix.go`, `sleep.go`, and `tick.go`, with the timers of `runtime/time.go`. Its code is in the Eo library, `time.cpp`.
 
 `Duration`, `Month`, and `Weekday` are [defined types](#defined-types) over `int64_t`, with Go's constants, such as `time::Second`, `time::March`, and `time::Saturday`. A constant duration follows [Constants of defined types](#constants-of-defined-types): `2 * time.Millisecond` is `time::Duration{2000000}`, and `time.Second` on its own is `time::Second`. `Time` is a struct with Go's unexported fields, `wall`, `ext`, and `loc`, so it is comparable and copyable as in Go, and `t == u` compares the monotonic reading and the `Location` pointer, as Go's `==` does. `*time.Location` is `ptr<time::Location>`, and `time::UTC` and `time::Local` point to the package's two locations, so `loc == time::UTC` is Go's comparison. Methods follow [Methods](#methods): `t.Format(time.RFC3339)` is `time::Time::Format(t, time::RFC3339)`, `t.UnmarshalJSON(b)` is `time::Time::UnmarshalJSON(ref(t), b)`, `d.Seconds()` is `time::Duration::Seconds(d)`, and `loc.String()` is `time::Location::String(loc)`. `fmt` prints each of them with its `String` method.
 
@@ -2758,6 +2758,7 @@ It covers these names:
 - `Now`, `Since`, `Until`, `Unix`, `UnixMilli`, `UnixMicro`, `Date`, `Parse`, `ParseInLocation`, the layout constants, and `ParseError`;
 - `Location`, `UTC`, `Local`, `FixedZone`, `LoadLocation`, and `LoadLocationFromTZData`;
 - `Sleep`, which takes a `Duration`: `time.Sleep(d)` is `co_await time::Sleep(d)`.
+- `Timer`, `NewTimer`, `After`, `AfterFunc`, `Ticker`, `NewTicker`, and `Tick`, described in [Timers and tickers](#timers-and-tickers).
 
 The port keeps Go's results, including those that overflow, its errors, such as `parsing time "x" as "2006": cannot parse "x" as "2006"` from a `*time.ParseError`, and its panics, such as `time: missing Location in call to Date`:
 
@@ -2766,10 +2767,29 @@ The port keeps Go's results, including those that overflow, its errors, such as 
 - `FixedZone("", offset)` returns the same pointer for each whole hour from -12 to +14, as Go does.
 - A location's zones past its last transition come from the TZ string of its TZif file, which `tzset` reads as Go does.
 
+#### Timers and tickers
+
+`*time.Timer` and `*time.Ticker` are `ptr<time::Timer>` and `ptr<time::Ticker>`. Each is a struct with Go's field `C`, a `chan<time::Time>`, which is nil in a `Timer` from `AfterFunc`, and the runtime's timer in place of Go's unexported fields. Their methods follow [Methods](#methods): `t.Stop()` is `time::Timer::Stop(t)`, `t.Reset(d)` is `time::Timer::Reset(t, d)`, and `tk.Reset(d)` is `time::Ticker::Reset(tk, d)`. `<-t.C` is `co_await *t->C`, and `time.After(d)` and `time.Tick(d)` are `time::After(d)` and `time::Tick(d)`, so `<-time.After(d)` is `co_await *time::After(d)` and a `select` case is `*time::After(d)`.
+
+`AfterFunc`'s parameter `f` is a coroutine slot, `fn<func<>()>` (see [Function values](#function-values)), so `f` may block, as the goroutine that Go starts for it may. A plain function converts to it.
+
+The timers keep the semantics of Go 1.23 and later, which a module of `go 1.23` or later gets, and which a module of an earlier version gets with `//go:debug asynctimerchan=0`:
+
+- `C` acts as an unbuffered channel. `Stop` and `Reset` discard a value that was sent on `C` and not received, so no receive after them sees a stale time, and they report `true` for such a value, as for an active timer. A `Timer` that is due has its value on `C` at once: after `NewTimer(0)` or `Reset(0)`, a `select` with a `default` receives it.
+- The value on `C` is the time at which the timer was due, so a receive that comes late still gets that time.
+- A `Ticker` ticks at multiples of its period from its start, dropping the ticks that a slow receiver misses.
+- `AfterFunc` calls `f` in its own goroutine, and a panic in `f` ends the program. `Stop` reports `false` once the timer has fired, which is before `f` starts.
+- The panics are Go's: `non-positive interval for NewTicker`, `non-positive interval for Ticker.Reset`, `time: Stop called on uninitialized Timer`, `time: Reset called on uninitialized Timer`, and `time: Reset called on uninitialized Ticker`, from the zero `Timer` and `Ticker`. `Stop` of a zero `Ticker` does nothing, as in Go.
+
+The timers wait on the runtime's executor, on the clock that `Now`'s monotonic reading uses.
+
 #### The time package not covered yet
 
 - the last two places where Go's `LoadLocation` looks: the tzdata that a program embeds with `time/tzdata`, and the `zoneinfo.zip` of `GOROOT`, which Go's toolchain installs. A zone that the system's tzdata lacks, such as `America/Godthab` on a system without Ubuntu's `tzdata-legacy`, is therefore unknown in C++ and found in Go;
-- `Timer`, `Ticker`, `After`, `AfterFunc`, and `Tick` ([#177](https://github.com/conr2d/eo/issues/177)). `NewTimer` and `NewTicker` still take a `std::chrono` duration and send a `std::chrono::system_clock::time_point` on `C`, as a provisional mapping;
+- the timer channels of Go 1.22 and earlier, which `asynctimerchan=1` selects;
+- `cap(t.C)` of a timer's or a ticker's channel is 1, where Go reports 0 for the channel it keeps unbuffered, and `len(t.C)`, once channels have `len`, would count a value not received, where Go reports 0;
+- a `Timer` that is due but has not reached the runtime's executor yet: a receive with a `default` right at its due time can miss its value, where Go's receive runs the timer itself. A duration of zero or less has its value at once, as above;
+- the collection of timers that are no longer referenced: a `Timer` stays alive until it fires or is stopped, and a `Ticker`, also one from `Tick`, until it is stopped, as before Go 1.23;
 - `Time.AppendFormat`, `AppendText`, and `AppendBinary` append their whole result at once, where Go appends it in pieces. Both give the same slice, but when the pieces do not fit the capacity of `b`, Go writes those that fit into `b`'s array before it allocates, which another slice of that array can observe;
 - the `synctest` bubbles that `Since` and `Until` check, `ParseError`'s copies of its value, which only change what Go keeps alive, and the Windows, Plan 9, and Android ways of loading zones.
 
@@ -2808,7 +2828,7 @@ case 1: {
 
 The behavior is Go's. The contexts are Go's types, so `%T` prints `context.backgroundCtx` and `*context.cancelCtx`, and `fmt.Println(ctx)` prints Go's `String`, as `context.Background.WithCancel.WithValue(main.key, v)`. A child of a context of the package is canceled with its parent, and is removed from it when it is canceled first. A child of a program's own `Context` waits for the parent's `Done` in a goroutine, as in Go. `Cause` returns the cause that the first cancellation sets, and the deadline of `WithDeadline` and `WithTimeout` cancels with `DeadlineExceeded`, whose dynamic type is `context.deadlineExceededError`, with `Timeout` and `Temporary`. The panics are Go's: `cannot create context from nil parent`, `nil key`, and `key is not comparable`.
 
-The contexts guard their state with a `std::mutex`, where Go's `cancelCtx` locks a `sync.Mutex` and loads atomics. The lock is never held across an operation that waits for another goroutine, such as a channel send or receive: `cancel` holds it only while it stores the error, closes `Done`, and cancels the children, each of which takes its own lock, parent before child. So `Done` and `Err` do not suspend. The timer of a deadline runs on the runtime's executor, as the goroutine that Go's `time.AfterFunc` starts.
+The contexts guard their state with a `std::mutex`, where Go's `cancelCtx` locks a `sync.Mutex` and loads atomics. The lock is never held across an operation that waits for another goroutine, such as a channel send or receive: `cancel` holds it only while it stores the error, closes `Done`, and cancels the children, each of which takes its own lock, parent before child. So `Done` and `Err` do not suspend. The timer of a deadline is Go's `time.AfterFunc`.
 
 #### The context package not covered yet
 

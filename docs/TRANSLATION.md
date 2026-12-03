@@ -22,8 +22,8 @@ For example, a Go-compatible API should prefer:
 
 ```cpp
 auto timer = time::NewTimer(d);
-timer->Reset(d);
-timer->Stop();
+time::Timer::Reset(timer, d);
+time::Timer::Stop(timer);
 auto ch = timer->C;
 ```
 

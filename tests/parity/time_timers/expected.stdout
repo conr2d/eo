@@ -1,0 +1,44 @@
+fired after 10ms: true
+Stop after the value was received: false
+Reset of a stopped timer: false
+Stop of an active timer: true
+Stop again: false
+Reset(0): false
+Stop with a value not received: true
+stale value after Stop: false
+Reset(0) again: false
+value at once: true
+negative duration, value at once: true
+Reset of an active timer: true
+Reset(0) of an active timer: true
+Reset with a value not received: true
+stale value after Reset: false
+Stop: true
+Stop again: false
+late value is the due time: true
+Reset woke the receiver: true
+After fired, the stopped timer did not
+AfterFunc's C is nil: true
+AfterFunc ran: 1
+Stop after it ran: false
+Reset after it ran: false
+AfterFunc ran again: 2
+Stop before it ran: true
+Reset of a stopped AfterFunc: false
+Stop: true
+ticks increase: true
+stale tick after Reset: false
+tick after Reset: true
+tick after Stop: false
+Tick(0) is nil: true
+Tick(-1) is nil: true
+Tick ticked
+*time.Timer *time.Ticker
+NewTicker(0) recovered: non-positive interval for NewTicker
+Ticker.Reset(-1) recovered: non-positive interval for Ticker.Reset
+uninitialized Timer.Stop recovered: time: Stop called on uninitialized Timer
+uninitialized Timer.Reset recovered: time: Reset called on uninitialized Timer
+uninitialized Ticker.Stop recovered: <nil>
+uninitialized Ticker.Reset recovered: time: Reset called on uninitialized Ticker
+uninitialized Ticker.Reset(0) recovered: non-positive interval for Ticker.Reset
+nil Timer.Stop recovered: runtime error: invalid memory address or nil pointer dereference

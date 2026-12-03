@@ -225,6 +225,8 @@ eo_embed(
   zoneinfo/Pacific/Kiritimati)
 eo_add_parity_case(context_package ENVIRONMENT EOMAXPROCS=4)
 eo_add_parity_variant(context_package maxprocs1 TIMEOUT 10 ENVIRONMENT EOMAXPROCS=1 GO_ENVIRONMENT GOMAXPROCS=1)
+eo_add_parity_case(time_timers ENVIRONMENT EOMAXPROCS=4)
+eo_add_parity_variant(time_timers maxprocs1 TIMEOUT 10 ENVIRONMENT EOMAXPROCS=1 GO_ENVIRONMENT GOMAXPROCS=1)
 eo_add_parity_case(unsafe_pointers)
 eo_add_parity_case(unsafe_slices)
 eo_add_parity_case(sql_driver)

@@ -34,7 +34,7 @@
 using namespace eo;
 
 func<> eo_main() {
-  auto ticker = time::NewTicker(std::chrono::milliseconds(500));
+  auto ticker = time::NewTicker(time::Duration{500000000});
   auto done = make_chan<bool>();
 
   go([&]() -> func<> {
@@ -52,8 +52,8 @@ func<> eo_main() {
     }
   });
 
-  co_await time::Sleep(std::chrono::milliseconds(1600));
-  ticker->Stop();
+  co_await time::Sleep(time::Duration{1600000000});
+  time::Ticker::Stop(ticker);
   co_await (done << true);
   fmt::Println("Ticker stopped");
 }
