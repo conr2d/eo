@@ -340,7 +340,7 @@ void cancelCtx::cancel(ptr<cancelCtx> c, bool removeFromParent, error err, error
     cause = err;
   }
   {
-    std::unique_lock lock{c->mu};
+    std::lock_guard lock{c->mu};
     if (c->err != nullptr) {
       return; // already canceled
     }

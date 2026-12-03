@@ -34,6 +34,11 @@ auto as_timer_ctx(context::Context c) -> ptr<context::timerCtx> {
   return p;
 }
 
+auto has_timer(ptr<context::timerCtx> t) -> bool {
+  std::lock_guard lock{t->cancelCtx.mu};
+  return t->timer != nullptr;
+}
+
 auto children(ptr<context::cancelCtx> p) -> int64_t {
   std::lock_guard lock{p->mu};
   return p->children.size();
@@ -68,9 +73,9 @@ void test_parent_cancel_releases_its_children() {
 void test_cancel_stops_the_timer() {
   auto [ctx, cancel] = context::WithTimeout(context::Background(), time::Hour);
   auto t = as_timer_ctx(ctx);
-  check(t->timer != nullptr, "WithTimeout should start a timer");
+  check(has_timer(t), "WithTimeout should start a timer");
   cancel();
-  check(t->timer == nullptr, "cancel should stop the timer");
+  check(!has_timer(t), "cancel should stop the timer");
   check(ctx.Err() == context::Canceled, "cancel before the deadline should be Canceled");
 }
 
@@ -81,7 +86,12 @@ void test_deadline_fires_without_a_goroutine() {
   }
   check(ctx.Err() == context::DeadlineExceeded, "the deadline should cancel the context");
   check(!ctx.Done().is_open(), "the deadline should close Done");
-  check(as_timer_ctx(ctx)->timer == nullptr, "the deadline should drop the timer");
+  // The timer's handler drops the timer after it publishes the error, so wait for it too.
+  auto t = as_timer_ctx(ctx);
+  for (auto i = 0; i < 2000 && has_timer(t); ++i) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  check(!has_timer(t), "the deadline should drop the timer");
   cancel();
 }
 

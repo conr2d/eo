@@ -19,8 +19,7 @@
 // Go's log/slog, ported from Go 1.26's attr.go, handler.go, json_handler.go, level.go, logger.go,
 // multi_handler.go, record.go, text_handler.go, value.go, and internal/buffer. slog.cpp holds the code.
 //
-// A Context parameter is a context::Context, the type of context::Background(), as a provisional
-// form: Eo has no mapping of context.Context yet. A nil context is nullptr.
+// A Context parameter is a context::Context (see <eo/context.h>). A nil context is nullptr.
 //
 // Value keeps Go's two fields, num and any, with Go's meaning, except that what Go keeps behind an
 // unsafe pointer is an Eo value in any: the string of a KindString Value (stringptr), the Attrs of a

@@ -2791,7 +2791,7 @@ case v := <-results:
 ```
 
 ```cpp
-auto [ctx, cancel] = context::WithTimeout(parent, time::Duration{100} * time::Millisecond);
+auto [ctx, cancel] = context::WithTimeout(parent, time::Duration{100000000});
 // ...
 auto _eo_defer_fn_0 = cancel;
 eo_defer([=]() mutable { _eo_defer_fn_0(); });
@@ -2808,7 +2808,7 @@ case 1: {
 
 The behavior is Go's. The contexts are Go's types, so `%T` prints `context.backgroundCtx` and `*context.cancelCtx`, and `fmt.Println(ctx)` prints Go's `String`, as `context.Background.WithCancel.WithValue(main.key, v)`. A child of a context of the package is canceled with its parent, and is removed from it when it is canceled first. A child of a program's own `Context` waits for the parent's `Done` in a goroutine, as in Go. `Cause` returns the cause that the first cancellation sets, and the deadline of `WithDeadline` and `WithTimeout` cancels with `DeadlineExceeded`, whose dynamic type is `context.deadlineExceededError`, with `Timeout` and `Temporary`. The panics are Go's: `cannot create context from nil parent`, `nil key`, and `key is not comparable`.
 
-The contexts guard their state with a `std::mutex`, where Go's `cancelCtx` locks a `sync.Mutex` and loads atomics. The lock is held only for loads and stores, and `Done` and `Err` never wait for another goroutine, so they do not suspend. The timer of a deadline runs on the runtime's executor, as the goroutine that Go's `time.AfterFunc` starts.
+The contexts guard their state with a `std::mutex`, where Go's `cancelCtx` locks a `sync.Mutex` and loads atomics. The lock is never held across an operation that waits for another goroutine, such as a channel send or receive: `cancel` holds it only while it stores the error, closes `Done`, and cancels the children, each of which takes its own lock, parent before child. So `Done` and `Err` do not suspend. The timer of a deadline runs on the runtime's executor, as the goroutine that Go's `time.AfterFunc` starts.
 
 #### The context package not covered yet
 

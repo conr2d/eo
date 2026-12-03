@@ -3,7 +3,8 @@
 //
 // Go's context package, translated from Go 1.26's context.go. Context is an interface whose methods
 // are plain functions: the contexts of this package guard their state with a std::mutex, which is
-// held only for a few loads and stores and never across a blocking operation, so their Done and Err
+// never held across an operation that waits for another goroutine (cancel holds it while it closes
+// Done and cancels the children, which lock their own, parent before child), so their Done and Err
 // do not suspend, where Go's cancelCtx locks a sync.Mutex. Every other name keeps Go's structure.
 #pragma once
 #include <eo/core.h>

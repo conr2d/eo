@@ -199,7 +199,7 @@ func<> eo_main() {
     fmt::Println(context::Cause(cn));
 
     // A deadline closes Done with DeadlineExceeded.
-    auto [tctx, tcancel] = context::WithTimeout(bg, time::Duration{10} * time::Millisecond);
+    auto [tctx, tcancel] = context::WithTimeout(bg, time::Duration{10000000});
     co_await *tctx.Done();
     auto err = tctx.Err();
     auto [t, isTimeouter] = eo::type_assert_ok<timeouter>(err);
@@ -217,7 +217,7 @@ func<> eo_main() {
     tcCancel();
 
     // A deadline that has passed cancels at once.
-    auto [past, pastCancel] = context::WithDeadline(bg, time::Time::Add(time::Now(), -time::Second));
+    auto [past, pastCancel] = context::WithDeadline(bg, time::Time::Add(time::Now(), time::Duration{-1000000000}));
     auto _eo_call_37 = isDone(past);
     auto _eo_call_38 = past.Err();
     fmt::Println(_eo_call_37, _eo_call_38);
