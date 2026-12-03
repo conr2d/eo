@@ -22,6 +22,14 @@
 
 namespace eo::os {
 
+// Go's os.ErrInvalid, ErrPermission, ErrExist, ErrNotExist, and ErrClosed, which are variables that
+// hold fs's errors, as in Go.
+inline error ErrInvalid = fs::ErrInvalid;
+inline error ErrPermission = fs::ErrPermission;
+inline error ErrExist = fs::ErrExist;
+inline error ErrNotExist = fs::ErrNotExist;
+inline error ErrClosed = fs::ErrClosed;
+
 // Go's os.SyscallError: an error from a system call, and the call's name.
 struct SyscallError {
   static constexpr std::string_view _eo_name = "os.SyscallError";
@@ -84,52 +92,6 @@ auto ExpandEnv(const std::string& s) -> std::string;
 // do not run.
 [[noreturn]] void Exit(int code);
 
-// Go's os.File, in part: the standard output and error streams, written through the C library's
-// stdout and stderr, so that their text and fmt's keep their order. Each Write writes its whole text
-// and flushes it, as Go writes to the unbuffered file with one write.
-struct File {
-  static constexpr std::string_view _eo_name = "os.File";
-
-  // The file descriptor, 1 or 2, and the name.
-  uintptr_t fd{};
-  std::string name{};
-
-  auto operator==(const File&) const -> bool = default;
-
-  // Go's File.Write. A nil *File returns ErrInvalid, as in Go. An error in writing, such as a closed
-  // pipe, is not reported, as for fmt's writes to a std::FILE*.
-  static auto Write(ptr<File> f, slice<uint8_t> b) -> std::tuple<int64_t, error> {
-    if (f == nullptr) {
-      return {0, fs::ErrInvalid};
-    }
-    auto* out = f->fd == 2 ? stderr : stdout;
-    std::fwrite(b.data(), 1, static_cast<std::size_t>(eo::len(b)), out);
-    std::fflush(out);
-    return {eo::len(b), nullptr};
-  }
-
-  static auto WriteString(ptr<File> f, std::string s) -> std::tuple<int64_t, error> {
-    return Write(f, eo::bytes_from_string(s));
-  }
-
-  // Go's File.Name.
-  static auto Name(ptr<File> f) -> std::string {
-    return f->name;
-  }
-
-  using _eo_methods = eo::methods<eo::method<&File::Name, "Name">,
-    eo::method<&File::Write, "Write">,
-    eo::method<&File::WriteString, "WriteString">>;
-};
-
-// Go's os.Args: the command-line arguments, starting with the program name, which eo::main stores
-// before the program's initialization runs.
-inline slice<std::string> Args{};
-
-// Go's os.Stdout and os.Stderr, which are variables, as in Go.
-inline ptr<File> Stdout = New<File>(File{1, "/dev/stdout"});
-inline ptr<File> Stderr = New<File>(File{2, "/dev/stderr"});
-
 namespace detail {
 
   // Go's poll.FD.Read on a blocking descriptor: no read for an empty b, at most 1 GiB at a time, a
@@ -154,7 +116,118 @@ namespace detail {
     }
   }
 
+  // Go's poll.FD.Write on a blocking descriptor: write(2) of at most 1 GiB at a time, retried on
+  // EINTR, until every byte is written, so an empty b is written once. A failure returns the count
+  // written before it, with the errno as a syscall.Errno, and a write of 0 bytes ends it with
+  // io.ErrUnexpectedEOF.
+  inline auto writeFD(int fd, slice<uint8_t> b) -> std::tuple<int64_t, error> {
+    int64_t nn = 0;
+    for (;;) {
+      auto max = eo::len(b);
+      if (max - nn > (int64_t{1} << 30)) {
+        max = nn + (int64_t{1} << 30);
+      }
+      ssize_t n = 0;
+      do {
+        n = ::write(fd, b.data() + nn, static_cast<std::size_t>(max - nn));
+      } while (n < 0 && errno == EINTR);
+      error err{};
+      if (n < 0) {
+        err = syscall::Errno(static_cast<uint64_t>(errno));
+      } else {
+        nn += static_cast<int64_t>(n);
+      }
+      if (nn == eo::len(b)) {
+        return {nn, err};
+      }
+      if (err != nullptr) {
+        return {nn, err};
+      }
+      if (n == 0) {
+        return {nn, io::ErrUnexpectedEOF};
+      }
+    }
+  }
+
 } // namespace detail
+
+// Go's os.File, in part: the standard input, output, and error streams. Output is written through
+// the C library's stdout and stderr, so that its text and fmt's keep their order. Each Write writes
+// its whole text and flushes it, as Go writes to the unbuffered file with one write. Input is read
+// from the descriptor, unbuffered, as in Go.
+struct File {
+  static constexpr std::string_view _eo_name = "os.File";
+
+  // The file descriptor, 0, 1, or 2, and the name.
+  uintptr_t fd{};
+  std::string name{};
+
+  auto operator==(const File&) const -> bool = default;
+
+  // Go's File.Write. A nil *File returns ErrInvalid, as in Go. For Stdout and Stderr, an error in
+  // writing, such as a closed pipe, is not reported, as for fmt's writes to a std::FILE*. Stdin is
+  // written as Go's poll.FD.Write writes it: write(2) of at most 1 GiB at a time, retried on EINTR,
+  // until every byte is written. Even an empty b is written once, so a descriptor open only for
+  // reading fails with EBADF. A write of 0 bytes ends it with io.ErrUnexpectedEOF, and a failure is a
+  // *fs.PathError whose Op is "write", with the count written before it.
+  static auto Write(ptr<File> f, slice<uint8_t> b) -> std::tuple<int64_t, error> {
+    if (f == nullptr) {
+      return {0, fs::ErrInvalid};
+    }
+    if (f->fd != 1 && f->fd != 2) {
+      auto [n, e] = detail::writeFD(static_cast<int>(f->fd), b);
+      error err{};
+      if (n != eo::len(b)) {
+        err = io::ErrShortWrite;
+      }
+      if (e != nullptr) {
+        err = New<fs::PathError>(fs::PathError{"write", f->name, e});
+      }
+      return {n, err};
+    }
+    auto* out = f->fd == 2 ? stderr : stdout;
+    std::fwrite(b.data(), 1, static_cast<std::size_t>(eo::len(b)), out);
+    std::fflush(out);
+    return {eo::len(b), nullptr};
+  }
+
+  static auto WriteString(ptr<File> f, std::string s) -> std::tuple<int64_t, error> {
+    return Write(f, eo::bytes_from_string(s));
+  }
+
+  // Go's File.Name.
+  static auto Name(ptr<File> f) -> std::string {
+    return f->name;
+  }
+
+  // Go's File.Read, from Go 1.26's file.go: one read(2) of at most len(b) bytes. A nil *File returns
+  // ErrInvalid. End of file is io.EOF, with 0 bytes, and another failure is a *fs.PathError whose Op
+  // is "read", wrapping the syscall.Errno. A read of an empty b reads nothing and returns 0 and nil.
+  static auto Read(ptr<File> f, slice<uint8_t> b) -> std::tuple<int64_t, error> {
+    if (f == nullptr) {
+      return {0, fs::ErrInvalid};
+    }
+    auto [n, err] = detail::readFD(static_cast<int>(f->fd), b);
+    if (err != nullptr && err != io::EOF_) {
+      err = New<fs::PathError>(fs::PathError{"read", f->name, err});
+    }
+    return {n, err};
+  }
+
+  using _eo_methods = eo::methods<eo::method<&File::Name, "Name">,
+    eo::method<&File::Read, "Read">,
+    eo::method<&File::Write, "Write">,
+    eo::method<&File::WriteString, "WriteString">>;
+};
+
+// Go's os.Args: the command-line arguments, starting with the program name, which eo::main stores
+// before the program's initialization runs.
+inline slice<std::string> Args{};
+
+// Go's os.Stdin, os.Stdout, and os.Stderr, which are variables, as in Go.
+inline ptr<File> Stdin = New<File>(File{0, "/dev/stdin"});
+inline ptr<File> Stdout = New<File>(File{1, "/dev/stdout"});
+inline ptr<File> Stderr = New<File>(File{2, "/dev/stderr"});
 
 // Go's os.ReadFile, from Go 1.26's file.go: the whole contents of the named file, read into a buffer
 // of the size that fstat reports plus one byte, or 512 bytes when that is smaller. The buffer grows

@@ -7,6 +7,7 @@ Each directory here is one behavioral parity case:
 | `main.go` | Go reference program. |
 | `main.cpp` | C++ translation, written by following [the deterministic translation rules](../../docs/TRANSLATION_RULES.md). A case of several files has a `cpp` directory instead (see [Several files](#several-files)). |
 | `expected.stdout` | Golden stdout, generated from `main.go`. |
+| `stdin` | Optional. The standard input of both programs. |
 | `expected.exitcode` | Golden exit status, present only when it is not 0. |
 | `normalize.cmake` | Optional. A CMake script that rewrites `actual_stdout` before it is compared, for output that a translation cannot reproduce, such as the source positions and timings in a `testing` report. `expected.stdout` holds Go's output rewritten the same way. |
 | `KNOWN_GAP` | Optional. Marks the C++ translation as a known gap. The first line names the one expected mismatch (`exitcode`, `stdout`, or `timeout`). The rest says why. |
@@ -26,7 +27,7 @@ For a case `<name>`, CTest runs:
 
 Both sides are checked against the same golden files, so the C++ tests run without Go installed and the Go tests catch golden files that have gone stale.
 
-Only stdout and the exit status are compared. Stderr is shown when a test fails but is not compared, because Go and Eo format panics differently. Programs run with no arguments and no stdin input; cases that need either are not supported yet.
+Only stdout and the exit status are compared. Stderr is shown when a test fails but is not compared, because Go and Eo format panics differently. Programs run with no arguments, and with the case's `stdin` file, if it has one, as their standard input. Cases that need arguments are not supported yet.
 
 A known-gap test passes only when the declared mismatch, and nothing else, occurs. It fails on a missing binary, a crash, or a different mismatch. Once the gap is fixed it fails with "known gap closed", which is the signal to delete the marker and its `.stdout` or `.exitcode` file. Markers are read when the test runs, so adding or removing one does not need a CMake reconfigure.
 

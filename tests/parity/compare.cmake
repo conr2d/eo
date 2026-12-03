@@ -1,5 +1,6 @@
 # Runs one side of a parity case and compares it with the golden output in
-# CASE_DIR: expected.stdout and an optional expected.exitcode.
+# CASE_DIR: expected.stdout and an optional expected.exitcode. CASE_DIR/stdin, if present, is the
+# program's standard input.
 #
 # -DPROGRAM=<file>: C++ executable, or the Go output binary when GO is set.
 # -DGO=<go> -DCASE_NAME=<name> -DPARITY_DIR=<dir>: build the Go reference.
@@ -37,9 +38,15 @@ if(NOT EXISTS "${PROGRAM}")
   message(FATAL_ERROR "program not found: ${PROGRAM}")
 endif()
 
+# A case that reads its standard input keeps it in CASE_DIR/stdin.
+set(input "")
+if(EXISTS "${CASE_DIR}/stdin")
+  set(input INPUT_FILE "${CASE_DIR}/stdin")
+endif()
+
 execute_process(
   COMMAND "${PROGRAM}"
-  WORKING_DIRECTORY "${CASE_DIR}"
+  WORKING_DIRECTORY "${CASE_DIR}" ${input}
   RESULT_VARIABLE actual_exitcode
   OUTPUT_VARIABLE actual_stdout
   ERROR_VARIABLE actual_stderr
