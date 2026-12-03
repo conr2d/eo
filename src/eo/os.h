@@ -116,6 +116,39 @@ namespace detail {
     }
   }
 
+  // Go's poll.FD.Write on a blocking descriptor: write(2) of at most 1 GiB at a time, retried on
+  // EINTR, until every byte is written, so an empty b is written once. A failure returns the count
+  // written before it, with the errno as a syscall.Errno, and a write of 0 bytes ends it with
+  // io.ErrUnexpectedEOF.
+  inline auto writeFD(int fd, slice<uint8_t> b) -> std::tuple<int64_t, error> {
+    int64_t nn = 0;
+    for (;;) {
+      auto max = eo::len(b);
+      if (max - nn > (int64_t{1} << 30)) {
+        max = nn + (int64_t{1} << 30);
+      }
+      ssize_t n = 0;
+      do {
+        n = ::write(fd, b.data() + nn, static_cast<std::size_t>(max - nn));
+      } while (n < 0 && errno == EINTR);
+      error err{};
+      if (n < 0) {
+        err = syscall::Errno(static_cast<uint64_t>(errno));
+      } else {
+        nn += static_cast<int64_t>(n);
+      }
+      if (nn == eo::len(b)) {
+        return {nn, err};
+      }
+      if (err != nullptr) {
+        return {nn, err};
+      }
+      if (n == 0) {
+        return {nn, io::ErrUnexpectedEOF};
+      }
+    }
+  }
+
 } // namespace detail
 
 // Go's os.File, in part: the standard input, output, and error streams. Output is written through
@@ -133,26 +166,24 @@ struct File {
 
   // Go's File.Write. A nil *File returns ErrInvalid, as in Go. For Stdout and Stderr, an error in
   // writing, such as a closed pipe, is not reported, as for fmt's writes to a std::FILE*. Stdin is
-  // written with write(2), as Go writes it, and a failure, such as EBADF for a descriptor open only
-  // for reading, is a *fs.PathError whose Op is "write".
+  // written as Go's poll.FD.Write writes it: write(2) of at most 1 GiB at a time, retried on EINTR,
+  // until every byte is written. Even an empty b is written once, so a descriptor open only for
+  // reading fails with EBADF. A write of 0 bytes ends it with io.ErrUnexpectedEOF, and a failure is a
+  // *fs.PathError whose Op is "write", with the count written before it.
   static auto Write(ptr<File> f, slice<uint8_t> b) -> std::tuple<int64_t, error> {
     if (f == nullptr) {
       return {0, fs::ErrInvalid};
     }
     if (f->fd != 1 && f->fd != 2) {
-      int64_t n = 0;
-      while (n < eo::len(b)) {
-        auto m = ::write(static_cast<int>(f->fd), b.data() + n, static_cast<std::size_t>(eo::len(b) - n));
-        if (m < 0) {
-          if (errno == EINTR) {
-            continue;
-          }
-          auto e = syscall::Errno(static_cast<uint64_t>(errno));
-          return {n, error(New<fs::PathError>(fs::PathError{"write", f->name, e}))};
-        }
-        n += static_cast<int64_t>(m);
+      auto [n, e] = detail::writeFD(static_cast<int>(f->fd), b);
+      error err{};
+      if (n != eo::len(b)) {
+        err = io::ErrShortWrite;
       }
-      return {n, nullptr};
+      if (e != nullptr) {
+        err = New<fs::PathError>(fs::PathError{"write", f->name, e});
+      }
+      return {n, err};
     }
     auto* out = f->fd == 2 ? stderr : stdout;
     std::fwrite(b.data(), 1, static_cast<std::size_t>(eo::len(b)), out);

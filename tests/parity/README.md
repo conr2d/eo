@@ -27,7 +27,7 @@ For a case `<name>`, CTest runs:
 
 Both sides are checked against the same golden files, so the C++ tests run without Go installed and the Go tests catch golden files that have gone stale.
 
-Only stdout and the exit status are compared. Stderr is shown when a test fails but is not compared, because Go and Eo format panics differently. Programs run with no arguments and no stdin input; cases that need either are not supported yet.
+Only stdout and the exit status are compared. Stderr is shown when a test fails but is not compared, because Go and Eo format panics differently. Programs run with no arguments, and with the case's `stdin` file, if it has one, as their standard input. Cases that need arguments are not supported yet.
 
 A known-gap test passes only when the declared mismatch, and nothing else, occurs. It fails on a missing binary, a crash, or a different mismatch. Once the gap is fixed it fails with "known gap closed", which is the signal to delete the marker and its `.stdout` or `.exitcode` file. Markers are read when the test runs, so adding or removing one does not need a CMake reconfigure.
 

@@ -33,7 +33,9 @@ func main() {
 	var none *os.File
 	_, err = none.Read(buf)
 	fmt.Println(err, errors.Is(err, os.ErrInvalid))
-	// The input is a file open only for reading.
+	// The input is a file open only for reading, so even an empty write fails.
+	n, err = os.Stdin.Write(nil)
+	fmt.Println(n, err)
 	n, err = os.Stdin.Write([]byte("x"))
 	var pe *fs.PathError
 	ok := errors.As(err, &pe)

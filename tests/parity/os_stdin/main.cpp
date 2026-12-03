@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <string>
+#include <tuple>
 
 using namespace eo;
 
@@ -34,7 +35,9 @@ func<> eo_main() {
   ptr<os::File> none{};
   std::tie(std::ignore, err) = os::File::Read(none, buf);
   fmt::Println(err, errors::Is(err, os::ErrInvalid));
-  // The input is a file open only for reading.
+  // The input is a file open only for reading, so even an empty write fails.
+  std::tie(n, err) = os::File::Write(os::Stdin, nullptr);
+  fmt::Println(n, err);
   std::tie(n, err) = os::File::Write(os::Stdin, eo::bytes_from_string("x"s));
   auto pe = New<ptr<fs::PathError>>();
   auto ok = errors::As(err, pe);
@@ -44,7 +47,7 @@ func<> eo_main() {
   ok = errors::As(err, pe);
   fmt::Println(n, err, ok, (*pe)->Op, (*pe)->Path);
   auto r = io::Reader(os::Stdin);
-  auto [_eo_v_0, isWriter] = eo::type_assert_ok<io::Writer>(any(r));
+  auto isWriter = eo::type_assert_ok<io::Writer>(r).second;
   fmt::Println(isWriter);
   co_return;
 }

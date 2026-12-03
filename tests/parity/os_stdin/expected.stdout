@@ -9,6 +9,7 @@
 <nil>
 0 EOF true
 invalid argument true
+0 write /dev/stdin: bad file descriptor
 0 write /dev/stdin: bad file descriptor true write /dev/stdin
 0 read /dev/stdout: bad file descriptor true read /dev/stdout
 true
