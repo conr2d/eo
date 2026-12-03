@@ -3802,7 +3802,7 @@ auto Timer::Stop(ptr<Timer> t) -> bool {
 }
 
 auto NewTimer(Duration d) -> ptr<Timer> {
-  auto c = make_chan<Time>(1);
+  auto c = chan<Time>::timer_channel();
   auto t = New<Timer>();
   t->C = c;
   t->r = newTimer(when(d), 0, c, nullptr);
@@ -3831,7 +3831,7 @@ auto NewTicker(Duration d) -> ptr<Ticker> {
   if (int64_t(d) <= 0) {
     panic("non-positive interval for NewTicker"s);
   }
-  auto c = make_chan<Time>(1);
+  auto c = chan<Time>::timer_channel();
   auto t = New<Ticker>();
   t->C = c;
   t->r = newTimer(when(d), int64_t(d), c, nullptr);

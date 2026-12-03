@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"regexp"
@@ -133,6 +134,31 @@ func TestCleanupFailNowPanic(t *testing.T) {
 	panic("replaced")
 }
 
+// The context of a test is canceled just before its cleanups run, and a subtest has its own.
+func TestContext(t *testing.T) {
+	ctx := t.Context()
+	fmt.Println("err before cleanup:", ctx.Err())
+	t.Cleanup(func() {
+		<-ctx.Done()
+		fmt.Println("err in cleanup:", ctx.Err(), t.Context().Err())
+	})
+	var sub context.Context
+	t.Run("sub", func(t *testing.T) {
+		sub = t.Context()
+		fmt.Println("sub err:", sub.Err(), ctx.Err())
+	})
+	fmt.Println("sub err after sub:", sub.Err(), ctx.Err())
+	var tb testing.TB = t
+	fmt.Println("TB err:", tb.Context().Err())
+	done := make(chan struct{})
+	go func() {
+		<-ctx.Done()
+		fmt.Println("goroutine saw", ctx.Err())
+		close(done)
+	}()
+	t.Cleanup(func() { <-done })
+}
+
 func TestLast(t *testing.T) {
 	fmt.Println("last ran")
 }
@@ -152,6 +178,7 @@ func main() {
 		{"TestTB", TestTB},
 		{"TestCleanupGoexit", TestCleanupGoexit},
 		{"TestCleanupFailNowPanic", TestCleanupFailNowPanic},
+		{"TestContext", TestContext},
 		{"TestLast", TestLast},
 	}, nil, nil)
 }

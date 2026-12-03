@@ -28,10 +28,13 @@ static_assert(sizeof("é") == 3 && static_cast<unsigned char>("é"[0]) == 0xc3 &
 
 namespace eo {
 
-// Defined in <eo/slice.h>, <eo/map.h>, and <eo/ptr.h>. len and indexing take strings, slices, and
-// arrays, and len also takes maps and pointers to arrays.
+// Defined in <eo/slice.h>, <eo/map.h>, <eo/ptr.h>, and <eo/chan.h>. len and indexing take strings,
+// slices, and arrays, and len also takes maps, pointers to arrays, and channels.
 template<typename T>
 class slice;
+
+template<typename T>
+class chan;
 
 template<typename T>
 class ptr;
@@ -61,6 +64,12 @@ namespace detail {
     template<typename K, typename V>
     auto operator()(const map<K, V>& m) const -> int64_t {
       return m.size();
+    }
+
+    // len(ch): the number of buffered values, 0 for a nil channel and for the channel of a timer.
+    template<typename T>
+    auto operator()(const chan<T>& ch) const -> int64_t {
+      return ch.length();
     }
 
     // len(a) of an array, and len(p) of a pointer to an array, which is the array's length even when

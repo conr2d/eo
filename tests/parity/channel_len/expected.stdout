@@ -1,0 +1,19 @@
+nil: 0 0
+unbuffered: 0 0
+empty: 0 3
+two sent: 2 2
+one received: 1
+full: 3 true
+closed: 3
+received b left 2
+received c left 1
+received d left 0
+drained: 0
+blocked sender: 0
+received 1 true
+field: 1 3
+timer: 0 0
+timer value received: true
+ticker: 0 0
+After: 0 0
+After value received: true

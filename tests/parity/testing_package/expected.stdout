@@ -77,6 +77,16 @@ cleanup after goexit
 === RUN   TestCleanupFailNowPanic
 cleanup after FailNow
 --- FAIL: TestCleanupFailNowPanic (0.00s)
+=== RUN   TestContext
+err before cleanup: <nil>
+=== RUN   TestContext/sub
+sub err: <nil> <nil>
+sub err after sub: context canceled <nil>
+TB err: <nil>
+goroutine saw context canceled
+err in cleanup: context canceled context canceled
+--- PASS: TestContext (0.00s)
+    --- PASS: TestContext/sub (0.00s)
 === RUN   TestLast
 last ran
 --- PASS: TestLast (0.00s)

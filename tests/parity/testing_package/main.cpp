@@ -1,8 +1,10 @@
 // The testing package: logs, errors, Fatal and Skip with deferred calls, a skip after a failure,
 // subtests with rewritten, duplicate, and empty names, a failing nested subtest, cleanups, Helper, a
 // subtest that calls FailNow on its parent, a helper that takes a testing.TB, cleanups that call
-// Goexit and FailNow, and the -test.v and -test.skip flags, which main adds to os.Args.
+// Goexit and FailNow, a test's context, and the -test.v and -test.skip flags, which main adds to
+// os.Args.
 // normalize.cmake rewrites Go's source positions and the durations.
+#include <eo/context.h>
 #include <eo/fmt.h>
 #include <eo/os.h>
 #include <eo/regexp.h>
@@ -232,6 +234,39 @@ auto TestCleanupFailNowPanic(ptr<testing::T> t) -> func<> {
   co_return;
 }
 
+// The context of a test is canceled just before its cleanups run, and a subtest has its own.
+auto TestContext(ptr<testing::T> t) -> func<> {
+  auto ctx = testing::T::Context(t);
+  fmt::Println("err before cleanup:"s, ctx.Err());
+  testing::T::Cleanup(t, [=]() mutable -> func<> {
+    co_await *ctx.Done();
+    auto _eo_call_0 = ctx.Err();
+    auto _eo_call_1 = testing::T::Context(t).Err();
+    fmt::Println("err in cleanup:"s, _eo_call_0, _eo_call_1);
+  });
+  auto sub = New<context::Context>();
+  co_await testing::T::Run(t, "sub"s, [=](ptr<testing::T> t) mutable -> func<> {
+    *sub = testing::T::Context(t);
+    auto _eo_call_2 = (*sub).Err();
+    auto _eo_call_3 = ctx.Err();
+    fmt::Println("sub err:"s, _eo_call_2, _eo_call_3);
+    co_return;
+  });
+  auto _eo_call_4 = (*sub).Err();
+  auto _eo_call_5 = ctx.Err();
+  fmt::Println("sub err after sub:"s, _eo_call_4, _eo_call_5);
+  testing::TB tb = t;
+  fmt::Println("TB err:"s, tb.Context().Err());
+  auto done = eo::make_chan<empty_struct>();
+  go([=]() mutable -> func<> {
+    co_await *ctx.Done();
+    fmt::Println("goroutine saw"s, ctx.Err());
+    done.close();
+  });
+  testing::T::Cleanup(t, [=]() mutable -> func<> { co_await *done; });
+  co_return;
+}
+
 auto TestLast(ptr<testing::T> t) -> func<> {
   fmt::Println("last ran"s);
   co_return;
@@ -252,6 +287,7 @@ func<> eo_main() {
     testing::InternalTest{"TestTB"s, TestTB},
     testing::InternalTest{"TestCleanupGoexit"s, TestCleanupGoexit},
     testing::InternalTest{"TestCleanupFailNowPanic"s, TestCleanupFailNowPanic},
+    testing::InternalTest{"TestContext"s, TestContext},
     testing::InternalTest{"TestLast"s, TestLast},
   });
   co_await testing::Main(matchString, _eo_list_0, nullptr, nullptr);

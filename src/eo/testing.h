@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 //
 #pragma once
+#include <eo/context.h>
 #include <eo/core.h>
 #include <eo/fmt.h>
 
@@ -103,6 +104,8 @@ struct T {
   detail::highPrecisionTime start{}; // Time test started
   std::chrono::nanoseconds duration{}; //
   chan<bool> signal; // To signal a test is done.
+  context::Context ctx{};
+  context::CancelFunc cancelCtx{};
 
   T() = default;
   T(const T&) = delete;
@@ -117,6 +120,15 @@ struct T {
   static auto Skipped(ptr<T> c) -> bool;
   static void Helper(ptr<T> c);
   static void Cleanup(ptr<T> c, fn<func<>()> f);
+
+  // Context returns a context that is canceled just before Cleanup-registered functions are called.
+  //
+  // Cleanup functions can wait for any resources that shut down on context.Context.Done before the
+  // test or benchmark completes.
+  static auto Context(ptr<T> c) -> context::Context {
+    return c->ctx;
+  }
+
   static auto Run(ptr<T> t, std::string name, fn<func<>(ptr<T>)> f) -> func<bool>;
 
   // Log formats its arguments using default formatting, analogous to Println, and records the text
@@ -169,6 +181,7 @@ struct T {
   }
 
   using _eo_methods = eo::methods<eo::method<&T::Cleanup, "Cleanup">,
+    eo::method<&T::Context, "Context">,
     eo::method<&T::Error, "Error">,
     eo::method<&T::Errorf, "Errorf">,
     eo::method<&T::Fail, "Fail">,
@@ -195,6 +208,7 @@ struct TB : interface<TB> {
   static constexpr std::string_view _eo_name = "testing.TB";
 
   auto Cleanup(fn<func<>()> f) const -> void;
+  auto Context() const -> context::Context;
   auto Error(slice<any> args) const -> void;
   auto Errorf(std::string format, slice<any> args) const -> void;
   auto Fail() const -> void;
@@ -212,6 +226,7 @@ struct TB : interface<TB> {
   auto Skipped() const -> bool;
 
   using _eo_methods = eo::methods<eo::method<&TB::Cleanup, "Cleanup">,
+    eo::method<&TB::Context, "Context">,
     eo::method<&TB::Error, "Error">,
     eo::method<&TB::Errorf, "Errorf">,
     eo::method<&TB::Fail, "Fail">,
@@ -231,6 +246,10 @@ struct TB : interface<TB> {
 
 inline auto TB::Cleanup(fn<func<>()> f) const -> void {
   return _eo_call<&TB::Cleanup>(f);
+}
+
+inline auto TB::Context() const -> context::Context {
+  return _eo_call<&TB::Context>();
 }
 
 inline auto TB::Error(slice<any> args) const -> void {

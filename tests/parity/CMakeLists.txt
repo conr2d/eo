@@ -109,6 +109,8 @@ endfunction()
 
 eo_add_parity_case(block_scoped_address)
 eo_add_parity_case(channel_buffered)
+eo_add_parity_case(channel_len ENVIRONMENT EOMAXPROCS=4)
+eo_add_parity_variant(channel_len maxprocs1 TIMEOUT 10 ENVIRONMENT EOMAXPROCS=1 GO_ENVIRONMENT GOMAXPROCS=1)
 eo_add_parity_case(channel_panics)
 eo_add_parity_case(channel_range)
 eo_add_parity_case(channel_range_boxed)
