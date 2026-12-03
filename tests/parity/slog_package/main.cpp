@@ -1,4 +1,3 @@
-// Provisional: context.Context is context::Context*, as <eo/log/slog.h> takes it.
 #include <eo/bytes.h>
 #include <eo/context.h>
 #include <eo/encoding/json.h>
@@ -173,15 +172,15 @@ struct stringer {
 struct captureHandler {
   static constexpr std::string_view _eo_name = "main.captureHandler";
 
-  context::Context* ctx{};
+  context::Context ctx{};
   slog::Record r{};
   slice<slog::Attr> attrs{};
   slice<std::string> groups{};
 
   auto operator==(const captureHandler&) const -> bool = default;
 
-  static auto Handle(ptr<captureHandler> h, context::Context* ctx, slog::Record r) -> error;
-  static auto Enabled(ptr<captureHandler> _eo_receiver, context::Context* _eo_arg_0, slog::Level_ _eo_arg_1) -> bool;
+  static auto Handle(ptr<captureHandler> h, context::Context ctx, slog::Record r) -> error;
+  static auto Enabled(ptr<captureHandler> _eo_receiver, context::Context _eo_arg_0, slog::Level_ _eo_arg_1) -> bool;
   static auto WithAttrs(ptr<captureHandler> c, slice<slog::Attr> as) -> slog::Handler;
   static auto WithGroup(ptr<captureHandler> c, std::string name) -> slog::Handler;
 
@@ -198,10 +197,10 @@ struct wrappingHandler {
 
   auto operator==(const wrappingHandler&) const -> bool = default;
 
-  static auto Enabled(wrappingHandler h, context::Context* ctx, slog::Level_ level) -> bool;
+  static auto Enabled(wrappingHandler h, context::Context ctx, slog::Level_ level) -> bool;
   static auto WithGroup(wrappingHandler h, std::string name) -> slog::Handler;
   static auto WithAttrs(wrappingHandler h, slice<slog::Attr> as) -> slog::Handler;
-  static auto Handle(wrappingHandler h, context::Context* ctx, slog::Record r) -> error;
+  static auto Handle(wrappingHandler h, context::Context ctx, slog::Record r) -> error;
 
   using _eo_methods = eo::methods<eo::method<&wrappingHandler::Enabled, "Enabled">,
     eo::method<&wrappingHandler::WithGroup, "WithGroup">,
@@ -220,8 +219,8 @@ struct mockFailingHandler {
 
   auto operator==(const mockFailingHandler&) const -> bool = default;
 
-  static auto Handle(ptr<mockFailingHandler> h, context::Context* ctx, slog::Record r) -> error;
-  static auto Enabled(mockFailingHandler _eo_receiver, context::Context* _eo_arg_0, slog::Level_ _eo_arg_1) -> bool;
+  static auto Handle(ptr<mockFailingHandler> h, context::Context ctx, slog::Record r) -> error;
+  static auto Enabled(mockFailingHandler _eo_receiver, context::Context _eo_arg_0, slog::Level_ _eo_arg_1) -> bool;
   static auto WithAttrs(mockFailingHandler _eo_receiver, slice<slog::Attr> attrs) -> slog::Handler;
   static auto WithGroup(mockFailingHandler _eo_receiver, std::string name) -> slog::Handler;
 
@@ -297,8 +296,8 @@ struct slogtestWrapper {
 
   auto operator==(const slogtestWrapper&) const -> bool = default;
 
-  static auto Handle(ptr<slogtestWrapper> h, context::Context* ctx, slog::Record _eo_param_r) -> error;
-  static auto Enabled(slogtestWrapper _eo_receiver, context::Context* _eo_arg_0, slog::Level_ _eo_arg_1) -> bool;
+  static auto Handle(ptr<slogtestWrapper> h, context::Context ctx, slog::Record _eo_param_r) -> error;
+  static auto Enabled(slogtestWrapper _eo_receiver, context::Context _eo_arg_0, slog::Level_ _eo_arg_1) -> bool;
   static auto WithAttrs(slogtestWrapper _eo_receiver, slice<slog::Attr> attrs) -> slog::Handler;
   static auto WithGroup(slogtestWrapper _eo_receiver, std::string name) -> slog::Handler;
 
@@ -317,7 +316,7 @@ auto jsonMarshalerError::String(jsonMarshalerError _eo_receiver) -> std::string 
 }
 
 auto mockFailingHandler::Enabled(
-  mockFailingHandler _eo_receiver, context::Context* _eo_arg_0, slog::Level_ _eo_arg_1) -> bool {
+  mockFailingHandler _eo_receiver, context::Context _eo_arg_0, slog::Level_ _eo_arg_1) -> bool {
   return _eo_receiver.Handler.Enabled(_eo_arg_0, _eo_arg_1);
 }
 
@@ -330,7 +329,7 @@ auto mockFailingHandler::WithGroup(mockFailingHandler _eo_receiver, std::string 
 }
 
 auto slogtestWrapper::Enabled(
-  slogtestWrapper _eo_receiver, context::Context* _eo_arg_0, slog::Level_ _eo_arg_1) -> bool {
+  slogtestWrapper _eo_receiver, context::Context _eo_arg_0, slog::Level_ _eo_arg_1) -> bool {
   return _eo_receiver.Handler.Enabled(_eo_arg_0, _eo_arg_1);
 }
 
@@ -413,14 +412,14 @@ auto stringer::String(ptr<stringer> s) -> std::string {
   return s->s;
 }
 
-auto captureHandler::Handle(ptr<captureHandler> h, context::Context* ctx, slog::Record r) -> error {
+auto captureHandler::Handle(ptr<captureHandler> h, context::Context ctx, slog::Record r) -> error {
   h->ctx = ctx;
   h->r = r;
   return nullptr;
 }
 
 auto captureHandler::Enabled(
-  ptr<captureHandler> _eo_receiver, context::Context* _eo_arg_0, slog::Level_ _eo_arg_1) -> bool {
+  ptr<captureHandler> _eo_receiver, context::Context _eo_arg_0, slog::Level_ _eo_arg_1) -> bool {
   return true;
 }
 
@@ -440,7 +439,7 @@ auto captureHandler::WithGroup(ptr<captureHandler> c, std::string name) -> slog:
   return c2;
 }
 
-auto wrappingHandler::Enabled(wrappingHandler h, context::Context* ctx, slog::Level_ level) -> bool {
+auto wrappingHandler::Enabled(wrappingHandler h, context::Context ctx, slog::Level_ level) -> bool {
   return h.h.Enabled(ctx, level);
 }
 
@@ -452,11 +451,11 @@ auto wrappingHandler::WithAttrs(wrappingHandler h, slice<slog::Attr> as) -> slog
   return h.h.WithAttrs(as);
 }
 
-auto wrappingHandler::Handle(wrappingHandler h, context::Context* ctx, slog::Record r) -> error {
+auto wrappingHandler::Handle(wrappingHandler h, context::Context ctx, slog::Record r) -> error {
   return h.h.Handle(ctx, r);
 }
 
-auto mockFailingHandler::Handle(ptr<mockFailingHandler> h, context::Context* ctx, slog::Record r) -> error {
+auto mockFailingHandler::Handle(ptr<mockFailingHandler> h, context::Context ctx, slog::Record r) -> error {
   static_cast<void>(h->Handler.Handle(ctx, r));
   return h->err;
 }
@@ -2195,7 +2194,7 @@ auto runCheck(map<std::string, any> m, ::check c) -> std::string {
   return ""s;
 }
 
-auto slogtestWrapper::Handle(ptr<slogtestWrapper> h, context::Context* ctx, slog::Record _eo_param_r) -> error {
+auto slogtestWrapper::Handle(ptr<slogtestWrapper> h, context::Context ctx, slog::Record _eo_param_r) -> error {
   auto r = New<slog::Record>(_eo_param_r);
   h->mod(r);
   return h->Handler.Handle(ctx, *r);
