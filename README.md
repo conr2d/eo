@@ -24,6 +24,15 @@ own datadriven scenarios.
 - `tests/<name>` holds a Go program, `main.go`, that uses upstream packages, and its translation in
   `tests/<name>/cpp`. The test builds both and requires the same stdout and exit code. `go.work`
   puts the test module and raft in one workspace.
+- `tests/cluster` runs Go and C++ nodes in one cluster. `tests/cluster/node` is a raft node that
+  reads commands on its standard input, and `tests/cluster/node/cpp` is its translation.
+  `tests/cluster/main.go`, which is not translated, starts a process for each node, routes the
+  messages that they send in protobuf's wire format, and drives them through schedules drawn from a
+  seeded generator: ticks, proposals, elections, leadership transfers, configuration changes, log
+  compaction and snapshots, and messages that are reordered, dropped, or duplicated. Each schedule
+  runs on several assignments of languages to nodes, such as all Go, all C++, and mixed, and every
+  node must give the same answer to every command in each. Every run must also stay safe and
+  settle with all nodes agreeing.
 
 Packages are translated bottom-up, in the order of `go list -deps`. A Go form that the rules do not
 cover goes to Eo first, as a rule with a parity case, and the translation follows the merged rule.

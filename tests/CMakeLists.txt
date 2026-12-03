@@ -57,6 +57,35 @@ raft_add_test(confchange TIMEOUT 120)
 raft_add_test(interaction TIMEOUT 300)
 raft_add_test(testify)
 
+# The cluster test: nodes of the Go program cluster/node and of its translation, in cluster/node/cpp,
+# in one cluster, driven by cluster/main.go. See cluster.cmake.
+file(MAKE_DIRECTORY ${RAFT_INCLUDE_DIR}/${RAFT_TEST_MODULE}/cluster)
+file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/cluster/node/cpp ${RAFT_INCLUDE_DIR}/${RAFT_TEST_MODULE}/cluster/node SYMBOLIC)
+file(GLOB cluster_node_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/cluster/node/cpp/*.cpp)
+add_executable(raft_test_cluster_node ${cluster_node_sources})
+target_link_libraries(raft_test_cluster_node PRIVATE raft eo::main)
+foreach(size 3 5)
+  string(REPEAT "g" ${size} all_go)
+  string(REPEAT "c" ${size} all_cpp)
+  if(size EQUAL 3)
+    set(mixed gcg,cgc,ccg)
+  else()
+    set(mixed gcgcg,cgcgc,ggccc)
+  endif()
+  add_test(
+    NAME cluster-${size}
+    COMMAND
+      ${CMAKE_COMMAND}
+      -DGO=${RAFT_GO_EXECUTABLE}
+      -DTESTS_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+      -DBINARY_DIR=${CMAKE_CURRENT_BINARY_DIR}/cluster-${size}
+      -DPROGRAM=$<TARGET_FILE:raft_test_cluster_node>
+      "-DARGS=-seeds;50;-steps;3000;-assignments;${all_go},${all_cpp},${mixed}"
+      -DTIMEOUT=600
+      -P
+      ${CMAKE_CURRENT_SOURCE_DIR}/cluster.cmake)
+endforeach()
+
 # The unit tests of package raft: its _test.go files, translated in raft/*_test.cpp, with the test
 # main of unit/cpp, against go test's binary of upstream/raft. See unit.cmake.
 file(GLOB raft_unit_sources CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/raft/*_test.cpp)
