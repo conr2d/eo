@@ -91,24 +91,42 @@ function(eo_add_parity_case name)
 endfunction()
 
 # eo_add_parity_variant(<name> <variant> [TIMEOUT <seconds>]
-#   [ENVIRONMENT <VAR=value>...] [GO_ENVIRONMENT <VAR=value>...])
+#   [GO_VERSION <major.minor>] [ENVIRONMENT <VAR=value>...]
+#   [GO_ENVIRONMENT <VAR=value>...])
 #
 # Re-runs a case as parity.<name>.cpp.<variant> and parity.<name>.go.<variant>.
-# <name>/KNOWN_GAP.<variant> marks a known C++ gap.
+# GO_VERSION is the case's, as in eo_add_parity_case. <name>/KNOWN_GAP.<variant>
+# marks a known C++ gap.
 function(eo_add_parity_variant name variant)
-  cmake_parse_arguments(PARSE_ARGV 2 arg "" "TIMEOUT" "ENVIRONMENT;GO_ENVIRONMENT")
+  cmake_parse_arguments(PARSE_ARGV 2 arg "" "TIMEOUT;GO_VERSION" "ENVIRONMENT;GO_ENVIRONMENT")
   if(NOT arg_TIMEOUT)
     set(arg_TIMEOUT 60)
   endif()
 
   eo_add_parity_test(parity.${name}.cpp.${variant} ${name} KNOWN_GAP.${variant} ${arg_TIMEOUT} "${arg_ENVIRONMENT}")
-  if(EO_GO_EXECUTABLE)
+  if(EO_GO_EXECUTABLE AND arg_GO_VERSION AND eo_go_minor VERSION_LESS arg_GO_VERSION)
+    message(
+      STATUS "Go reports '${eo_go_version}', not go${arg_GO_VERSION} or newer; skipping parity.${name}.go.${variant}")
+  elseif(EO_GO_EXECUTABLE)
     eo_add_parity_test(parity.${name}.go.${variant} ${name} "" ${arg_TIMEOUT} "${arg_GO_ENVIRONMENT}" GO)
   endif()
 endfunction()
 
 eo_add_parity_case(block_scoped_address)
 eo_add_parity_case(channel_buffered)
+# asynctimerchan, which the case sets, is a setting of Go 1.23 and later.
+eo_add_parity_case(channel_len GO_VERSION 1.23 ENVIRONMENT EOMAXPROCS=4)
+eo_add_parity_variant(
+  channel_len
+  maxprocs1
+  TIMEOUT
+  10
+  GO_VERSION
+  1.23
+  ENVIRONMENT
+  EOMAXPROCS=1
+  GO_ENVIRONMENT
+  GOMAXPROCS=1)
 eo_add_parity_case(channel_panics)
 eo_add_parity_case(channel_range)
 eo_add_parity_case(channel_range_boxed)
@@ -225,8 +243,19 @@ eo_embed(
   zoneinfo/Pacific/Kiritimati)
 eo_add_parity_case(context_package ENVIRONMENT EOMAXPROCS=4)
 eo_add_parity_variant(context_package maxprocs1 TIMEOUT 10 ENVIRONMENT EOMAXPROCS=1 GO_ENVIRONMENT GOMAXPROCS=1)
-eo_add_parity_case(time_timers ENVIRONMENT EOMAXPROCS=4)
-eo_add_parity_variant(time_timers maxprocs1 TIMEOUT 10 ENVIRONMENT EOMAXPROCS=1 GO_ENVIRONMENT GOMAXPROCS=1)
+# asynctimerchan, which the case sets, is a setting of Go 1.23 and later.
+eo_add_parity_case(time_timers GO_VERSION 1.23 ENVIRONMENT EOMAXPROCS=4)
+eo_add_parity_variant(
+  time_timers
+  maxprocs1
+  TIMEOUT
+  10
+  GO_VERSION
+  1.23
+  ENVIRONMENT
+  EOMAXPROCS=1
+  GO_ENVIRONMENT
+  GOMAXPROCS=1)
 eo_add_parity_case(unsafe_pointers)
 eo_add_parity_case(unsafe_slices)
 eo_add_parity_case(sql_driver)

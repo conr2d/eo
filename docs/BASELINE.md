@@ -63,7 +63,7 @@ Each area below has a canonical rule and at least one [parity case](../tests/par
 | `fmt.Formatter` and `fmt.State`, the `Print`, `Fprint`, and `Append` families over an `io.Writer`, methods of unexported fields, and `(*big.Int).Format` with flags | [Printing methods](./TRANSLATION_RULES.md#printing-methods), [Formatted printing](./TRANSLATION_RULES.md#formatted-printing), [The math/big package](./TRANSLATION_RULES.md#the-mathbig-package) | `fmt_formatter` |
 | A `...any` argument passed on to `fmt`'s functions, `fmt.Sprintf(format, v...)` | [Formatted printing](./TRANSLATION_RULES.md#formatted-printing) | `fmt_spread` |
 | Goroutines | [Goroutine](./TRANSLATION_RULES.md#goroutine) | `shared_variable`, `method_goroutine`, `loop_variable_goroutine` |
-| Channels | [Channels](./TRANSLATION_RULES.md#channels) | `channel_buffered`, `channel_panics`, `channel_recv_ok` |
+| Channels | [Channels](./TRANSLATION_RULES.md#channels) | `channel_buffered`, `channel_len`, `channel_panics`, `channel_recv_ok` |
 | `select` | [Select](./TRANSLATION_RULES.md#select) | `select_default`, `labels` |
 | `defer` | [Defer](./TRANSLATION_RULES.md#defer) | `defer_args`, `defer_in_loop`, `loop_variable_defer` |
 | Panic and recover | [Panic and recover](./TRANSLATION_RULES.md#panic-and-recover) | `panic_runs_defers`, `recover_values`, `recover_named_result`, `recover_runtime_error`, `repanic_in_defer`, `goexit`, `goexit_main` |

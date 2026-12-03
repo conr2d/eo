@@ -121,9 +121,12 @@ namespace detail {
   template<typename T>
   class chan_state {
   public:
-    explicit chan_state(std::size_t capacity): capacity_(capacity) {}
+    explicit chan_state(std::size_t capacity, bool timer = false): timer(timer), capacity_(capacity) {}
 
     std::mutex mu;
+
+    // Whether this is the channel of a timer or a ticker, whose len and cap are 0, as Go's are.
+    const bool timer;
 
     // Hands `value` to a blocked receiver, or buffers it. A queued receiver whose token another
     // operation already claimed belongs to a select that chose another case, and is skipped.
@@ -332,6 +335,24 @@ public:
   // cap(ch). Not a translation form: eo::cap(ch) is.
   auto capacity() const noexcept -> int64_t {
     return capacity_;
+  }
+
+  // len(ch): the number of buffered values, 0 for a nil channel and for the channel of a timer or a
+  // ticker. Not a translation form: eo::len(ch) is.
+  auto length() const -> int64_t {
+    if (impl && impl->timer) {
+      return 0;
+    }
+    return buffered();
+  }
+
+  // The channel of a timer or a ticker. Since Go 1.23 such a channel is unbuffered for len and cap,
+  // which report 0, but a value that the timer sent waits in it until it is received, or until Stop
+  // or Reset discards it, so it buffers one value.
+  static auto timer_channel() -> chan {
+    auto c = chan{};
+    c.impl = std::make_shared<state_type>(1, true);
+    return c;
   }
 
   void close() {

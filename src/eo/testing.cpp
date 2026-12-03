@@ -288,6 +288,9 @@ namespace {
       auto lock = std::lock_guard{c->mu};
       c->cleanupStarted = true;
     }
+    if (c->cancelCtx != nullptr) {
+      c->cancelCtx();
+    }
     auto result = cleanupResult{};
     for (;;) {
       auto cleanup = fn<func<>()>{};
@@ -440,6 +443,7 @@ namespace {
     auto ok = true;
     auto t = New<T>();
     t->signal = eo::make_chan<bool>(1);
+    std::tie(t->ctx, t->cancelCtx) = context::WithCancel(context::Background());
     t->match = std::make_shared<detail::matcher>();
     t->match->matchFunc = matchString;
     auto& f = testFlags();
@@ -878,8 +882,11 @@ auto T::Run(ptr<T> t, std::string name, fn<func<>(ptr<T>)> f) -> func<bool> {
   }
 
   auto parent = t;
+  // There's no reason to inherit this context from parent. The user's code can't observe the
+  // difference between the background context and the one from the parent test.
   t = New<T>();
   t->signal = eo::make_chan<bool>(1);
+  std::tie(t->ctx, t->cancelCtx) = context::WithCancel(context::Background());
   t->name = testName;
   t->parent = parent;
   t->level = parent->level + 1;

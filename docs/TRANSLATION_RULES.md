@@ -2775,7 +2775,7 @@ The port keeps Go's results, including those that overflow, its errors, such as 
 
 The timers keep the semantics of Go 1.23 and later, which a module of `go 1.23` or later gets, and which a module of an earlier version gets with `//go:debug asynctimerchan=0`:
 
-- `C` acts as an unbuffered channel. `Stop` and `Reset` discard a value that was sent on `C` and not received, so no receive after them sees a stale time, and they report `true` for such a value, as for an active timer. A `Timer` that is due has its value on `C` at once: after `NewTimer(0)` or `Reset(0)`, a `select` with a `default` receives it.
+- `C` acts as an unbuffered channel, so `eo::len(t->C)` and `eo::cap(t->C)` are 0, also when a value waits on it. `Stop` and `Reset` discard a value that was sent on `C` and not received, so no receive after them sees a stale time, and they report `true` for such a value, as for an active timer. A `Timer` that is due has its value on `C` at once: after `NewTimer(0)` or `Reset(0)`, a `select` with a `default` receives it.
 - The value on `C` is the time at which the timer was due, so a receive that comes late still gets that time.
 - A `Ticker` ticks at multiples of its period from its start, dropping the ticks that a slow receiver misses.
 - `AfterFunc` calls `f` in its own goroutine, and a panic in `f` ends the program. `Stop` reports `false` once the timer has fired, which is before `f` starts.
@@ -2787,7 +2787,6 @@ The timers wait on the runtime's executor, on the clock that `Now`'s monotonic r
 
 - the last two places where Go's `LoadLocation` looks: the tzdata that a program embeds with `time/tzdata`, and the `zoneinfo.zip` of `GOROOT`, which Go's toolchain installs. A zone that the system's tzdata lacks, such as `America/Godthab` on a system without Ubuntu's `tzdata-legacy`, is therefore unknown in C++ and found in Go;
 - the timer channels of Go 1.22 and earlier, which `asynctimerchan=1` selects;
-- `cap(t.C)` of a timer's or a ticker's channel is 1, where Go reports 0 for the channel it keeps unbuffered, and `len(t.C)`, once channels have `len`, would count a value not received, where Go reports 0;
 - a `Timer` that is due but has not reached the runtime's executor yet: a receive with a `default` right at its due time can miss its value, where Go's receive runs the timer itself. A duration of zero or less has its value at once, as above;
 - the collection of timers that are no longer referenced: a `Timer` stays alive until it fires or is stopped, and a `Ticker`, also one from `Tick`, until it is stopped, as before Go 1.23;
 - `Time.AppendFormat`, `AppendText`, and `AppendBinary` append their whole result at once, where Go appends it in pieces. Both give the same slice, but when the pieces do not fit the capacity of `b`, Go writes those that fit into `b`'s array before it allocates, which another slice of that array can observe;
@@ -2907,7 +2906,7 @@ Not covered yet: real program counters, file names, line numbers, and function n
 
 `<eo/testing.h>` maps Go's `testing` package, in part, ported from Go 1.26's `testing.go` and `match.go`: tests and subtests, their reports and logs, and a test binary's `-test.v`, `-test.run`, and `-test.skip` flags, which it reads from `os.Args` (see [The os and syscall packages, in part](#the-os-and-syscall-packages-in-part)).
 
-`testing.T` is `testing::T`, which a test receives as a `ptr<testing::T>`. Its methods, with those of Go's embedded `common`, are static members whose first parameter is the `T`, as for a translated type: `t.Errorf("got %d", n)` is `testing::T::Errorf(t, "got %d"s, slice<any>::of({n}))`, and `t.Name()` is `testing::T::Name(t)`. The methods mapped are `Name`, `Fail`, `Failed`, `FailNow`, `Log`, `Logf`, `Error`, `Errorf`, `Fatal`, `Fatalf`, `Skip`, `Skipf`, `SkipNow`, `Skipped`, `Helper`, `Cleanup`, and `Run`. Their `...any` arguments are a `slice<any>`, as for any variadic function and as for `log.Logger` (see [The log package](#the-log-package)), so `t.Log()` is `testing::T::Log(t, slice<any>{})` and `t.Log(v...)` is `testing::T::Log(t, v)`. `Log`, `Error`, `Fatal`, and `Skip` format them as `fmt.Sprintln` does, and `Logf`, `Errorf`, `Fatalf`, and `Skipf` as `fmt.Sprintf`.
+`testing.T` is `testing::T`, which a test receives as a `ptr<testing::T>`. Its methods, with those of Go's embedded `common`, are static members whose first parameter is the `T`, as for a translated type: `t.Errorf("got %d", n)` is `testing::T::Errorf(t, "got %d"s, slice<any>::of({n}))`, and `t.Name()` is `testing::T::Name(t)`. The methods mapped are `Name`, `Fail`, `Failed`, `FailNow`, `Log`, `Logf`, `Error`, `Errorf`, `Fatal`, `Fatalf`, `Skip`, `Skipf`, `SkipNow`, `Skipped`, `Helper`, `Cleanup`, `Context`, and `Run`. Their `...any` arguments are a `slice<any>`, as for any variadic function and as for `log.Logger` (see [The log package](#the-log-package)), so `t.Log()` is `testing::T::Log(t, slice<any>{})` and `t.Log(v...)` is `testing::T::Log(t, v)`. `Log`, `Error`, `Fatal`, and `Skip` format them as `fmt.Sprintln` does, and `Logf`, `Errorf`, `Fatalf`, and `Skipf` as `fmt.Sprintf`.
 
 A test function and a function passed to `Run` or `Cleanup` are coroutines, because a test that runs a subtest waits for it, and the tests of a package share one slot (see [Coroutine function values](#coroutine-function-values)): `func TestX(t *testing.T)` is `auto TestX(ptr<testing::T> t) -> func<>`, `t.Run(name, func(t *testing.T) { ... })` is `co_await testing::T::Run(t, name, [=](ptr<testing::T> t) mutable -> func<> { ... })`, whose result is the `bool` of Go's `Run`, and `t.Cleanup(f)` takes an `fn<func<>()>`. `Run` runs the subtest in a new goroutine and waits for it, as in Go. The methods are in the method table of `testing::T`, so a `ptr<testing::T>` converts to an interface whose methods it has, such as testify's `TestingT` with `Errorf`, and asserts to one with `Helper` or `FailNow`, and `Run` is a coroutine method (see [Interface methods translated as coroutines](#interface-methods-translated-as-coroutines)). `FailNow`, `Fatal`, `Fatalf`, `SkipNow`, `Skip`, and `Skipf` end the test's goroutine with [Goexit](#goexit), which runs its deferred calls, and the test runner reports the test.
 
@@ -2915,9 +2914,11 @@ A test binary's `main`, which `go test` generates, is written as `os::Exit(co_aw
 
 The output is Go's: `=== RUN`, `=== NAME`, `--- PASS`, `--- FAIL`, and `--- SKIP` lines with `-test.v`, a failed test's logs after its `--- FAIL` line, subtest names rewritten and numbered as in Go, such as `TestX/a_b` and `TestX/dup#01`, and `PASS` or `FAIL` at the end, with exit status 0 or 1. A test that panics reports `--- FAIL` up to the root and ends the program with the panic, and a subtest that calls `FailNow` on its parent fails with Go's `test executed panic(nil) or runtime.Goexit: subtest may have called FailNow on a parent test`. A translated program has no source positions (see [The runtime caller functions](#the-runtime-caller-functions)), so a log line starts with `???:1: `, where Go writes the file and line of the call, such as `raft_test.go:42: `, and `Helper` does nothing. The durations are measured as in Go.
 
+`t.Context()` is `testing::T::Context(t)`, a `context::Context` (see [The context package](#the-context-package)) that is canceled just before the test's cleanup functions run, as in Go, so a cleanup can wait on `co_await *ctx.Done()` for what shuts down on it. Each test and subtest has its own, derived from `context::Background()`, not from its parent's.
+
 `testing.TB` is `testing::TB`, an [interface type](#interface-types) with the methods of `T` above except `Run`, whose methods are called as members, `tb.Helper()`. A `ptr<testing::T>` converts to it, as `*testing.T` does to `testing.TB` in Go. Go's `TB` also has the methods that `T` does not map, and an unexported method, which are left out.
 
-Not covered yet: `testing.B`, `testing.F`, benchmarks, examples, fuzzing, `TestMain`, `T.Parallel`, `T.Context`, `T.Deadline`, `T.TempDir`, `T.Setenv`, `T.Chdir`, `T.Attr`, `T.ArtifactDir`, `T.Output`, `testing.Short`, `testing.Testing`, `testing.AllocsPerRun`, `-test.v=test2json`, and the other flags of a test binary, such as `-test.count`, `-test.failfast`, `-test.timeout`, and `-test.list`, which are reported as not defined. `-h` and `-help` print the usage and exit with status 0, as Go's `flag` package does.
+Not covered yet: `testing.B`, `testing.F`, benchmarks, examples, fuzzing, `TestMain`, `T.Parallel`, `T.Deadline`, `T.TempDir`, `T.Setenv`, `T.Chdir`, `T.Attr`, `T.ArtifactDir`, `T.Output`, `testing.Short`, `testing.Testing`, `testing.AllocsPerRun`, `-test.v=test2json`, and the other flags of a test binary, such as `-test.count`, `-test.failfast`, `-test.timeout`, and `-test.list`, which are reported as not defined. `-h` and `-help` print the usage and exit with status 0, as Go's `flag` package does.
 
 ### The io package
 
@@ -3123,10 +3124,12 @@ Go `chan T` maps to `chan<T>` from `<eo/chan.h>`, which `<eo/core.h>` includes. 
 | `v, ok := <-ch` | `auto [v, ok] = co_await eo::recv_ok(ch);` |
 | `v, ok = <-ch` | `std::tie(v, ok) = co_await eo::recv_ok(ch);` |
 | `close(ch)` | `ch.close();` |
-| `cap(ch)` | `eo::cap(ch)`, as `int64_t` |
+| `len(ch)`, `cap(ch)` | `eo::len(ch)`, `eo::cap(ch)`, as `int64_t` |
 | `chan struct{}` | `chan<empty_struct>` |
 
 A channel's direction is checked by the Go compiler, so a translation drops it: `<-chan T` and `chan<- T` are `chan<T>`. `eo::make_chan` and `eo::recv_ok` are function objects, called qualified, like the string helpers (see [Strings](#strings)). The size argument of `eo::make_chan` accepts any Go integer type. A negative size, or one whose buffer would be larger than Go's allocation limit, panics with `makechan: size out of range`, a `runtime.plainError`, as in Go.
+
+`eo::len(ch)` is the number of values in the buffer, which a blocked sender does not add to, and `eo::cap(ch)` is the buffer's size. Both are 0 for a nil channel, and for the channel of a timer or a ticker (see [Timers and tickers](#timers-and-tickers)). A closed channel keeps its count until its values are received.
 
 `co_await *ch` gives the received value, or the zero value once `ch` is closed and its buffer is drained. `eo::recv_ok` gives a `std::pair` of the value and `true`, or of the zero value and `false` once `ch` is closed and drained, so a zero value that was sent is told apart from a close. It follows the forms of [Multiple results](#multiple-results) with a `std::pair`, as `eo::type_assert_ok` does: `_, ok := <-ch` is `auto ok = (co_await eo::recv_ok(ch)).second;`. The parentheses are needed, because `.` binds more tightly than `co_await`.
 
@@ -3136,7 +3139,6 @@ Values buffered before `close` are still received, as in Go. A send on a closed 
 
 #### Channels not covered yet
 
-- `len(ch)`, the number of buffered values;
 - printing a channel with `fmt`, holding one in an interface, and `%T` of a channel type;
 - a channel of channels with a direction, such as `chan<- <-chan int`, whose `%T` would differ; the operations on it are covered.
 
