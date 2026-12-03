@@ -2773,6 +2773,49 @@ The port keeps Go's results, including those that overflow, its errors, such as 
 - `Time.AppendFormat`, `AppendText`, and `AppendBinary` append their whole result at once, where Go appends it in pieces. Both give the same slice, but when the pieces do not fit the capacity of `b`, Go writes those that fit into `b`'s array before it allocates, which another slice of that array can observe;
 - the `synctest` bubbles that `Since` and `Until` check, `ParseError`'s copies of its value, which only change what Go keeps alive, and the Windows, Plan 9, and Android ways of loading zones.
 
+### The context package
+
+Go's `context` maps to the namespace `context` from `<eo/context.h>`, translated from Go 1.26's `context/context.go`. Its code is in the Eo library, `context.cpp`. It covers every exported name of the package except `AfterFunc`: `Context`, `Background`, `TODO`, `CancelFunc`, `CancelCauseFunc`, `WithCancel`, `WithCancelCause`, `Cause`, `WithDeadline`, `WithDeadlineCause`, `WithTimeout`, `WithTimeoutCause`, `WithValue`, `WithoutCancel`, and the errors `Canceled` and `DeadlineExceeded`.
+
+`Context` is an [interface type](#interface-types), so its methods are called as members, and a nil `Context` is `nullptr`. Its methods are plain functions, not coroutines, so `ctx.Err()` is written as it is, `<-ctx.Done()` is `co_await *ctx.Done()`, and `case <-ctx.Done():` is `*ctx.Done()` in the `Select`. `CancelFunc` and `CancelCauseFunc` are [defined types](#defined-types) over `fn<void()>` and `fn<void(error)>`, called as `cancel()`, and `defer cancel()` saves `cancel` as a function value (see [Function values](#function-values)):
+
+```go
+ctx, cancel := context.WithTimeout(parent, 100*time.Millisecond)
+defer cancel()
+select {
+case <-ctx.Done():
+	return ctx.Err()
+case v := <-results:
+	return use(v)
+}
+```
+
+```cpp
+auto [ctx, cancel] = context::WithTimeout(parent, time::Duration{100000000});
+// ...
+auto _eo_defer_fn_0 = cancel;
+eo_defer([=]() mutable { _eo_defer_fn_0(); });
+switch (auto select = Select{*ctx.Done(), *results}; co_await select.index()) {
+case 0: {
+  co_return ctx.Err();
+}
+case 1: {
+  auto v = select.recv<1>();
+  co_return use(v);
+}
+}
+```
+
+The behavior is Go's. The contexts are Go's types, so `%T` prints `context.backgroundCtx` and `*context.cancelCtx`, and `fmt.Println(ctx)` prints Go's `String`, as `context.Background.WithCancel.WithValue(main.key, v)`. A child of a context of the package is canceled with its parent, and is removed from it when it is canceled first. A child of a program's own `Context` waits for the parent's `Done` in a goroutine, as in Go. `Cause` returns the cause that the first cancellation sets, and the deadline of `WithDeadline` and `WithTimeout` cancels with `DeadlineExceeded`, whose dynamic type is `context.deadlineExceededError`, with `Timeout` and `Temporary`. The panics are Go's: `cannot create context from nil parent`, `nil key`, and `key is not comparable`.
+
+The contexts guard their state with a `std::mutex`, where Go's `cancelCtx` locks a `sync.Mutex` and loads atomics. The lock is never held across an operation that waits for another goroutine, such as a channel send or receive: `cancel` holds it only while it stores the error, closes `Done`, and cancels the children, each of which takes its own lock, parent before child. So `Done` and `Err` do not suspend. The timer of a deadline runs on the runtime's executor, as the goroutine that Go's `time.AfterFunc` starts.
+
+#### The context package not covered yet
+
+- `AfterFunc`, and a parent `Context` with an `AfterFunc` method, which Go's `WithCancel` uses in place of a goroutine. Eo waits in a goroutine for such a parent, which cancels the child at the same point;
+- a program's own `Context` whose `Deadline`, `Done`, `Err`, or `Value` is translated as a coroutine, as one that locks a `sync.Mutex` is, because the interface's methods are plain functions ([#108](https://github.com/conr2d/eo/issues/108));
+- releasing contexts that are never canceled. A child of a context of the package and its parent refer to each other until one of them is canceled, so a pair of which neither is ever canceled is never freed, where Go collects them once nothing refers to them. Go's documentation requires calling the `CancelFunc`, and `go vet` reports a call that loses it.
+
 ### The log/slog package
 
 Go's `log/slog` maps to the namespace `slog` from `<eo/log/slog.h>`, ported from Go 1.26's `attr.go`, `handler.go`, `json_handler.go`, `level.go`, `logger.go`, `multi_handler.go`, `record.go`, `text_handler.go`, `value.go`, and `internal/buffer`. Its code is in the Eo library, `log/slog.cpp`. It covers every exported name of the package:
@@ -2786,7 +2829,7 @@ Go's `log/slog` maps to the namespace `slog` from `<eo/log/slog.h>`, ported from
 
 `Level` has a method `Level`, so it is `slog::Level_`, as in [Types named like one of their methods](#types-named-like-one-of-their-methods), and its `_eo_name` stays `slog.Level`. `Level` and `Kind` are [defined types](#defined-types) over `int64_t`, so `slog.LevelInfo + 2` is `slog::Level_{2}`. The structs are written as translated types, as in [Buffers and readers](#buffers-and-readers): `l.Info("msg", "k", 1)` of a `*slog.Logger` `l` is `slog::Logger::Info(l, "msg"s, slice<any>::of({"k"s, int64_t{1}}))`, `v.Kind()` is `slog::Value::Kind(v)`, `r.AddAttrs(as...)` of a `Record` `r` is `slog::Record::AddAttrs(ref(r), as)`, and `slog.Info("msg")` is `slog::Info("msg"s, nullptr)`. The variadic parameters are slices, as in [Slices](#slices). `Handler` and `Leveler` are [interface types](#interface-types), whose methods are called as members, `h.Handle(ctx, r)`, and a translated type with their methods implements them as any other. `ReplaceAttr` is an `fn<slog::Attr(slice<std::string>, slog::Attr)>`, and `Record.Attrs` takes an `fn<bool(slog::Attr)>`.
 
-A `context.Context` parameter is a `context::Context*`, the type of `context::Background()`, and a nil context is `nullptr`. This form is provisional: Eo has no mapping of `context.Context` yet, so a case that uses it says so in its first line.
+A `context.Context` parameter is a `context::Context` (see [The context package](#the-context-package)), and a nil context is `nullptr`.
 
 `Value` keeps Go's two fields, `num` and `any`, with Go's meanings. What Go keeps behind an `unsafe` pointer is an Eo value in `any`: the string of a `KindString` value, the `Attr`s of a `KindGroup` value, and the `*time.Location` or `time.Time` of a `KindTime` value. A numeric kind keeps its `Kind` in `any`, as in Go, and a `Kind` given to `AnyValue` is wrapped, so that it is a value of `KindAny`. `Value` and `Attr` have no `==`, as Go forbids it, and `Equal` compares as Go's does: `KindAny` and `KindLogValuer` values with `==` of their interfaces, which panics with `runtime error: comparing uncomparable type []int` for an uncomparable value. A group from `GroupValue` shares the array of its argument, without the empty groups, and `Group` returns it with no capacity past its length.
 
@@ -2803,7 +2846,6 @@ The behavior is Go's, byte for byte:
 #### The log/slog package not covered yet
 
 - the program counter of a `Record`: the `Logger` methods and the `log` bridge record 0, where Go records the caller's (see [The runtime caller functions](#the-runtime-caller-functions)). So `Record.Source` returns nil, and `AddSource` adds no `source` attribute, where Go adds the caller's file and line, and the error of a panic in `LogValue` ends with `(no stack)` where Go prints the stack;
-- `context.Context` other than the provisional form above, and `context.WithValue`;
 - `%v` of a `Value` inside an unexported field, which Go prints as its fields and Eo prints as its own, as in `{7 4}` where Go prints `{[] 7 4}`;
 - reflection on `LevelVar`, which is not an aggregate, as the other structs of the packages that Eo maps (see [The reflect package](#the-reflect-package)).
 

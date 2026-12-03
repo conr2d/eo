@@ -1283,7 +1283,7 @@ namespace internal::buffer {
 
 // handler.go
 
-auto defaultHandler::Enabled(ptr<defaultHandler> _eo_receiver, context::Context* _eo_arg_0, Level_ l) -> bool {
+auto defaultHandler::Enabled(ptr<defaultHandler> _eo_receiver, context::Context _eo_arg_0, Level_ l) -> bool {
   static_cast<void>(_eo_receiver);
   static_cast<void>(_eo_arg_0);
   return l >= LevelVar::Level(ref(logLoggerLevel()));
@@ -1291,7 +1291,7 @@ auto defaultHandler::Enabled(ptr<defaultHandler> _eo_receiver, context::Context*
 
 // Collect the level, attributes and message in a string and write it with the default log.Logger.
 // Let the log.Logger handle time and file/line.
-auto defaultHandler::Handle(ptr<defaultHandler> h, context::Context* ctx, Record r) -> error {
+auto defaultHandler::Handle(ptr<defaultHandler> h, context::Context ctx, Record r) -> error {
   static_cast<void>(ctx);
   auto buf = internal::buffer::New();
   Buffer::WriteString(buf, Level_::String(r.Level));
@@ -1708,14 +1708,14 @@ void handleState::appendTime(ptr<handleState> s, time::Time t) {
   }
 }
 
-auto discardHandler::Enabled(discardHandler dh, context::Context* _eo_arg_0, Level_ _eo_arg_1) -> bool {
+auto discardHandler::Enabled(discardHandler dh, context::Context _eo_arg_0, Level_ _eo_arg_1) -> bool {
   static_cast<void>(dh);
   static_cast<void>(_eo_arg_0);
   static_cast<void>(_eo_arg_1);
   return false;
 }
 
-auto discardHandler::Handle(discardHandler dh, context::Context* _eo_arg_0, Record _eo_arg_1) -> error {
+auto discardHandler::Handle(discardHandler dh, context::Context _eo_arg_0, Record _eo_arg_1) -> error {
   static_cast<void>(dh);
   static_cast<void>(_eo_arg_0);
   static_cast<void>(_eo_arg_1);
@@ -1752,7 +1752,7 @@ auto NewTextHandler(io::Writer w, ptr<HandlerOptions> opts) -> ptr<TextHandler> 
 
 // Enabled reports whether the handler handles records at the given level. The handler ignores
 // records whose level is lower.
-auto TextHandler::Enabled(ptr<TextHandler> h, context::Context* _eo_arg_0, Level_ level) -> bool {
+auto TextHandler::Enabled(ptr<TextHandler> h, context::Context _eo_arg_0, Level_ level) -> bool {
   static_cast<void>(_eo_arg_0);
   return commonHandler::enabled(h->commonHandler, level);
 }
@@ -1767,7 +1767,7 @@ auto TextHandler::WithGroup(ptr<TextHandler> h, std::string name) -> slog::Handl
 }
 
 // Handle formats its argument Record as a single line of space-separated key=value items.
-auto TextHandler::Handle(ptr<TextHandler> h, context::Context* _eo_arg_0, Record r) -> error {
+auto TextHandler::Handle(ptr<TextHandler> h, context::Context _eo_arg_0, Record r) -> error {
   static_cast<void>(_eo_arg_0);
   return commonHandler::handle(h->commonHandler, std::move(r));
 }
@@ -1792,7 +1792,7 @@ auto NewJSONHandler(io::Writer w, ptr<HandlerOptions> opts) -> ptr<JSONHandler> 
 
 // Enabled reports whether the handler handles records at the given level. The handler ignores
 // records whose level is lower.
-auto JSONHandler::Enabled(ptr<JSONHandler> h, context::Context* _eo_arg_0, Level_ level) -> bool {
+auto JSONHandler::Enabled(ptr<JSONHandler> h, context::Context _eo_arg_0, Level_ level) -> bool {
   static_cast<void>(_eo_arg_0);
   return commonHandler::enabled(h->commonHandler, level);
 }
@@ -1807,7 +1807,7 @@ auto JSONHandler::WithGroup(ptr<JSONHandler> h, std::string name) -> slog::Handl
 }
 
 // Handle formats its argument Record as a JSON object on a single line.
-auto JSONHandler::Handle(ptr<JSONHandler> h, context::Context* _eo_arg_0, Record r) -> error {
+auto JSONHandler::Handle(ptr<JSONHandler> h, context::Context _eo_arg_0, Record r) -> error {
   static_cast<void>(_eo_arg_0);
   return commonHandler::handle(h->commonHandler, std::move(r));
 }
@@ -1821,7 +1821,7 @@ auto NewMultiHandler(slice<Handler> handlers) -> ptr<MultiHandler> {
   return eo::New<MultiHandler>(MultiHandler{.multi = h});
 }
 
-auto MultiHandler::Enabled(ptr<MultiHandler> h, context::Context* ctx, Level_ l) -> bool {
+auto MultiHandler::Enabled(ptr<MultiHandler> h, context::Context ctx, Level_ l) -> bool {
   for (auto i = int64_t{0}; i < eo::len(h->multi); i++) {
     if (eo::at(h->multi, i).Enabled(ctx, l)) {
       return true;
@@ -1830,7 +1830,7 @@ auto MultiHandler::Enabled(ptr<MultiHandler> h, context::Context* ctx, Level_ l)
   return false;
 }
 
-auto MultiHandler::Handle(ptr<MultiHandler> h, context::Context* ctx, Record r) -> error {
+auto MultiHandler::Handle(ptr<MultiHandler> h, context::Context ctx, Record r) -> error {
   slice<error> errs{};
   for (auto i = int64_t{0}; i < eo::len(h->multi); i++) {
     if (eo::at(h->multi, i).Enabled(ctx, r.Level)) {
@@ -1957,7 +1957,7 @@ auto With(slice<eo::any> args) -> ptr<Logger> {
 }
 
 // Enabled reports whether l emits log records at the given context and level.
-auto Logger::Enabled(ptr<Logger> l, context::Context* ctx, Level_ level) -> bool {
+auto Logger::Enabled(ptr<Logger> l, context::Context ctx, Level_ level) -> bool {
   if (ctx == nullptr) {
     ctx = context::Background();
   }
@@ -1972,12 +1972,12 @@ auto NewLogLogger(Handler h, Level_ level) -> ptr<log::Logger> {
 }
 
 // Log emits a log record with the current time and the given level and message.
-void Logger::Log(ptr<Logger> l, context::Context* ctx, Level_ level, std::string msg, slice<eo::any> args) {
+void Logger::Log(ptr<Logger> l, context::Context ctx, Level_ level, std::string msg, slice<eo::any> args) {
   Logger::log(l, ctx, level, std::move(msg), std::move(args));
 }
 
 // LogAttrs is a more efficient version of Logger.Log that accepts only Attrs.
-void Logger::LogAttrs(ptr<Logger> l, context::Context* ctx, Level_ level, std::string msg, slice<Attr> attrs) {
+void Logger::LogAttrs(ptr<Logger> l, context::Context ctx, Level_ level, std::string msg, slice<Attr> attrs) {
   Logger::logAttrs(l, ctx, level, std::move(msg), std::move(attrs));
 }
 
@@ -1987,7 +1987,7 @@ void Logger::Debug(ptr<Logger> l, std::string msg, slice<eo::any> args) {
 }
 
 // DebugContext logs at LevelDebug with the given context.
-void Logger::DebugContext(ptr<Logger> l, context::Context* ctx, std::string msg, slice<eo::any> args) {
+void Logger::DebugContext(ptr<Logger> l, context::Context ctx, std::string msg, slice<eo::any> args) {
   Logger::log(l, ctx, LevelDebug, std::move(msg), std::move(args));
 }
 
@@ -1997,7 +1997,7 @@ void Logger::Info(ptr<Logger> l, std::string msg, slice<eo::any> args) {
 }
 
 // InfoContext logs at LevelInfo with the given context.
-void Logger::InfoContext(ptr<Logger> l, context::Context* ctx, std::string msg, slice<eo::any> args) {
+void Logger::InfoContext(ptr<Logger> l, context::Context ctx, std::string msg, slice<eo::any> args) {
   Logger::log(l, ctx, LevelInfo, std::move(msg), std::move(args));
 }
 
@@ -2007,7 +2007,7 @@ void Logger::Warn(ptr<Logger> l, std::string msg, slice<eo::any> args) {
 }
 
 // WarnContext logs at LevelWarn with the given context.
-void Logger::WarnContext(ptr<Logger> l, context::Context* ctx, std::string msg, slice<eo::any> args) {
+void Logger::WarnContext(ptr<Logger> l, context::Context ctx, std::string msg, slice<eo::any> args) {
   Logger::log(l, ctx, LevelWarn, std::move(msg), std::move(args));
 }
 
@@ -2017,14 +2017,14 @@ void Logger::Error(ptr<Logger> l, std::string msg, slice<eo::any> args) {
 }
 
 // ErrorContext logs at LevelError with the given context.
-void Logger::ErrorContext(ptr<Logger> l, context::Context* ctx, std::string msg, slice<eo::any> args) {
+void Logger::ErrorContext(ptr<Logger> l, context::Context ctx, std::string msg, slice<eo::any> args) {
   Logger::log(l, ctx, LevelError, std::move(msg), std::move(args));
 }
 
 // log is the low-level logging method for methods that take ...any. It must always be called
 // directly by an exported logging method or function, because it uses a fixed call depth to obtain
 // the pc.
-void Logger::log(ptr<Logger> l, context::Context* ctx, Level_ level, std::string msg, slice<eo::any> args) {
+void Logger::log(ptr<Logger> l, context::Context ctx, Level_ level, std::string msg, slice<eo::any> args) {
   if (ctx == nullptr) {
     ctx = context::Background();
   }
@@ -2044,7 +2044,7 @@ void Logger::log(ptr<Logger> l, context::Context* ctx, Level_ level, std::string
 }
 
 // logAttrs is like Logger.log, but for methods that take ...Attr.
-void Logger::logAttrs(ptr<Logger> l, context::Context* ctx, Level_ level, std::string msg, slice<Attr> attrs) {
+void Logger::logAttrs(ptr<Logger> l, context::Context ctx, Level_ level, std::string msg, slice<Attr> attrs) {
   if (ctx == nullptr) {
     ctx = context::Background();
   }
@@ -2069,7 +2069,7 @@ void Debug(std::string msg, slice<eo::any> args) {
 }
 
 // DebugContext calls Logger.DebugContext on the default logger.
-void DebugContext(context::Context* ctx, std::string msg, slice<eo::any> args) {
+void DebugContext(context::Context ctx, std::string msg, slice<eo::any> args) {
   Logger::log(Default(), ctx, LevelDebug, std::move(msg), std::move(args));
 }
 
@@ -2079,7 +2079,7 @@ void Info(std::string msg, slice<eo::any> args) {
 }
 
 // InfoContext calls Logger.InfoContext on the default logger.
-void InfoContext(context::Context* ctx, std::string msg, slice<eo::any> args) {
+void InfoContext(context::Context ctx, std::string msg, slice<eo::any> args) {
   Logger::log(Default(), ctx, LevelInfo, std::move(msg), std::move(args));
 }
 
@@ -2089,7 +2089,7 @@ void Warn(std::string msg, slice<eo::any> args) {
 }
 
 // WarnContext calls Logger.WarnContext on the default logger.
-void WarnContext(context::Context* ctx, std::string msg, slice<eo::any> args) {
+void WarnContext(context::Context ctx, std::string msg, slice<eo::any> args) {
   Logger::log(Default(), ctx, LevelWarn, std::move(msg), std::move(args));
 }
 
@@ -2099,17 +2099,17 @@ void Error(std::string msg, slice<eo::any> args) {
 }
 
 // ErrorContext calls Logger.ErrorContext on the default logger.
-void ErrorContext(context::Context* ctx, std::string msg, slice<eo::any> args) {
+void ErrorContext(context::Context ctx, std::string msg, slice<eo::any> args) {
   Logger::log(Default(), ctx, LevelError, std::move(msg), std::move(args));
 }
 
 // Log calls Logger.Log on the default logger.
-void Log(context::Context* ctx, Level_ level, std::string msg, slice<eo::any> args) {
+void Log(context::Context ctx, Level_ level, std::string msg, slice<eo::any> args) {
   Logger::log(Default(), ctx, level, std::move(msg), std::move(args));
 }
 
 // LogAttrs calls Logger.LogAttrs on the default logger.
-void LogAttrs(context::Context* ctx, Level_ level, std::string msg, slice<Attr> attrs) {
+void LogAttrs(context::Context ctx, Level_ level, std::string msg, slice<Attr> attrs) {
   Logger::logAttrs(Default(), ctx, level, std::move(msg), std::move(attrs));
 }
 

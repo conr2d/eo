@@ -1,0 +1,30 @@
+context.Background context.TODO true <nil> <nil> false
+true false
+context.backgroundCtx context.todoCtx
+context.Background.WithCancel false <nil> <nil>
+true context canceled true context canceled
+true
+context.Background.WithCancel.WithCancel.WithValue(main.key, v)
+v <nil> <nil>
+context.Background.WithCancel.WithCancel.WithValue(main.key, v).WithoutCancel v true
+3 context canceled context canceled true <nil> <nil>
+1 2 <nil>
+context.Background.WithValue(main.key, int).WithValue(main.key, int).WithCancel.WithValue(s, 1s)
+true true true
+context canceled context canceled
+context canceled boom context canceled boom
+context canceled
+context deadline exceeded true true
+context.deadlineExceededError true true
+context deadline exceeded
+context deadline exceeded slow
+true context deadline exceeded
+context deadline exceeded
+context canceled context canceled
+*main.customCtx.WithCancel false
+context canceled context canceled
+true context canceled
+nil parent recovered: cannot create context from nil parent
+nil parent value recovered: cannot create context from nil parent
+nil key recovered: nil key
+slice key recovered: key is not comparable

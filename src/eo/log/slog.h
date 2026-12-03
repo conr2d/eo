@@ -19,8 +19,7 @@
 // Go's log/slog, ported from Go 1.26's attr.go, handler.go, json_handler.go, level.go, logger.go,
 // multi_handler.go, record.go, text_handler.go, value.go, and internal/buffer. slog.cpp holds the code.
 //
-// A Context parameter is a context::Context*, the type of context::Background(), as a provisional
-// form: Eo has no mapping of context.Context yet. A nil context is nullptr.
+// A Context parameter is a context::Context (see <eo/context.h>). A nil context is nullptr.
 //
 // Value keeps Go's two fields, num and any, with Go's meaning, except that what Go keeps behind an
 // unsafe pointer is an Eo value in any: the string of a KindString Value (stringptr), the Attrs of a
@@ -318,8 +317,8 @@ struct Handler : eo::interface<Handler> {
   using interface::interface;
   static constexpr std::string_view _eo_name = "slog.Handler";
 
-  auto Enabled(context::Context* _eo_arg_0, Level_ _eo_arg_1) const -> bool;
-  auto Handle(context::Context* _eo_arg_0, Record _eo_arg_1) const -> error;
+  auto Enabled(context::Context _eo_arg_0, Level_ _eo_arg_1) const -> bool;
+  auto Handle(context::Context _eo_arg_0, Record _eo_arg_1) const -> error;
   auto WithAttrs(slice<Attr> attrs) const -> Handler;
   auto WithGroup(std::string name) const -> Handler;
 
@@ -329,11 +328,11 @@ struct Handler : eo::interface<Handler> {
     eo::method<&Handler::WithGroup, "WithGroup">>;
 };
 
-inline auto Handler::Enabled(context::Context* _eo_arg_0, Level_ _eo_arg_1) const -> bool {
+inline auto Handler::Enabled(context::Context _eo_arg_0, Level_ _eo_arg_1) const -> bool {
   return _eo_call<&Handler::Enabled>(_eo_arg_0, _eo_arg_1);
 }
 
-inline auto Handler::Handle(context::Context* _eo_arg_0, Record _eo_arg_1) const -> error {
+inline auto Handler::Handle(context::Context _eo_arg_0, Record _eo_arg_1) const -> error {
   return _eo_call<&Handler::Handle>(_eo_arg_0, std::move(_eo_arg_1));
 }
 
@@ -452,10 +451,10 @@ struct TextHandler {
 
   auto operator==(const TextHandler&) const -> bool = default;
 
-  static auto Enabled(ptr<TextHandler> h, context::Context* _eo_arg_0, Level_ level) -> bool;
+  static auto Enabled(ptr<TextHandler> h, context::Context _eo_arg_0, Level_ level) -> bool;
   static auto WithAttrs(ptr<TextHandler> h, slice<Attr> attrs) -> slog::Handler;
   static auto WithGroup(ptr<TextHandler> h, std::string name) -> slog::Handler;
-  static auto Handle(ptr<TextHandler> h, context::Context* _eo_arg_0, Record r) -> error;
+  static auto Handle(ptr<TextHandler> h, context::Context _eo_arg_0, Record r) -> error;
 
   using _eo_methods = eo::methods<eo::method<&TextHandler::Enabled, "Enabled">,
     eo::method<&TextHandler::WithAttrs, "WithAttrs">,
@@ -473,10 +472,10 @@ struct JSONHandler {
 
   auto operator==(const JSONHandler&) const -> bool = default;
 
-  static auto Enabled(ptr<JSONHandler> h, context::Context* _eo_arg_0, Level_ level) -> bool;
+  static auto Enabled(ptr<JSONHandler> h, context::Context _eo_arg_0, Level_ level) -> bool;
   static auto WithAttrs(ptr<JSONHandler> h, slice<Attr> attrs) -> slog::Handler;
   static auto WithGroup(ptr<JSONHandler> h, std::string name) -> slog::Handler;
-  static auto Handle(ptr<JSONHandler> h, context::Context* _eo_arg_0, Record r) -> error;
+  static auto Handle(ptr<JSONHandler> h, context::Context _eo_arg_0, Record r) -> error;
 
   using _eo_methods = eo::methods<eo::method<&JSONHandler::Enabled, "Enabled">,
     eo::method<&JSONHandler::WithAttrs, "WithAttrs">,
@@ -492,8 +491,8 @@ struct MultiHandler {
 
   slice<slog::Handler> multi{};
 
-  static auto Enabled(ptr<MultiHandler> h, context::Context* ctx, Level_ l) -> bool;
-  static auto Handle(ptr<MultiHandler> h, context::Context* ctx, Record r) -> error;
+  static auto Enabled(ptr<MultiHandler> h, context::Context ctx, Level_ l) -> bool;
+  static auto Handle(ptr<MultiHandler> h, context::Context ctx, Record r) -> error;
   static auto WithAttrs(ptr<MultiHandler> h, slice<Attr> attrs) -> slog::Handler;
   static auto WithGroup(ptr<MultiHandler> h, std::string name) -> slog::Handler;
 
@@ -511,8 +510,8 @@ struct discardHandler {
 
   auto operator==(const discardHandler&) const -> bool = default;
 
-  static auto Enabled(discardHandler dh, context::Context* _eo_arg_0, Level_ _eo_arg_1) -> bool;
-  static auto Handle(discardHandler dh, context::Context* _eo_arg_0, Record _eo_arg_1) -> error;
+  static auto Enabled(discardHandler dh, context::Context _eo_arg_0, Level_ _eo_arg_1) -> bool;
+  static auto Handle(discardHandler dh, context::Context _eo_arg_0, Record _eo_arg_1) -> error;
   static auto WithAttrs(discardHandler dh, slice<Attr> attrs) -> slog::Handler;
   static auto WithGroup(discardHandler dh, std::string name) -> slog::Handler;
 
@@ -534,8 +533,8 @@ struct defaultHandler {
   // internal.DefaultOutput, except for testing
   fn<error(uintptr_t, slice<uint8_t>)> output{};
 
-  static auto Enabled(ptr<defaultHandler> _eo_receiver, context::Context* _eo_arg_0, Level_ l) -> bool;
-  static auto Handle(ptr<defaultHandler> h, context::Context* ctx, Record r) -> error;
+  static auto Enabled(ptr<defaultHandler> _eo_receiver, context::Context _eo_arg_0, Level_ l) -> bool;
+  static auto Handle(ptr<defaultHandler> h, context::Context ctx, Record r) -> error;
   static auto WithAttrs(ptr<defaultHandler> h, slice<Attr> as) -> slog::Handler;
   static auto WithGroup(ptr<defaultHandler> h, std::string name) -> slog::Handler;
 
@@ -573,19 +572,19 @@ struct Logger {
   static auto Handler(ptr<Logger> l) -> slog::Handler;
   static auto With(ptr<Logger> l, slice<eo::any> args) -> ptr<Logger>;
   static auto WithGroup(ptr<Logger> l, std::string name) -> ptr<Logger>;
-  static auto Enabled(ptr<Logger> l, context::Context* ctx, Level_ level) -> bool;
-  static void Log(ptr<Logger> l, context::Context* ctx, Level_ level, std::string msg, slice<eo::any> args);
-  static void LogAttrs(ptr<Logger> l, context::Context* ctx, Level_ level, std::string msg, slice<Attr> attrs);
+  static auto Enabled(ptr<Logger> l, context::Context ctx, Level_ level) -> bool;
+  static void Log(ptr<Logger> l, context::Context ctx, Level_ level, std::string msg, slice<eo::any> args);
+  static void LogAttrs(ptr<Logger> l, context::Context ctx, Level_ level, std::string msg, slice<Attr> attrs);
   static void Debug(ptr<Logger> l, std::string msg, slice<eo::any> args);
-  static void DebugContext(ptr<Logger> l, context::Context* ctx, std::string msg, slice<eo::any> args);
+  static void DebugContext(ptr<Logger> l, context::Context ctx, std::string msg, slice<eo::any> args);
   static void Info(ptr<Logger> l, std::string msg, slice<eo::any> args);
-  static void InfoContext(ptr<Logger> l, context::Context* ctx, std::string msg, slice<eo::any> args);
+  static void InfoContext(ptr<Logger> l, context::Context ctx, std::string msg, slice<eo::any> args);
   static void Warn(ptr<Logger> l, std::string msg, slice<eo::any> args);
-  static void WarnContext(ptr<Logger> l, context::Context* ctx, std::string msg, slice<eo::any> args);
+  static void WarnContext(ptr<Logger> l, context::Context ctx, std::string msg, slice<eo::any> args);
   static void Error(ptr<Logger> l, std::string msg, slice<eo::any> args);
-  static void ErrorContext(ptr<Logger> l, context::Context* ctx, std::string msg, slice<eo::any> args);
-  static void log(ptr<Logger> l, context::Context* ctx, Level_ level, std::string msg, slice<eo::any> args);
-  static void logAttrs(ptr<Logger> l, context::Context* ctx, Level_ level, std::string msg, slice<Attr> attrs);
+  static void ErrorContext(ptr<Logger> l, context::Context ctx, std::string msg, slice<eo::any> args);
+  static void log(ptr<Logger> l, context::Context ctx, Level_ level, std::string msg, slice<eo::any> args);
+  static void logAttrs(ptr<Logger> l, context::Context ctx, Level_ level, std::string msg, slice<Attr> attrs);
 
   using _eo_methods = eo::methods<eo::method<&Logger::Handler, "Handler">,
     eo::method<&Logger::With, "With">,
@@ -610,15 +609,15 @@ auto New(Handler h) -> ptr<Logger>;
 auto With(slice<eo::any> args) -> ptr<Logger>;
 auto NewLogLogger(Handler h, Level_ level) -> ptr<log::Logger>;
 void Debug(std::string msg, slice<eo::any> args);
-void DebugContext(context::Context* ctx, std::string msg, slice<eo::any> args);
+void DebugContext(context::Context ctx, std::string msg, slice<eo::any> args);
 void Info(std::string msg, slice<eo::any> args);
-void InfoContext(context::Context* ctx, std::string msg, slice<eo::any> args);
+void InfoContext(context::Context ctx, std::string msg, slice<eo::any> args);
 void Warn(std::string msg, slice<eo::any> args);
-void WarnContext(context::Context* ctx, std::string msg, slice<eo::any> args);
+void WarnContext(context::Context ctx, std::string msg, slice<eo::any> args);
 void Error(std::string msg, slice<eo::any> args);
-void ErrorContext(context::Context* ctx, std::string msg, slice<eo::any> args);
-void Log(context::Context* ctx, Level_ level, std::string msg, slice<eo::any> args);
-void LogAttrs(context::Context* ctx, Level_ level, std::string msg, slice<Attr> attrs);
+void ErrorContext(context::Context ctx, std::string msg, slice<eo::any> args);
+void Log(context::Context ctx, Level_ level, std::string msg, slice<eo::any> args);
+void LogAttrs(context::Context ctx, Level_ level, std::string msg, slice<Attr> attrs);
 
 // Go's log/slog/internal.IgnorePC, which only Go's benchmarks set.
 namespace internal {
