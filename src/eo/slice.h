@@ -216,7 +216,8 @@ namespace detail {
       return s.capacity();
     }
 
-    // cap(ch): the buffer size of ch, 0 for an unbuffered or nil channel.
+    // cap(ch): the buffer size of ch, 0 for an unbuffered or nil channel and for the channel of a timer
+    // or a ticker.
     template<typename T>
     auto operator()(const chan<T>& ch) const -> int64_t {
       return ch.capacity();

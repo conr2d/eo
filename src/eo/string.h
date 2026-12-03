@@ -66,7 +66,8 @@ namespace detail {
       return m.size();
     }
 
-    // len(ch): the number of buffered values, 0 for a nil channel and for the channel of a timer.
+    // len(ch): the number of buffered values, 0 for a nil channel and for the channel of a timer or a
+    // ticker.
     template<typename T>
     auto operator()(const chan<T>& ch) const -> int64_t {
       return ch.length();

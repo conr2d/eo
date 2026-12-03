@@ -340,11 +340,10 @@ public:
   // len(ch): the number of buffered values, 0 for a nil channel and for the channel of a timer or a
   // ticker. Not a translation form: eo::len(ch) is.
   auto length() const -> int64_t {
-    if (!impl || impl->timer) {
+    if (impl && impl->timer) {
       return 0;
     }
-    std::lock_guard lock(impl->mu);
-    return static_cast<int64_t>(impl->buffered_locked());
+    return buffered();
   }
 
   // The channel of a timer or a ticker. Since Go 1.23 such a channel is unbuffered for len and cap,
