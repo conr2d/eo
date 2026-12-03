@@ -1,17 +1,22 @@
 // Copyright (c) 2022 Jeeyong "conr2d" Um
 // SPDX-License-Identifier: MIT
 //
-#include <eo/time/timer.h>
+// Timers and tickers used from several threads of the runtime's executor at once. Their Go
+// semantics are checked against Go by the parity case time_timers.
+#include <eo/time.h>
 
-#include <boost/asio/io_context.hpp>
 #include <boost/asio/post.hpp>
-#include <boost/asio/thread_pool.hpp>
 
+#include <atomic>
 #include <chrono>
+#include <cstdlib>
 #include <latch>
 #include <stdexcept>
+#include <string_view>
+#include <thread>
 
 namespace asio = boost::asio;
+namespace etime = eo::time;
 using namespace std::chrono_literals;
 
 void check(bool condition, const char* message) {
@@ -20,106 +25,86 @@ void check(bool condition, const char* message) {
   }
 }
 
-void test_reset_ignores_stale_cancel_completion() {
-  asio::io_context io;
-  auto executor = io.get_executor();
-  auto timer = eo::time::Timer::create_with_executor(executor, 1h);
-
-  timer->Reset(1h);
-  io.poll();
-
-  check(timer->Stop(), "stale reset cancellation should not expire the replacement timer");
-}
-
-void test_reset_reports_active_timer() {
-  asio::io_context io;
-  auto executor = io.get_executor();
-  auto timer = eo::time::Timer::create_with_executor(executor, 1h);
-
-  check(timer->Reset(1h), "reset should report an active timer");
-}
-
-void test_reset_reports_stopped_timer() {
-  asio::io_context io;
-  auto executor = io.get_executor();
-  auto timer = eo::time::Timer::create_with_executor(executor, 1h);
-
-  check(timer->Stop(), "timer should be active before stop");
-  check(!timer->Reset(1h), "reset should report a stopped timer as inactive");
-}
-
-void test_reset_reports_expired_timer() {
-  asio::io_context io;
-  auto executor = io.get_executor();
-  auto timer = eo::time::Timer::create_with_executor(executor, 0ms);
-
-  io.run();
-
-  check(!timer->Reset(1h), "reset should report an expired timer as inactive");
-}
-
-void test_reset_discards_stale_expired_value() {
-  asio::io_context io;
-  auto executor = io.get_executor();
-  auto timer = eo::time::Timer::create_with_executor(executor, 0ms);
-
-  io.run();
-  timer->Reset(1h);
-
-  const auto received = timer->C.try_receive().has_value();
-  check(!received, "reset should discard a stale value from the previous timer configuration");
-}
-
-void test_stop_discards_pending_expired_value() {
-  asio::io_context io;
-  auto executor = io.get_executor();
-  auto timer = eo::time::Timer::create_with_executor(executor, 0ms);
-
-  io.run();
-
-  check(timer->Stop(), "stop should report a pending unread timer delivery as stopped");
-  const auto received = timer->C.try_receive().has_value();
-  check(!received, "stop should prevent stale timer values from being received afterward");
-}
-
-void test_stop_reports_consumed_expired_timer() {
-  asio::io_context io;
-  auto executor = io.get_executor();
-  auto timer = eo::time::Timer::create_with_executor(executor, 0ms);
-
-  io.run();
-  const auto received = timer->C.try_receive().has_value();
-  check(received, "expired timer should have a pending value before it is consumed");
-  check(!timer->Stop(), "stop should report false after the expired value was already received");
-}
-
-void test_timer_state_is_safe_across_worker_threads() {
-  asio::thread_pool pool{2};
-  auto executor = pool.get_executor();
-  auto timer = eo::time::Timer::create_with_executor(executor, 1h);
-  constexpr int reset_count = 64;
-  std::latch resets{reset_count};
-
-  for (int i = 0; i < reset_count; ++i) {
-    asio::post(pool, [timer, &resets] {
-      timer->Reset(1h);
-      resets.count_down();
+// Resets racing on the runtime's threads leave one active timer, and no stale value.
+void test_concurrent_resets() {
+  auto timer = etime::NewTimer(etime::Hour);
+  constexpr int count = 64;
+  std::latch done{count};
+  for (int i = 0; i < count; ++i) {
+    asio::post(eo::runtime::execution_context, [timer, i, &done] {
+      etime::Timer::Reset(timer, i % 2 == 0 ? etime::Hour : etime::Duration{0});
+      done.count_down();
     });
   }
+  done.wait();
+  check(etime::Timer::Stop(timer), "the last Reset leaves the timer active");
+  check(!timer->C.try_receive().has_value(), "Stop drains the value of an earlier Reset");
+}
 
-  resets.wait();
-  check(timer->Stop(), "concurrent resets should leave the latest timer active");
-  pool.stop();
-  pool.join();
+// Stop and Reset racing with a ticker's ticks: after Stop, no tick arrives.
+void test_stop_races_ticks() {
+  for (int i = 0; i < 20; ++i) {
+    auto ticker = etime::NewTicker(etime::Duration{100000});
+    std::this_thread::sleep_for(2ms);
+    etime::Ticker::Reset(ticker, etime::Duration{50000});
+    std::this_thread::sleep_for(1ms);
+    etime::Ticker::Stop(ticker);
+    std::this_thread::sleep_for(2ms);
+    check(!ticker->C.try_receive().has_value(), "a ticker ticked after Stop");
+  }
+}
+
+// Stop and an AfterFunc's firing racing: f runs exactly when Stop reports false.
+void test_stop_races_after_func() {
+  for (int i = 0; i < 200; ++i) {
+    auto ran = std::make_shared<std::atomic<bool>>(false);
+    auto t = etime::AfterFunc(etime::Duration{20000}, [ran] { ran->store(true); });
+    std::this_thread::sleep_for(std::chrono::microseconds(i % 40));
+    if (etime::Timer::Stop(t)) {
+      std::this_thread::sleep_for(1ms);
+      check(!ran->load(), "f ran after Stop reported true");
+    } else {
+      auto deadline = std::chrono::steady_clock::now() + 10s;
+      while (!ran->load() && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(100us);
+      }
+      check(ran->load(), "f did not run after Stop reported false");
+    }
+  }
+}
+
+// Resets right at a timer's expiry: a firing that Reset replaced never sends.
+void test_reset_races_expiry() {
+  for (int i = 0; i < 2000; ++i) {
+    auto d = std::chrono::microseconds(i % 50);
+    auto timer = etime::NewTimer(etime::Duration{int64_t(std::chrono::nanoseconds(d).count())});
+    auto until = std::chrono::steady_clock::now() + d;
+    while (std::chrono::steady_clock::now() < until) {
+    }
+    etime::Timer::Reset(timer, etime::Hour);
+    std::this_thread::sleep_for(100us);
+    check(!timer->C.try_receive().has_value(), "a replaced firing sent a value");
+  }
+}
+
+// With one worker busy past a timer's due time, the value is still the due time.
+void test_late_firing_sends_due_time() {
+  auto procs = std::getenv("EOMAXPROCS");
+  if (procs == nullptr || std::string_view{procs} != "1") {
+    return;
+  }
+  auto timer = etime::NewTimer(etime::Millisecond);
+  asio::post(eo::runtime::execution_context, [] { std::this_thread::sleep_for(30ms); });
+  std::this_thread::sleep_for(50ms);
+  auto v = timer->C.try_receive();
+  check(v.has_value(), "the timer did not fire");
+  check(etime::Since(*v) >= etime::Duration{40000000}, "the value is not the due time");
 }
 
 int main() {
-  test_reset_ignores_stale_cancel_completion();
-  test_reset_reports_active_timer();
-  test_reset_reports_stopped_timer();
-  test_reset_reports_expired_timer();
-  test_reset_discards_stale_expired_value();
-  test_stop_discards_pending_expired_value();
-  test_stop_reports_consumed_expired_timer();
-  test_timer_state_is_safe_across_worker_threads();
+  test_concurrent_resets();
+  test_stop_races_ticks();
+  test_stop_races_after_func();
+  test_reset_races_expiry();
+  test_late_firing_sends_due_time();
 }

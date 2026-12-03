@@ -6,8 +6,6 @@
 #include <eo/runtime.h>
 #include <eo/select.h>
 
-#include <boost/asio/steady_timer.hpp>
-
 #include <chrono>
 
 namespace eo::context {
@@ -419,15 +417,7 @@ auto WithDeadlineCause(Context parent, time::Time d, error cause) -> std::tuple<
   {
     std::lock_guard lock{c->cancelCtx.mu};
     if (c->cancelCtx.err == nullptr) {
-      // time.AfterFunc(dur, func() { c.cancel(true, DeadlineExceeded, cause) })
-      auto timer = std::make_shared<boost::asio::steady_timer>(runtime::execution_context);
-      timer->expires_after(std::chrono::nanoseconds{int64_t(dur)});
-      timer->async_wait([c, cause](boost::system::error_code ec) {
-        if (!ec) {
-          timerCtx::cancel(c, true, DeadlineExceeded, cause);
-        }
-      });
-      c->timer = timer;
+      c->timer = time::AfterFunc(dur, [=] { timerCtx::cancel(c, true, DeadlineExceeded, cause); });
     }
   }
   return {c, CancelFunc([=] { timerCtx::cancel(c, true, Canceled, nullptr); })};
@@ -448,14 +438,10 @@ void timerCtx::cancel(ptr<timerCtx> c, bool removeFromParent, error err, error c
     // Remove this timerCtx from its parent cancelCtx's children.
     removeChild(c->cancelCtx.Context, c);
   }
-  std::shared_ptr<void> timer;
-  {
-    std::lock_guard lock{c->cancelCtx.mu};
-    timer = std::move(c->timer);
+  std::lock_guard lock{c->cancelCtx.mu};
+  if (c->timer != nullptr) {
+    time::Timer::Stop(c->timer);
     c->timer = nullptr;
-  }
-  if (timer != nullptr) {
-    static_cast<boost::asio::steady_timer*>(timer.get())->cancel();
   }
 }
 

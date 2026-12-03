@@ -4,9 +4,13 @@
 // Go's time package, ported from Go 1.26's time.go, format.go, format_rfc3339.go, zoneinfo.go,
 // zoneinfo_read.go, zoneinfo_unix.go, and sys_unix.go. Go's int is int64_t, and each function keeps
 // Go's name and order of operations, so that each result, overflow, and error is Go's.
+#include <eo/go.h>
+#include <eo/runtime.h>
 #include <eo/syscall.h>
 #include <eo/time.h>
 #include <eo/utf8.h>
+
+#include <boost/asio/steady_timer.hpp>
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -15,6 +19,7 @@
 #include <cerrno>
 #include <cstdlib>
 #include <ctime>
+#include <limits>
 #include <mutex>
 #include <string_view>
 
@@ -3662,6 +3667,196 @@ auto ParseDuration(const std::string& str) -> std::tuple<Duration, error> {
     return {Duration{0}, durationError("invalid duration", orig)};
   }
   return {Duration{int64_t(d)}, nullptr};
+}
+
+// Timers, from Go's sleep.go, tick.go, and runtime/time.go. A runtimeTimer waits on an asio timer
+// of the runtime's executor, whose steady clock is the CLOCK_MONOTONIC of runtimeNano, so when is
+// Go's runtimeNano instant. A channel timer sends with Go's sendTime and a function timer runs its
+// function with goFunc. seq, which Stop and Reset advance, keeps a wait that they replaced from
+// firing, and mu, which a firing holds while it sends, keeps a value from being sent after Stop or
+// Reset drained the channel, as Go's sendLock does.
+namespace detail {
+
+  struct runtimeTimer : std::enable_shared_from_this<runtimeTimer> {
+    runtimeTimer(chan<Time> c, fn<func<>()> f): timer(runtime::execution_context), c(std::move(c)), f(std::move(f)) {}
+
+    std::mutex mu;
+    boost::asio::steady_timer timer;
+    chan<Time> c; // The channel of a Timer or Ticker, or nil for AfterFunc.
+    fn<func<>()> f; // The function of AfterFunc.
+    int64_t when = 0; // The runtimeNano instant to fire at, or 0 when stopped.
+    int64_t period = 0;
+    uint64_t seq = 0;
+
+    // Arms the asio timer for when. Holds mu.
+    void arm() {
+      timer.expires_at(std::chrono::steady_clock::time_point{std::chrono::nanoseconds{when}});
+      timer.async_wait([self = shared_from_this(), seq = seq](boost::system::error_code ec) {
+        if (!ec) {
+          self->run(seq);
+        }
+      });
+    }
+
+    // Fires the timer if seq is still s, from its wait.
+    void run(uint64_t s) {
+      std::unique_lock lock{mu};
+      if (s == seq && when != 0) {
+        fire(lock);
+      }
+    }
+
+    // Go's unlockAndRun: sets when to the next tick of a period, or to 0, then sends the time on c or
+    // starts f. Holds mu, which it releases to start f.
+    void fire(std::unique_lock<std::mutex>& lock) {
+      auto now = runtimeNano();
+      auto delay = now - when;
+      if (period > 0) {
+        auto next = int64_t(uint64_t(when) + uint64_t(period) * uint64_t(1 + delay / period));
+        if (next < 0) { // check for overflow.
+          next = std::numeric_limits<int64_t>::max();
+        }
+        when = next;
+        arm();
+      } else {
+        when = 0;
+      }
+      if (c != nullptr) {
+        // sendTime: the time the timer was due, without blocking.
+        c.try_send(Time::Add(Now(), Duration{-delay}));
+        return;
+      }
+      lock.unlock();
+      // goFunc
+      go(f);
+    }
+
+    // Go's timer.modify: reports whether the timer was active, or had a value not received.
+    auto modify(int64_t w, int64_t p) -> bool {
+      std::unique_lock lock{mu};
+      auto pending = when > 0;
+      when = w;
+      period = p;
+      ++seq;
+      timer.cancel();
+      if (c != nullptr && c.try_receive()) {
+        pending = true;
+      }
+      if (c != nullptr && when <= runtimeNano()) {
+        // A due channel timer fires now, as Go's receive from C runs it, so C has its value at once.
+        fire(lock);
+      } else {
+        arm();
+      }
+      return pending;
+    }
+
+    // Go's timer.stop: reports whether the timer was active, or had a value not received.
+    auto stop() -> bool {
+      std::lock_guard lock{mu};
+      auto pending = when > 0;
+      when = 0;
+      ++seq;
+      timer.cancel();
+      if (c != nullptr && c.try_receive()) {
+        pending = true;
+      }
+      return pending;
+    }
+  };
+
+} // namespace detail
+
+namespace {
+
+  // Go's when: the runtimeNano instant d from now, saturated.
+  auto when(Duration d) -> int64_t {
+    if (int64_t(d) <= 0) {
+      return runtimeNano();
+    }
+    auto t = int64_t(uint64_t(runtimeNano()) + uint64_t(int64_t(d)));
+    if (t < 0) {
+      t = std::numeric_limits<int64_t>::max();
+    }
+    return t;
+  }
+
+  auto newTimer(int64_t w, int64_t period, chan<Time> c, fn<func<>()> f) -> std::shared_ptr<detail::runtimeTimer> {
+    auto r = std::make_shared<detail::runtimeTimer>(std::move(c), std::move(f));
+    r->modify(w, period);
+    return r;
+  }
+
+} // namespace
+
+auto Timer::Stop(ptr<Timer> t) -> bool {
+  if (t->r == nullptr) {
+    panic("time: Stop called on uninitialized Timer"s);
+  }
+  return t->r->stop();
+}
+
+auto NewTimer(Duration d) -> ptr<Timer> {
+  auto c = make_chan<Time>(1);
+  auto t = New<Timer>();
+  t->C = c;
+  t->r = newTimer(when(d), 0, c, nullptr);
+  return t;
+}
+
+auto Timer::Reset(ptr<Timer> t, Duration d) -> bool {
+  if (t->r == nullptr) {
+    panic("time: Reset called on uninitialized Timer"s);
+  }
+  auto w = when(d);
+  return t->r->modify(w, 0);
+}
+
+auto After(Duration d) -> chan<Time> {
+  return NewTimer(d)->C;
+}
+
+auto AfterFunc(Duration d, fn<func<>()> f) -> ptr<Timer> {
+  auto t = New<Timer>();
+  t->r = newTimer(when(d), 0, nullptr, std::move(f));
+  return t;
+}
+
+auto NewTicker(Duration d) -> ptr<Ticker> {
+  if (int64_t(d) <= 0) {
+    panic("non-positive interval for NewTicker"s);
+  }
+  auto c = make_chan<Time>(1);
+  auto t = New<Ticker>();
+  t->C = c;
+  t->r = newTimer(when(d), int64_t(d), c, nullptr);
+  return t;
+}
+
+void Ticker::Stop(ptr<Ticker> t) {
+  if (t->r == nullptr) {
+    // This is misuse, and the same for time.Timer would panic, but this didn't always panic, and we
+    // keep it not panicking to avoid breaking old programs. See issue 21874.
+    return;
+  }
+  t->r->stop();
+}
+
+void Ticker::Reset(ptr<Ticker> t, Duration d) {
+  if (int64_t(d) <= 0) {
+    panic("non-positive interval for Ticker.Reset"s);
+  }
+  if (t->r == nullptr) {
+    panic("time: Reset called on uninitialized Ticker"s);
+  }
+  t->r->modify(when(d), int64_t(d));
+}
+
+auto Tick(Duration d) -> chan<Time> {
+  if (int64_t(d) <= 0) {
+    return nullptr;
+  }
+  return NewTicker(d)->C;
 }
 
 } // namespace eo::time

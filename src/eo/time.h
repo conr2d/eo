@@ -5,13 +5,11 @@
 #include <eo/core.h>
 #include <eo/errors.h>
 
-#include <eo/time/ticker.h>
-#include <eo/time/timer.h>
-
 #include <boost/asio/this_coro.hpp>
 
 #include <chrono>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -19,8 +17,8 @@
 // Go's time, in part: Duration, Month, Weekday, Time with its monotonic reading, Location with the
 // time zones of the system's tzdata, Format, Parse, ParseDuration, and the marshalers, ported from
 // Go 1.26's time.go, format.go, format_rfc3339.go, zoneinfo.go, zoneinfo_read.go, and
-// zoneinfo_unix.go. time.cpp holds the code. Sleep takes a Duration, and NewTimer and NewTicker
-// still take a std::chrono duration and send a std::chrono time point.
+// zoneinfo_unix.go, and Sleep, Timer, Ticker, and their functions from sleep.go and tick.go, with
+// the runtime's timers of runtime/time.go. time.cpp holds the code.
 
 namespace eo::time {
 
@@ -340,5 +338,52 @@ func<> Sleep(const std::chrono::duration<Rep, Period>& d) {
   using namespace boost::asio;
   co_await steady_timer((co_await this_coro::executor), d).async_wait(use_awaitable);
 }
+
+namespace detail {
+  // The runtime's timer under a Timer or a Ticker, from Go's runtime/time.go.
+  struct runtimeTimer;
+} // namespace detail
+
+// Go's time.Timer. A Timer from NewTimer sends the time on C when it fires, and one from AfterFunc
+// calls its function in its own goroutine. As in Go 1.23 and later, C acts as an unbuffered
+// channel: Stop and Reset discard a value that was sent but not received, so no receive after
+// them sees a stale time. r is the runtime's timer, and nil in a Timer not made by NewTimer or
+// AfterFunc, which Go's initTimer reports.
+struct Timer {
+  static constexpr std::string_view _eo_name = "time.Timer";
+
+  chan<Time> C{};
+  std::shared_ptr<detail::runtimeTimer> r{};
+
+  auto operator==(const Timer&) const -> bool = default;
+
+  static auto Stop(ptr<Timer> t) -> bool;
+  static auto Reset(ptr<Timer> t, Duration d) -> bool;
+
+  using _eo_methods = eo::methods<eo::method<&Timer::Reset, "Reset">, eo::method<&Timer::Stop, "Stop">>;
+};
+
+// Go's time.Ticker: sends the time on C every period, dropping ticks for a slow receiver. Its C acts
+// as an unbuffered channel, as a Timer's does.
+struct Ticker {
+  static constexpr std::string_view _eo_name = "time.Ticker";
+
+  chan<Time> C{};
+  std::shared_ptr<detail::runtimeTimer> r{};
+
+  auto operator==(const Ticker&) const -> bool = default;
+
+  static void Stop(ptr<Ticker> t);
+  static void Reset(ptr<Ticker> t, Duration d);
+
+  using _eo_methods = eo::methods<eo::method<&Ticker::Reset, "Reset">, eo::method<&Ticker::Stop, "Stop">>;
+};
+
+auto NewTimer(Duration d) -> ptr<Timer>;
+auto After(Duration d) -> chan<Time>;
+// AfterFunc takes a coroutine slot, so f may block, as a Go function in its own goroutine may.
+auto AfterFunc(Duration d, fn<func<>()> f) -> ptr<Timer>;
+auto NewTicker(Duration d) -> ptr<Ticker>;
+auto Tick(Duration d) -> chan<Time>;
 
 } // namespace eo::time

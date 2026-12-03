@@ -247,13 +247,12 @@ auto WithDeadline(Context parent, time::Time d) -> std::tuple<Context, CancelFun
 auto WithDeadlineCause(Context parent, time::Time d, error cause) -> std::tuple<Context, CancelFunc>;
 
 // A timerCtx carries a timer and a deadline. It embeds a cancelCtx to implement Done and Err. It
-// implements cancel by stopping its timer then delegating to cancelCtx.cancel. The timer runs on
-// the runtime's executor, as Go's time.AfterFunc runs its function in its own goroutine.
+// implements cancel by stopping its timer then delegating to cancelCtx.cancel.
 struct timerCtx {
   static constexpr std::string_view _eo_name = "context.timerCtx";
 
   context::cancelCtx cancelCtx;
-  std::shared_ptr<void> timer{}; // Under cancelCtx.mu.
+  ptr<time::Timer> timer{}; // Under cancelCtx.mu.
 
   time::Time deadline{};
 
