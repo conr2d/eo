@@ -1,0 +1,14 @@
+/dev/stdin
+0 <nil>
+4 <nil> "head"
+2 [er line]
+3 [a b c]
+0 []
+13 [a long line with many fields, which grows the buffer past sixteen bytes]
+1 [last]
+<nil>
+0 EOF true
+invalid argument true
+0 write /dev/stdin: bad file descriptor true write /dev/stdin
+0 read /dev/stdout: bad file descriptor true read /dev/stdout
+true
