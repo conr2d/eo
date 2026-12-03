@@ -65,7 +65,7 @@ Each area below has a canonical rule and at least one [parity case](../tests/par
 | Goroutines | [Goroutine](./TRANSLATION_RULES.md#goroutine) | `shared_variable`, `method_goroutine`, `loop_variable_goroutine` |
 | Channels | [Channels](./TRANSLATION_RULES.md#channels) | `channel_buffered`, `channel_panics`, `channel_recv_ok` |
 | `select` | [Select](./TRANSLATION_RULES.md#select) | `select_default`, `labels` |
-| `defer` | [Defer](./TRANSLATION_RULES.md#defer) | `defer_args`, `defer_in_loop`, `loop_variable_defer` |
+| `defer` | [Defer](./TRANSLATION_RULES.md#defer) | `defer_args`, `defer_coroutine`, `defer_in_loop`, `loop_variable_defer` |
 | Panic and recover | [Panic and recover](./TRANSLATION_RULES.md#panic-and-recover) | `panic_runs_defers`, `recover_values`, `recover_named_result`, `recover_runtime_error`, `repanic_in_defer`, `goexit`, `goexit_main` |
 | `sync.WaitGroup`, `sync.Mutex`, `sync.RWMutex` | [Blocking operations](./TRANSLATION_RULES.md#blocking-operations) | `waitgroup_results`, `mutex_counter`, `rwmutex_readers` |
 | `sync.Mutex` locks that never suspend | [Locks that never suspend](./TRANSLATION_RULES.md#locks-that-never-suspend) | `mutex_blocking_lock` |

@@ -1795,7 +1795,7 @@ co_await run(twice, 4);
 
 A plain value stored in a coroutine slot, such as `twice` above, is adapted by `fn`. It runs when it is called, and the awaitable completes without suspending. A plain `fn` converts to a coroutine `fn` of the same signature too, and a nil one stays nil. A coroutine value does not convert to a plain slot. The conversion does not compile, so a slot decided wrongly is a compile error, never an awaitable that a plain call drops without running it. A call of a coroutine slot without `co_await` is diagnosed too, because its `operator()` is `[[nodiscard]]`.
 
-A `defer` of a call through a coroutine slot is unsupported, as is any deferred coroutine call (see [Blocking operations](#blocking-operations)).
+A `defer` of a call through a coroutine slot is a deferred coroutine call, `eo_defer_co([=]() mutable { return _eo_defer_fn_0(); })` (see [Deferred coroutine calls](#deferred-coroutine-calls)).
 
 #### Function values not covered yet
 
@@ -3306,6 +3306,48 @@ co_return;
 
 A function that reaches its end without an explicit return inserts `eo_defer_run` at the natural function exit. Every early normal return must have its own corresponding drain sequence.
 
+#### Deferred coroutine calls
+
+A deferred call that is a blocking operation or a call of a coroutine, such as `defer n.Stop()` where `Stop` waits on a channel, `defer wg.Wait()`, `defer f()` through a coroutine slot, or `defer func() { ch <- v }()`, whose literal is a coroutine, registers with `eo_defer_co`. Its argument is a function that returns the call's awaitable, and the arguments and receiver are saved as for any deferred call. The enclosing function is a coroutine, because Go runs the call when the function returns. A function with at least one `eo_defer_co` drains with forms that await, because `eo_defer_run` and `eo_defer_panic` run synchronously, and C++ does not allow `co_await` in a handler:
+
+- a normal exit is `co_await eo_defer_run_co;`, in place of `eo_defer_run;`;
+- the handler is `catch (...) { eo_defer_catch; }`, which saves the panic;
+- `co_await eo_defer_panic_co;` follows the handler, before the return of the result storage. It runs the deferred calls for the saved panic as `eo_defer_panic` does, and rethrows the panic unless a deferred call recovered it.
+
+```go
+func useNode() int {
+	n := newNode()
+	defer n.Stop()
+	defer fmt.Println("done")
+	return 42
+}
+```
+
+```cpp
+auto useNode() -> func<int64_t> {
+  int64_t _eo_result_0{};
+  eo_defer_scope;
+  auto n = newNode();
+  try {
+    auto _eo_defer_receiver_0 = n;
+    eo_defer_co([=] { return node::Stop(_eo_defer_receiver_0); });
+    auto _eo_defer_arg_1_0 = std::string{"done"s};
+    eo_defer([=] { fmt::Println(_eo_defer_arg_1_0); });
+    _eo_result_0 = 42;
+    co_await eo_defer_run_co;
+    co_return _eo_result_0;
+  } catch (...) {
+    eo_defer_catch;
+  }
+  co_await eo_defer_panic_co;
+  co_return _eo_result_0;
+}
+```
+
+A deferred literal that is a coroutine is `eo_defer_co([&]() -> func<> { ... })`, with the captures of [a deferred closure](#defer). The calls registered with `eo_defer` and `eo_defer_co` run in one LIFO order, and a deferred call that panics or calls `Goexit` replaces the panic as in [Panic and recover](#panic-and-recover), whether it is a coroutine or not. A function without an `eo_defer_co` keeps the synchronous forms.
+
+`recover()` in a deferred coroutine call returns nil, and the panic goes on. The panic that `recover()` reads is the state of one thread, set only around a call that runs synchronously, and a coroutine can resume on another thread. A deferred function that recovers must not be a coroutine: in Go, `recover()` stops the panic only when the deferred function calls it directly, so a coroutine that recovers would be a deferred literal that both blocks and calls `recover()`, which is not covered.
+
 ### Panic and recover
 
 `panic(v)` translates to `panic(v)` from `<eo/panic.h>`, which throws `eo::Panic`. It converts the value to `any`, as Go's `panic` takes `any`: a string literal becomes a `std::string`, and an interface value passes its dynamic value. `value()` returns the `any`, and `message()` the value as `%v` prints it, which calls its `Error` or `String` method (see [Formatted printing](#formatted-printing)). `what()` is `panic: ` followed by the message. `panic(nil)` translates to `panic(nullptr)`, and it and `panic` of a nil interface value raise a `*runtime.PanicNilError`, whose message is `panic called with nil argument`, as since Go 1.21.
@@ -3379,7 +3421,7 @@ A Go function whose body contains a blocking operation, or a call to a function 
 Two call sites do not `co_await`:
 
 - the `go` thunk returns the call (`return f(...)`), and `go(...)` runs the returned awaitable as the goroutine body (see [Goroutine](#goroutine));
-- a deferred call runs synchronously at `eo_defer_run`, so it cannot suspend. A `defer` is unsupported when its call is a blocking operation or a coroutine, such as `defer wg.Wait()`, and when it defers a function literal whose body would be a coroutine, such as `defer func() { ch <- v }()`: the registered call would create an awaitable and drop it, and the deferred work would never run.
+- a deferred call that is a blocking operation or a coroutine, such as `defer wg.Wait()` or `defer func() { ch <- v }()`, is registered with `eo_defer_co` and awaited when the function drains its deferred calls (see [Deferred coroutine calls](#deferred-coroutine-calls)). Registered with `eo_defer`, it would create an awaitable and drop it, and the deferred work would never run.
 
 Do not translate a Go lock to `std::mutex` or `std::shared_mutex`. Their `lock()` blocks the OS thread, and a translation can then deadlock where Go does not: with `EOMAXPROCS=1`, or whenever the holder is suspended at a `co_await` while it holds the lock.
 
@@ -3754,7 +3796,7 @@ The purpose of this rule is to keep translation gaps explicit so they can drive 
 
 Currently unsupported:
 
-- `defer` of a blocking operation or of a call to a function translated as a coroutine (see [Blocking operations](#blocking-operations));
+- `recover()` in a deferred call that is a coroutine (see [Deferred coroutine calls](#deferred-coroutine-calls));
 - `recover()` outside a deferred function literal, unless it is in a named function that is only called in `defer` statements (see [Panic and recover](#panic-and-recover)).
 - `sync.Once` and `sync.Cond` (see [Blocking operations](#blocking-operations)), `RWMutex.RLocker`, and passing a lock as a `sync.Locker` (see [Mutex](#mutex));
 - copying a `sync.Mutex`, `sync.RWMutex`, or `sync.WaitGroup` (see [Mutex](#mutex)).

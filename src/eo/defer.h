@@ -3,10 +3,13 @@
 //
 #pragma once
 
+#include <boost/asio/awaitable.hpp>
+
 #include <atomic>
 #include <exception>
 #include <functional>
 #include <memory>
+#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -15,8 +18,9 @@ namespace eo::detail {
 
 // The panic that the deferred calls now running may recover. It is set only while a defer stack runs
 // its calls because of a panic, and cleared while one runs them at a normal return, so recover() in
-// any other deferred call returns nil. Deferred calls run synchronously on one thread, so a
-// thread-local is enough.
+// any other deferred call returns nil. It is set only around a deferred call that is not a coroutine,
+// which runs synchronously on one thread, so a thread-local is enough. A deferred coroutine call may
+// resume on another thread, so it runs without it, and recover() in it returns nil.
 struct panic_state {
   std::exception_ptr panic;
   bool recovered = false;
@@ -141,18 +145,60 @@ private:
   panic_state* saved;
 };
 
+// Whether T is the awaitable of a coroutine call. <eo/fn.h> has a fuller trait, is_awaitable_v, which
+// this header cannot include.
+template<typename T>
+inline constexpr bool is_deferred_awaitable_v = false;
+
+template<typename T, typename Executor>
+inline constexpr bool is_deferred_awaitable_v<boost::asio::awaitable<T, Executor>> = true;
+
 class defer_stack {
   struct call_base {
     virtual ~call_base() = default;
+    virtual auto coroutine() const -> bool = 0;
     virtual void invoke() = 0;
+    virtual auto invoke_co() -> boost::asio::awaitable<void> = 0;
   };
 
+  // A deferred call that is not a coroutine.
   template<typename F>
   struct call final : call_base {
     explicit call(F function): function(std::move(function)) {}
 
+    auto coroutine() const -> bool override {
+      return false;
+    }
+
     void invoke() override {
       std::invoke(function);
+    }
+
+    // Not called: the stack invokes a call that is not a coroutine synchronously.
+    auto invoke_co() -> boost::asio::awaitable<void> override {
+      std::terminate();
+    }
+
+    F function;
+  };
+
+  // A deferred coroutine call: a function whose call returns an awaitable, which the stack awaits.
+  template<typename F>
+  struct co_call final : call_base {
+    explicit co_call(F function): function(std::move(function)) {}
+
+    auto coroutine() const -> bool override {
+      return true;
+    }
+
+    // run() and run_panicking() cannot await, so a function that defers a coroutine call must run its
+    // deferred calls with run_co() and run_panicking_co().
+    void invoke() override {
+      throw std::logic_error{"eo: a deferred coroutine call needs eo_defer_run_co and eo_defer_panic_co"};
+    }
+
+    auto invoke_co() -> boost::asio::awaitable<void> override {
+      co_await std::invoke(function);
     }
 
     F function;
@@ -169,6 +215,16 @@ public:
   void push(F&& function) {
     using function_type = std::decay_t<F>;
     calls.emplace_back(std::make_unique<call<function_type>>(function_type(std::forward<F>(function))));
+  }
+
+  // Defers a coroutine call: function returns the awaitable of the call, which runs when the stack
+  // awaits it. Its result, if any, is discarded, as Go discards a deferred call's results.
+  template<typename F>
+  void push_co(F&& function) {
+    using function_type = std::decay_t<F>;
+    static_assert(is_deferred_awaitable_v<std::invoke_result_t<function_type&>>,
+      "eo_defer_co takes a function that returns the awaitable of a coroutine call");
+    calls.emplace_back(std::make_unique<co_call<function_type>>(function_type(std::forward<F>(function))));
   }
 
   // A normal return. If a deferred call panics, the exception leaves run(), and the function's catch
@@ -191,9 +247,7 @@ public:
   // panic is recovered, here or in a caller, the Goexit goes on, as in Go.
   void run_panicking(std::exception_ptr panic) {
     auto state = panic_state{std::move(panic)};
-    state.goexit = is_goexit(state.panic);
-    auto goexiting = goexit_pending(state.panic);
-    begin_panic(state.panic);
+    auto goexiting = begin(state);
     {
       auto scope = panic_scope{&state};
       while (!calls.empty()) {
@@ -202,20 +256,90 @@ public:
         try {
           deferred->invoke();
         } catch (...) {
-          end_panic(state.panic);
-          state.panic = std::current_exception();
-          state.recovered = false;
-          state.goexit = is_goexit(state.panic);
-          // A Goexit that replaces a panic is pending from here on, as is one that the replaced
-          // panic was raised during.
-          goexiting = goexiting || state.goexit;
-          if (goexiting) {
-            mark_goexit(state.panic);
-          }
-          begin_panic(state.panic);
+          replace(state, goexiting, std::current_exception());
         }
       }
     }
+    finish(state, goexiting);
+  }
+
+  // run() for a function that defers a coroutine call: it awaits each coroutine call, and runs each
+  // other call as run() does.
+  auto run_co() -> boost::asio::awaitable<void> {
+    while (!calls.empty()) {
+      auto deferred = std::move(calls.back());
+      calls.pop_back();
+      if (deferred->coroutine()) {
+        co_await deferred->invoke_co();
+      } else {
+        auto scope = panic_scope{nullptr};
+        deferred->invoke();
+      }
+    }
+  }
+
+  // The handler of a function that defers a coroutine call saves the panic here, because a C++
+  // handler cannot await, and run_panicking_co() runs the deferred calls after it.
+  void catch_panic(std::exception_ptr panic) {
+    pending = std::move(panic);
+  }
+
+  // run_panicking() for a function that defers a coroutine call, with the panic that catch_panic()
+  // saved: it awaits each coroutine call, which can neither recover the panic nor see it, and runs
+  // each other call as run_panicking() does. Returns at once if no panic was saved.
+  auto run_panicking_co() -> boost::asio::awaitable<void> {
+    if (pending == nullptr) {
+      co_return;
+    }
+    auto state = panic_state{std::exchange(pending, nullptr)};
+    auto goexiting = begin(state);
+    while (!calls.empty()) {
+      auto deferred = std::move(calls.back());
+      calls.pop_back();
+      auto raised = std::exception_ptr{};
+      try {
+        if (deferred->coroutine()) {
+          co_await deferred->invoke_co();
+        } else {
+          auto scope = panic_scope{&state};
+          deferred->invoke();
+        }
+      } catch (...) {
+        raised = std::current_exception();
+      }
+      if (raised != nullptr) {
+        replace(state, goexiting, std::move(raised));
+      }
+    }
+    finish(state, goexiting);
+  }
+
+private:
+  // Starts running the deferred calls for state's panic, and returns whether a Goexit is pending.
+  static auto begin(panic_state& state) -> bool {
+    state.goexit = is_goexit(state.panic);
+    begin_panic(state.panic);
+    return goexit_pending(state.panic);
+  }
+
+  // A deferred call raised `raised`, which replaces the current panic.
+  static void replace(panic_state& state, bool& goexiting, std::exception_ptr raised) {
+    end_panic(state.panic);
+    state.panic = std::move(raised);
+    state.recovered = false;
+    state.goexit = is_goexit(state.panic);
+    // A Goexit that replaces a panic is pending from here on, as is one that the replaced panic was
+    // raised during.
+    goexiting = goexiting || state.goexit;
+    if (goexiting) {
+      mark_goexit(state.panic);
+    }
+    begin_panic(state.panic);
+  }
+
+  // Every deferred call has run: returns normally if the last panic was recovered, and otherwise
+  // rethrows it. A Goexit that was pending goes on after a recovered panic.
+  static void finish(panic_state& state, bool goexiting) {
     if (state.recovered || !find_counted_panic(state.panic)) {
       end_panic(state.panic);
     }
@@ -227,8 +351,8 @@ public:
     }
   }
 
-private:
   std::vector<std::unique_ptr<call_base>> calls;
+  std::exception_ptr pending;
 };
 } // namespace eo::detail
 
@@ -236,3 +360,11 @@ private:
 #define eo_defer(...) _eo_defer_stack.push(__VA_ARGS__)
 #define eo_defer_run _eo_defer_stack.run()
 #define eo_defer_panic _eo_defer_stack.run_panicking(std::current_exception())
+
+// The forms for a function that defers a coroutine call: eo_defer_co(f) defers the call that f
+// returns, a normal exit is co_await eo_defer_run_co, the handler is eo_defer_catch, and
+// co_await eo_defer_panic_co follows the handler.
+#define eo_defer_co(...) _eo_defer_stack.push_co(__VA_ARGS__)
+#define eo_defer_run_co _eo_defer_stack.run_co()
+#define eo_defer_catch _eo_defer_stack.catch_panic(std::current_exception())
+#define eo_defer_panic_co _eo_defer_stack.run_panicking_co()

@@ -1,0 +1,19 @@
+using a
+stopping a
+useNode returned 42
+x is 2
+plain, deferred last
+plain, deferred first
+sent 1
+returned and slept
+stopping b
+recovered boom
+runs after the second panic
+recovered second
+stopping c
+recovered at return
+stopping d
+goexit done
+returning from waits
+worker done
+waits returned
