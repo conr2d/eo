@@ -84,6 +84,21 @@ foreach(size 3 5)
       -DTIMEOUT=600
       -P
       ${CMAKE_CURRENT_SOURCE_DIR}/cluster.cmake)
+  # The chaos test: the same nodes run concurrently in real time, on raft's randomized election
+  # timeouts and a faulty network, so each run differs. See chaos/main.go.
+  add_test(
+    NAME chaos-${size}
+    COMMAND
+      ${CMAKE_COMMAND}
+      -DGO=${RAFT_GO_EXECUTABLE}
+      -DTESTS_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+      -DBINARY_DIR=${CMAKE_CURRENT_BINARY_DIR}/chaos-${size}
+      -DHARNESS=chaos
+      -DPROGRAM=$<TARGET_FILE:raft_test_cluster_node>
+      "-DARGS=-duration;5s;-assignments;${all_go},${all_cpp},${mixed}"
+      -DTIMEOUT=600
+      -P
+      ${CMAKE_CURRENT_SOURCE_DIR}/cluster.cmake)
 endforeach()
 
 # The unit tests of package raft: its _test.go files, translated in raft/*_test.cpp, with the test

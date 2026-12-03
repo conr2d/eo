@@ -33,6 +33,11 @@ own datadriven scenarios.
   runs on several assignments of languages to nodes, such as all Go, all C++, and mixed, and every
   node must give the same answer to every command in each. Every run must also stay safe and
   settle with all nodes agreeing.
+- `tests/chaos` runs the same nodes concurrently in real time. Elections time out on raft's
+  randomized timeouts, a ticker ticks every node, and a network delays, loses, and partitions
+  messages at random, so no two runs are alike. The test cannot compare answers, so it checks
+  properties: at most one leader per term, no two nodes applying different entries at one index,
+  and, once the network heals, a leader that commits a new proposal with every node agreeing.
 
 Packages are translated bottom-up, in the order of `go list -deps`. A Go form that the rules do not
 cover goes to Eo first, as a rule with a parity case, and the translation follows the merged rule.

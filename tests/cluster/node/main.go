@@ -5,7 +5,8 @@
 //
 // The node takes its ID and the size of the cluster as arguments. The cluster starts from a
 // snapshot at index 1 whose voters are nodes 1 to n. An election never times out, so a node becomes
-// a candidate only by "campaign" or a leadership transfer, and randomness plays no part.
+// a candidate only by "campaign" or a leadership transfer, and randomness plays no part. An optional
+// third argument is the election timeout in ticks, which raft randomizes, for the chaos test.
 //
 // Commands:
 //
@@ -232,6 +233,13 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+	electionTick := 1 << 30
+	if len(os.Args) > 3 {
+		electionTick, err = strconv.Atoi(os.Args[3])
+		if err != nil {
+			panic(err)
+		}
+	}
 	var voters []uint64
 	for i := 1; i <= size; i++ {
 		voters = append(voters, uint64(i))
@@ -251,7 +259,7 @@ func main() {
 	}
 	n.rn, err = raft.NewRawNode(&raft.Config{
 		ID:            id,
-		ElectionTick:  1 << 30,
+		ElectionTick:  electionTick,
 		HeartbeatTick: 1,
 		Storage:       n.storage,
 		Applied:       1,

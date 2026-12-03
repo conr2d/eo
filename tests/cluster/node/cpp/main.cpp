@@ -5,7 +5,8 @@
 //
 // The node takes its ID and the size of the cluster as arguments. The cluster starts from a
 // snapshot at index 1 whose voters are nodes 1 to n. An election never times out, so a node becomes
-// a candidate only by "campaign" or a leadership transfer, and randomness plays no part.
+// a candidate only by "campaign" or a leadership transfer, and randomness plays no part. An optional
+// third argument is the election timeout in ticks, which raft randomizes, for the chaos test.
 //
 // Commands:
 //
@@ -253,6 +254,13 @@ auto eo_main() -> func<> {
   if (err != nullptr) {
     panic(err);
   }
+  auto electionTick = int64_t{1 << 30};
+  if (eo::len(os::Args) > 3) {
+    std::tie(electionTick, err) = strconv::Atoi(eo::at(os::Args, 3));
+    if (err != nullptr) {
+      panic(err);
+    }
+  }
   slice<uint64_t> voters{};
   for (auto i = int64_t{1}; i <= size; i++) {
     voters = eo::append(voters, {uint64_t(i)});
@@ -274,7 +282,7 @@ auto eo_main() -> func<> {
   }
   std::tie(n->rn, err) = co_await raft::NewRawNode(New<raft::Config>(raft::Config{
     .ID = id,
-    .ElectionTick = 1 << 30,
+    .ElectionTick = electionTick,
     .HeartbeatTick = 1,
     .Storage = n->storage,
     .Applied = 1,
