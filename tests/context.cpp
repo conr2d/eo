@@ -8,6 +8,7 @@
 #include <eo/invoke.h>
 
 #include <atomic>
+#include <chrono>
 #include <stdexcept>
 #include <thread>
 #include <vector>
