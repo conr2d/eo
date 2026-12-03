@@ -3243,7 +3243,7 @@ If `x` is boxed, the receiver is `x` itself: `auto _eo_defer_receiver_0 = x;`. I
 
 A method of an Eo library type, such as `sync::Mutex`, is a member function. Its receiver binding saves a raw `&x` for a package-level `x` or a variable declared before the `try` block, and otherwise `&x` translated by the pointer table, such as the box for a boxed `x` or `ptr(c, &c->mu)` for `defer c.mu.Unlock()`. The deferred call is `_eo_defer_receiver_0->M(...)`, as in [Mutex](#mutex).
 
-A deferred closure may use a direct reference capture only when every referenced translated object remains alive until the function-level `eo_defer_run` and `eo_defer_panic`:
+A deferred closure may use a direct reference capture only when every referenced translated object remains alive until the function-level `eo_defer_run` and `eo_defer_panic`, or `eo_defer_run_co` and `eo_defer_panic_co` (see [Deferred coroutine calls](#deferred-coroutine-calls)):
 
 ```go
 defer func() { use(x) }()

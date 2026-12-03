@@ -9,7 +9,6 @@
 #include <exception>
 #include <functional>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -150,8 +149,8 @@ private:
 template<typename T>
 inline constexpr bool is_deferred_awaitable_v = false;
 
-template<typename T, typename Executor>
-inline constexpr bool is_deferred_awaitable_v<boost::asio::awaitable<T, Executor>> = true;
+template<typename T>
+inline constexpr bool is_deferred_awaitable_v<boost::asio::awaitable<T>> = true;
 
 class defer_stack {
   struct call_base {
@@ -192,9 +191,11 @@ class defer_stack {
     }
 
     // run() and run_panicking() cannot await, so a function that defers a coroutine call must run its
-    // deferred calls with run_co() and run_panicking_co().
+    // deferred calls with run_co() and run_panicking_co(). A translation that does not is wrong, and
+    // the program ends: an exception here would replace a panic, which a deferred recover() could
+    // then stop.
     void invoke() override {
-      throw std::logic_error{"eo: a deferred coroutine call needs eo_defer_run_co and eo_defer_panic_co"};
+      std::terminate();
     }
 
     auto invoke_co() -> boost::asio::awaitable<void> override {
