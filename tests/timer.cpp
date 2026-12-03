@@ -88,6 +88,7 @@ void test_reset_races_expiry() {
 }
 
 // With one worker busy past a timer's due time, the value is still the due time.
+// It runs only as eo.timer_one_worker, under EOMAXPROCS=1, where the busy worker is the only one.
 void test_late_firing_sends_due_time() {
   auto procs = std::getenv("EOMAXPROCS");
   if (procs == nullptr || std::string_view{procs} != "1") {

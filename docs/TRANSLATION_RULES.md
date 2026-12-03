@@ -2778,7 +2778,7 @@ The timers keep the semantics of Go 1.23 and later, which a module of `go 1.23` 
 - `C` acts as an unbuffered channel. `Stop` and `Reset` discard a value that was sent on `C` and not received, so no receive after them sees a stale time, and they report `true` for such a value, as for an active timer. A `Timer` that is due has its value on `C` at once: after `NewTimer(0)` or `Reset(0)`, a `select` with a `default` receives it.
 - The value on `C` is the time at which the timer was due, so a receive that comes late still gets that time.
 - A `Ticker` ticks at multiples of its period from its start, dropping the ticks that a slow receiver misses.
-- `AfterFunc` calls `f` in its own goroutine, and a panic in `f` ends the program. `Stop` reports `false` once `f` has started.
+- `AfterFunc` calls `f` in its own goroutine, and a panic in `f` ends the program. `Stop` reports `false` once the timer has fired, which is before `f` starts.
 - The panics are Go's: `non-positive interval for NewTicker`, `non-positive interval for Ticker.Reset`, `time: Stop called on uninitialized Timer`, `time: Reset called on uninitialized Timer`, and `time: Reset called on uninitialized Ticker`, from the zero `Timer` and `Ticker`. `Stop` of a zero `Ticker` does nothing, as in Go.
 
 The timers wait on the runtime's executor, on the clock that `Now`'s monotonic reading uses.
@@ -2787,7 +2787,7 @@ The timers wait on the runtime's executor, on the clock that `Now`'s monotonic r
 
 - the last two places where Go's `LoadLocation` looks: the tzdata that a program embeds with `time/tzdata`, and the `zoneinfo.zip` of `GOROOT`, which Go's toolchain installs. A zone that the system's tzdata lacks, such as `America/Godthab` on a system without Ubuntu's `tzdata-legacy`, is therefore unknown in C++ and found in Go;
 - the timer channels of Go 1.22 and earlier, which `asynctimerchan=1` selects;
-- `cap(t.C)` of a timer's or a ticker's channel is 1, where Go reports 0 for the channel it keeps unbuffered;
+- `cap(t.C)` of a timer's or a ticker's channel is 1, where Go reports 0 for the channel it keeps unbuffered, and `len(t.C)`, once channels have `len`, would count a value not received, where Go reports 0;
 - a `Timer` that is due but has not reached the runtime's executor yet: a receive with a `default` right at its due time can miss its value, where Go's receive runs the timer itself. A duration of zero or less has its value at once, as above;
 - the collection of timers that are no longer referenced: a `Timer` stays alive until it fires or is stopped, and a `Ticker`, also one from `Tick`, until it is stopped, as before Go 1.23;
 - `Time.AppendFormat`, `AppendText`, and `AppendBinary` append their whole result at once, where Go appends it in pieces. Both give the same slice, but when the pieces do not fit the capacity of `b`, Go writes those that fit into `b`'s array before it allocates, which another slice of that array can observe;

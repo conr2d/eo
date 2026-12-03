@@ -16,12 +16,14 @@
 #include <unistd.h>
 
 #include <array>
+#include <chrono>
 #include <cerrno>
 #include <cstdlib>
 #include <ctime>
 #include <limits>
 #include <mutex>
 #include <string_view>
+#include <type_traits>
 
 namespace eo::time {
 
@@ -3675,6 +3677,9 @@ auto ParseDuration(const std::string& str) -> std::tuple<Duration, error> {
 // function with goFunc. seq, which Stop and Reset advance, keeps a wait that they replaced from
 // firing, and mu, which a firing holds while it sends, keeps a value from being sent after Stop or
 // Reset drained the channel, as Go's sendLock does.
+// when is a count of CLOCK_MONOTONIC nanoseconds, as steady_clock's on Linux.
+static_assert(std::is_same_v<std::chrono::steady_clock::period, std::nano>);
+
 namespace detail {
 
   struct runtimeTimer : std::enable_shared_from_this<runtimeTimer> {
