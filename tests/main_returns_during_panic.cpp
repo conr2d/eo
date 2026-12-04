@@ -1,4 +1,4 @@
-// Copyright (c) 2022 Jeeyong "conr2d" Um
+// Copyright (c) 2022 Jeeyong Um
 // SPDX-License-Identifier: MIT
 //
 // When eo_main returns while another goroutine is panicking, the panic ends the process with status

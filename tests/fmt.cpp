@@ -1,4 +1,4 @@
-// Copyright (c) 2022 Jeeyong "conr2d" Um
+// Copyright (c) 2022 Jeeyong Um
 // SPDX-License-Identifier: MIT
 //
 #include <eo/fmt.h>

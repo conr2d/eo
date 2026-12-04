@@ -1,4 +1,4 @@
-// Copyright (c) 2022 Jeeyong "conr2d" Um
+// Copyright (c) 2022 Jeeyong Um
 // SPDX-License-Identifier: MIT
 //
 // The parts of <eo/context.h> that a Go program cannot observe the same way: which children a

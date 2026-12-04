@@ -1,4 +1,4 @@
-// Copyright (c) 2022 Jeeyong "conr2d" Um
+// Copyright (c) 2022 Jeeyong Um
 // SPDX-License-Identifier: MIT
 //
 // os::Exit must end the process at once while another thread is blocked reading stdin. A blocked

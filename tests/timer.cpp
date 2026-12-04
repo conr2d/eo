@@ -1,4 +1,4 @@
-// Copyright (c) 2022 Jeeyong "conr2d" Um
+// Copyright (c) 2022 Jeeyong Um
 // SPDX-License-Identifier: MIT
 //
 // Timers and tickers used from several threads of the runtime's executor at once. Their Go

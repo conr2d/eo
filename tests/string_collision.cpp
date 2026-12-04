@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Jeeyong "conr2d" Um
+// Copyright (c) 2026 Jeeyong Um
 // SPDX-License-Identifier: MIT
 //
 // Must not compile: a Go function named like an Eo string or slice helper, called unqualified, is ambiguous with
