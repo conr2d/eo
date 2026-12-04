@@ -308,8 +308,10 @@ func (c *cluster) partitionLocked() {
 
 var confTypes = []string{"ConfChangeAddNode", "ConfChangeAddLearnerNode"}
 
-// chaos draws a fault or a command every few milliseconds until stop.
-func (c *cluster) chaos(interval time.Duration, stop <-chan struct{}) {
+// chaos draws a fault or a command every few milliseconds until stop, and closes done when it
+// returns.
+func (c *cluster) chaos(interval time.Duration, stop <-chan struct{}, done chan<- struct{}) {
+	defer close(done)
 	n := len(c.nodes)
 	for {
 		c.mu.Lock()
@@ -494,14 +496,17 @@ func execute(goNode, cppNode, assignment string, seed uint64, o options) (*clust
 		nodes.Add(1)
 		go n.run(c, stopNodes, &nodes)
 	}
-	stopTicker, stopChaos := make(chan struct{}), make(chan struct{})
+	stopTicker, stopChaos, chaosDone := make(chan struct{}), make(chan struct{}), make(chan struct{})
 	go c.ticker(o.tick, stopTicker)
-	go c.chaos(o.chaos, stopChaos)
+	go c.chaos(o.chaos, stopChaos, chaosDone)
 	deadline := time.Now().Add(o.duration)
 	for time.Now().Before(deadline) && !c.failed() {
 		time.Sleep(50 * time.Millisecond)
 	}
+	// A fault that the chaos loop draws after settle heals the network would stay, so settle waits
+	// for the loop to return.
 	close(stopChaos)
+	<-chaosDone
 	if !c.failed() {
 		c.settle(o.settle)
 	}
