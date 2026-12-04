@@ -1,0 +1,38 @@
+name: Raft
+
+# Builds the etcd raft port in ports/raft against this commit's Eo and compares it with Go. The build
+# is long, so a pull request runs it only with the ci:raft label.
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  raft:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci:raft'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libboost-all-dev libfmt-dev
+      - name: Install Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Configure
+        run: cmake -S ports/raft -B build -G Ninja
+      # A compile job of the port takes up to about 4 GB, so two jobs fit the runner's 16 GB of
+      # memory.
+      - name: Build
+        run: cmake --build build -j 2
+      - name: Test
+        run: ctest --test-dir build -j 4 --output-on-failure
