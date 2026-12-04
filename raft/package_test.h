@@ -135,6 +135,7 @@ auto TestNodeReadIndexToOldLeader(ptr<testing::T> t) -> func<>;
 auto TestNodeProposeConfig(ptr<testing::T> t) -> func<>;
 auto TestNodeProposeAddDuplicateNode(ptr<testing::T> t) -> func<>;
 auto TestBlockProposal(ptr<testing::T> t) -> func<>;
+auto TestNodeProposeWaitDropped(ptr<testing::T> t) -> func<>;
 auto TestNodeTick(ptr<testing::T> t) -> func<>;
 auto TestNodeStop(ptr<testing::T> t) -> func<>;
 auto TestNodeStart(ptr<testing::T> t) -> func<>;
@@ -143,6 +144,7 @@ auto TestNodeRestartFromSnapshot(ptr<testing::T> t) -> func<>;
 auto TestNodeAdvance(ptr<testing::T> t) -> func<>;
 auto TestSoftStateEqual(ptr<testing::T> t) -> func<>;
 auto TestIsHardStateEqual(ptr<testing::T> t) -> func<>;
+auto TestNodeProposeAddLearnerNode(ptr<testing::T> t) -> func<>;
 auto TestAppendPagination(ptr<testing::T> t) -> func<>;
 auto TestCommitPagination(ptr<testing::T> t) -> func<>;
 auto TestCommitPaginationWithAsyncStorageWrites(ptr<testing::T> t) -> func<>;
@@ -228,8 +230,10 @@ struct nodeTestHarness {
     eo::method<&nodeTestHarness::stepWithWaitOption, "stepWithWaitOption">>;
 };
 
-auto newNodeTestHarness(context::Context ctx, ptr<testing::T> t, ptr<Config> cfg, slice<Peer> peers)
-  -> func<std::tuple<context::Context, fn<void()>, ptr<nodeTestHarness>>>;
+auto newNodeTestHarness(context::Context ctx,
+  ptr<testing::T> t,
+  ptr<Config> cfg,
+  slice<Peer> peers) -> func<std::tuple<context::Context, fn<void()>, ptr<nodeTestHarness>>>;
 
 // raft_flow_control_test.go
 auto TestMsgAppFlowControlFull(ptr<testing::T> t) -> func<>;

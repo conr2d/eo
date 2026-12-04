@@ -4,15 +4,18 @@
 //     raftpb/confstate_test.go, with t.Errorf and require as printed results. TestProtoMemorySizes of
 //     raft_test.go checks unsafe.Sizeof of the messages, which is not Go's in the translation;
 //   - the edge cases of proto.Size, Marshal, Unmarshal, Clone, and Equal: nil and invalid messages,
-//     empty messages, nil and empty fields, and the recursion limit;
+//     empty messages, nil and empty fields, and the recursion limit; and of the String method:
+//     escapes, nested and repeated messages, unknown enum values, and unknown fields and groups;
 //   - a random test: wire bytes generated from a seeded generator for every message type, with
 //     known fields of the right and the wrong wire type, unknown fields and groups, packed and
 //     unpacked repeated fields, overlong varints, and truncated or corrupt input. Each input is
-//     unmarshaled, and the message is printed field by field, marshaled, sized, cloned, compared,
-//     and marshaled again after a second unmarshal. The first records print in full and the rest
-//     as a hash.
+//     unmarshaled, and the message is printed field by field and with String, marshaled, sized,
+//     cloned, compared, and marshaled again after a second unmarshal. The first records print in
+//     full and the rest as a hash.
 //
 // Go prefixes protobuf errors with "proto: " in regular or non-breaking spaces, chosen by a hash of
+// the binary, so errors print with regular spaces. By the same hash, String writes one or two
+// spaces between fields, so String's output prints with one.
 #include "github.com/conr2d/raft/tests/raftpb/package.h"
 
 namespace github_com_conr2d_raft_tests_raftpb {
@@ -32,6 +35,29 @@ auto errText(error err) -> std::string {
     return "<nil>"s;
   }
   return strings::ReplaceAll(err.Error(), " "s, " "s);
+}
+
+auto text(any v) -> std::string {
+  auto s = fmt::Sprint(v);
+  if (!doubled) {
+    return s;
+  }
+  strings::Builder b;
+  auto quoted = false;
+  for (auto i = int64_t{0}; i < eo::len(s); i++) {
+    auto c = eo::at(s, i);
+    if (quoted && c == '\\') {
+      b.WriteByte(c);
+      i++;
+      c = eo::at(s, i);
+    } else if (c == '"') {
+      quoted = !quoted;
+    } else if (!quoted && c == ' ' && i + 1 < eo::len(s) && eo::at(s, i + 1) == ' ') {
+      continue;
+    }
+    b.WriteByte(c);
+  }
+  return b.String();
 }
 
 auto rng::next(ptr<rng> r) -> uint64_t {
@@ -654,6 +680,66 @@ void testEdges() {
       {New<raftpb::ConfChangeSingle>(raftpb::ConfChangeSingle{.Type = bad}), nullptr}))));
   auto es = raftpb::EnsureSnapshot(nullptr);
   emit(fmt::Sprintf("EnsureSnapshot(nil): %s"s, dump(es)));
+
+  // String: the text format, through fmt, which calls the String method of a message.
+  emit(fmt::Sprintf("String(typed nil): %s String(empty): %q"s,
+    text(nilEntry),
+    text(New<raftpb::Entry>(raftpb::Entry{}))));
+  auto esc = New<raftpb::Entry>(raftpb::Entry{.Term = New<uint64_t>(uint64_t(1)),
+    .Type = raftpb::EntryType::Enum(raftpb::EntryConfChange),
+    .Data = eo::bytes_from_string(
+      "\x00\x01\x0f\x10\x1f \"'\\\n\r\t\x7f\x80\xc2\x80\xc2\x9f\xc2\xa0\u00e9\u2028\U0001f600\xff\xe2\x82"s)});
+  emit(fmt::Sprintf("String(escapes): %s"s, text(esc)));
+  auto bad2 = raftpb::EntryType(7);
+  auto m4 = New<raftpb::Message>(raftpb::Message{.Type = raftpb::MessageType::Enum(raftpb::MsgApp),
+    .To = New<uint64_t>(uint64_t(2)),
+    .Entries = slice<ptr<raftpb::Entry>>::of(
+      {nullptr, New<raftpb::Entry>(raftpb::Entry{.Type = New<raftpb::EntryType>(bad2)}), esc}),
+    .Snapshot = New<raftpb::Snapshot>(
+      raftpb::Snapshot{.Metadata = New<raftpb::SnapshotMetadata>(raftpb::SnapshotMetadata{
+                         .ConfState = New<raftpb::ConfState>(
+                           raftpb::ConfState{.Voters = slice<uint64_t>::of({1, 2}), .AutoLeave = New<bool>(true)})})}),
+    .Reject = New<bool>(false),
+    .Context = slice<uint8_t>::of({}),
+    .Responses =
+      slice<ptr<raftpb::Message>>::of({New<raftpb::Message>(raftpb::Message{.From = New<uint64_t>(uint64_t(3))}),
+        New<raftpb::Message>(raftpb::Message{})})});
+  emit(fmt::Sprintf("String(nested): %s"s, text(m4)));
+  emit(fmt::Sprintf("String(slice): %s"s, text(m4->Entries)));
+  emit(fmt::Sprintf("String(v1): %s String(v2): %s"s, text(cc), text(raftpb::ConfChange::AsV2(cc))));
+  emit(fmt::Sprintf("String(unknown): %s"s, text(u1)));
+  auto g = New<raftpb::Entry>(raftpb::Entry{});
+  auto errG = proto::Unmarshal(slice<uint8_t>::of({0x7b,
+                                 0x08,
+                                 0x01,
+                                 0x8b,
+                                 0x01,
+                                 0x8c,
+                                 0x01,
+                                 0x7c,
+                                 0x85,
+                                 0x01,
+                                 1,
+                                 2,
+                                 3,
+                                 0xf4,
+                                 0x89,
+                                 0x01,
+                                 1,
+                                 2,
+                                 3,
+                                 4,
+                                 5,
+                                 6,
+                                 7,
+                                 0xf8,
+                                 0x92,
+                                 0x01,
+                                 0x02,
+                                 'h',
+                                 'i'}),
+    g);
+  emit(fmt::Sprintf("String(unknown groups): %s %s"s, errText(errG), text(g)));
 }
 
 void testRandom(uint64_t seed, int64_t n, int64_t full) {
@@ -667,6 +753,7 @@ void testRandom(uint64_t seed, int64_t n, int64_t full) {
     auto err = proto::Unmarshal(b, m);
     auto rec = New<strings::Builder>();
     fmt::Fprintf(rec, "%d %s [%x]\n  unmarshal: %s\n  dump: %s\n"s, i, name, b, errText(err), dump(m));
+    fmt::Fprintf(rec, "  text: %s\n"s, text(m));
     auto _eo_call_0 = proto::Size(m);
     auto _eo_call_1 = marshalText(m);
     fmt::Fprintf(rec, "  size=%d marshal: %s\n"s, _eo_call_0, _eo_call_1);

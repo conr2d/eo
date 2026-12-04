@@ -4,16 +4,18 @@
 //     raftpb/confstate_test.go, with t.Errorf and require as printed results. TestProtoMemorySizes of
 //     raft_test.go checks unsafe.Sizeof of the messages, which is not Go's in the translation;
 //   - the edge cases of proto.Size, Marshal, Unmarshal, Clone, and Equal: nil and invalid messages,
-//     empty messages, nil and empty fields, and the recursion limit;
+//     empty messages, nil and empty fields, and the recursion limit; and of the String method:
+//     escapes, nested and repeated messages, unknown enum values, and unknown fields and groups;
 //   - a random test: wire bytes generated from a seeded generator for every message type, with
 //     known fields of the right and the wrong wire type, unknown fields and groups, packed and
 //     unpacked repeated fields, overlong varints, and truncated or corrupt input. Each input is
-//     unmarshaled, and the message is printed field by field, marshaled, sized, cloned, compared,
-//     and marshaled again after a second unmarshal. The first records print in full and the rest
-//     as a hash.
+//     unmarshaled, and the message is printed field by field and with String, marshaled, sized,
+//     cloned, compared, and marshaled again after a second unmarshal. The first records print in
+//     full and the rest as a hash.
 //
 // Go prefixes protobuf errors with "proto: " in regular or non-breaking spaces, chosen by a hash of
-// the binary, so errors print with regular spaces.
+// the binary, so errors print with regular spaces. By the same hash, String writes one or two
+// spaces between fields, so String's output prints with one.
 package main
 
 import (
@@ -42,6 +44,37 @@ func errText(err error) string {
 		return "<nil>"
 	}
 	return strings.ReplaceAll(err.Error(), " ", " ")
+}
+
+// doubled tells whether this binary's text format writes a second space between fields, which Go
+// does when a hash of the binary is odd (detrand in google.golang.org/protobuf), seen from a message
+// of two fields.
+var doubled = fmt.Sprint(&raftpb.HardState{Term: new(uint64(1)), Vote: new(uint64(2))}) == "term:1  vote:2"
+
+// text formats v with fmt, which calls the String method of a message, without the second space
+// between fields: outside quoted strings, a space only separates fields.
+func text(v any) string {
+	s := fmt.Sprint(v)
+	if !doubled {
+		return s
+	}
+	var b strings.Builder
+	quoted := false
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case quoted && c == '\\':
+			b.WriteByte(c)
+			i++
+			c = s[i]
+		case c == '"':
+			quoted = !quoted
+		case !quoted && c == ' ' && i+1 < len(s) && s[i+1] == ' ':
+			continue
+		}
+		b.WriteByte(c)
+	}
+	return b.String()
 }
 
 // rng is a linear congruential generator, so that Go and C++ see the same inputs.
@@ -591,6 +624,26 @@ func testEdges() {
 	emit(fmt.Sprintf("ToString(unknown): %q", raftpb.ConfChangesToString([]*raftpb.ConfChangeSingle{{Type: &bad}, nil})))
 	es := raftpb.EnsureSnapshot(nil)
 	emit(fmt.Sprintf("EnsureSnapshot(nil): %s", dump(es)))
+
+	// String: the text format, through fmt, which calls the String method of a message.
+	emit(fmt.Sprintf("String(typed nil): %s String(empty): %q", text(nilEntry), text(&raftpb.Entry{})))
+	esc := &raftpb.Entry{Term: new(uint64(1)), Type: raftpb.EntryConfChange.Enum(),
+		Data: []byte("\x00\x01\x0f\x10\x1f \"'\\\n\r\t\x7f\x80\xc2\x80\xc2\x9f\xc2\xa0\u00e9\u2028\U0001f600\xff\xe2\x82")}
+	emit(fmt.Sprintf("String(escapes): %s", text(esc)))
+	bad2 := raftpb.EntryType(7)
+	m4 := &raftpb.Message{Type: raftpb.MsgApp.Enum(), To: new(uint64(2)), Reject: new(false), Context: []byte{},
+		Entries: []*raftpb.Entry{nil, {Type: &bad2}, esc},
+		Snapshot: &raftpb.Snapshot{Metadata: &raftpb.SnapshotMetadata{
+			ConfState: &raftpb.ConfState{Voters: []uint64{1, 2}, AutoLeave: new(true)}}},
+		Responses: []*raftpb.Message{{From: new(uint64(3))}, {}}}
+	emit(fmt.Sprintf("String(nested): %s", text(m4)))
+	emit(fmt.Sprintf("String(slice): %s", text(m4.Entries)))
+	emit(fmt.Sprintf("String(v1): %s String(v2): %s", text(cc), text(cc.AsV2())))
+	emit(fmt.Sprintf("String(unknown): %s", text(u1)))
+	g := &raftpb.Entry{}
+	errG := proto.Unmarshal([]byte{0x7b, 0x08, 0x01, 0x8b, 0x01, 0x8c, 0x01, 0x7c, 0x85, 0x01, 1, 2, 3, 0xf4,
+		0x89, 0x01, 1, 2, 3, 4, 5, 6, 7, 0xf8, 0x92, 0x01, 0x02, 'h', 'i'}, g)
+	emit(fmt.Sprintf("String(unknown groups): %s %s", errText(errG), text(g)))
 }
 
 func testRandom(seed uint64, n int, full int) {
@@ -604,6 +657,7 @@ func testRandom(seed uint64, n int, full int) {
 		err := proto.Unmarshal(b, m)
 		var rec strings.Builder
 		fmt.Fprintf(&rec, "%d %s [%x]\n  unmarshal: %s\n  dump: %s\n", i, name, b, errText(err), dump(m))
+		fmt.Fprintf(&rec, "  text: %s\n", text(m))
 		fmt.Fprintf(&rec, "  size=%d marshal: %s\n", proto.Size(m), marshalText(m))
 		c := proto.Clone(m)
 		fmt.Fprintf(&rec, "  clone: %s equal=%v\n", dump(c), proto.Equal(m, c))

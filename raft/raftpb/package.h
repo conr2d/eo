@@ -125,6 +125,7 @@ struct Entry {
   auto operator==(const Entry&) const -> bool = delete;
 
   static void Reset(ptr<Entry> x);
+  static auto String(ptr<Entry> x) -> std::string;
   static void ProtoMessage(ptr<Entry>);
   static auto ProtoReflect(ptr<Entry> x) -> protoreflect::Message;
   static auto GetTerm(ptr<Entry> x) -> uint64_t;
@@ -138,8 +139,10 @@ struct Entry {
   static auto _eo_proto_unmarshal(slice<uint8_t> b, ptr<Entry> x, int64_t depth) -> error;
   static void _eo_proto_merge(ptr<Entry> dst, ptr<Entry> src);
   static auto _eo_proto_equal(ptr<Entry> x, ptr<Entry> y) -> bool;
+  static void _eo_proto_text(protoimpl::TextEncoder& e, ptr<Entry> x);
 
   using _eo_methods = eo::methods<eo::method<&Entry::Reset, "Reset">,
+    eo::method<&Entry::String, "String">,
     eo::method<&Entry::ProtoMessage, "ProtoMessage">,
     eo::method<&Entry::ProtoReflect, "ProtoReflect">,
     eo::method<&Entry::GetTerm, "GetTerm">,
@@ -168,6 +171,7 @@ struct SnapshotMetadata {
   auto operator==(const SnapshotMetadata&) const -> bool = delete;
 
   static void Reset(ptr<SnapshotMetadata> x);
+  static auto String(ptr<SnapshotMetadata> x) -> std::string;
   static void ProtoMessage(ptr<SnapshotMetadata>);
   static auto ProtoReflect(ptr<SnapshotMetadata> x) -> protoreflect::Message;
   static auto GetConfState(ptr<SnapshotMetadata> x) -> ptr<_eo_package::ConfState>;
@@ -180,8 +184,10 @@ struct SnapshotMetadata {
   static auto _eo_proto_unmarshal(slice<uint8_t> b, ptr<SnapshotMetadata> x, int64_t depth) -> error;
   static void _eo_proto_merge(ptr<SnapshotMetadata> dst, ptr<SnapshotMetadata> src);
   static auto _eo_proto_equal(ptr<SnapshotMetadata> x, ptr<SnapshotMetadata> y) -> bool;
+  static void _eo_proto_text(protoimpl::TextEncoder& e, ptr<SnapshotMetadata> x);
 
   using _eo_methods = eo::methods<eo::method<&SnapshotMetadata::Reset, "Reset">,
+    eo::method<&SnapshotMetadata::String, "String">,
     eo::method<&SnapshotMetadata::ProtoMessage, "ProtoMessage">,
     eo::method<&SnapshotMetadata::ProtoReflect, "ProtoReflect">,
     eo::method<&SnapshotMetadata::GetConfState, "GetConfState">,
@@ -207,6 +213,7 @@ struct Snapshot {
   auto operator==(const Snapshot&) const -> bool = delete;
 
   static void Reset(ptr<Snapshot> x);
+  static auto String(ptr<Snapshot> x) -> std::string;
   static void ProtoMessage(ptr<Snapshot>);
   static auto ProtoReflect(ptr<Snapshot> x) -> protoreflect::Message;
   static auto GetData(ptr<Snapshot> x) -> slice<uint8_t>;
@@ -218,8 +225,10 @@ struct Snapshot {
   static auto _eo_proto_unmarshal(slice<uint8_t> b, ptr<Snapshot> x, int64_t depth) -> error;
   static void _eo_proto_merge(ptr<Snapshot> dst, ptr<Snapshot> src);
   static auto _eo_proto_equal(ptr<Snapshot> x, ptr<Snapshot> y) -> bool;
+  static void _eo_proto_text(protoimpl::TextEncoder& e, ptr<Snapshot> x);
 
   using _eo_methods = eo::methods<eo::method<&Snapshot::Reset, "Reset">,
+    eo::method<&Snapshot::String, "String">,
     eo::method<&Snapshot::ProtoMessage, "ProtoMessage">,
     eo::method<&Snapshot::ProtoReflect, "ProtoReflect">,
     eo::method<&Snapshot::GetData, "GetData">,
@@ -290,6 +299,7 @@ struct Message {
   auto operator==(const Message&) const -> bool = delete;
 
   static void Reset(ptr<Message> x);
+  static auto String(ptr<Message> x) -> std::string;
   static void ProtoMessage(ptr<Message>);
   static auto ProtoReflect(ptr<Message> x) -> protoreflect::Message;
   static auto GetType(ptr<Message> x) -> MessageType;
@@ -313,8 +323,10 @@ struct Message {
   static auto _eo_proto_unmarshal(slice<uint8_t> b, ptr<Message> x, int64_t depth) -> error;
   static void _eo_proto_merge(ptr<Message> dst, ptr<Message> src);
   static auto _eo_proto_equal(ptr<Message> x, ptr<Message> y) -> bool;
+  static void _eo_proto_text(protoimpl::TextEncoder& e, ptr<Message> x);
 
   using _eo_methods = eo::methods<eo::method<&Message::Reset, "Reset">,
+    eo::method<&Message::String, "String">,
     eo::method<&Message::ProtoMessage, "ProtoMessage">,
     eo::method<&Message::ProtoReflect, "ProtoReflect">,
     eo::method<&Message::GetType, "GetType">,
@@ -353,6 +365,7 @@ struct HardState {
   auto operator==(const HardState&) const -> bool = delete;
 
   static void Reset(ptr<HardState> x);
+  static auto String(ptr<HardState> x) -> std::string;
   static void ProtoMessage(ptr<HardState>);
   static auto ProtoReflect(ptr<HardState> x) -> protoreflect::Message;
   static auto GetTerm(ptr<HardState> x) -> uint64_t;
@@ -365,8 +378,10 @@ struct HardState {
   static auto _eo_proto_unmarshal(slice<uint8_t> b, ptr<HardState> x, int64_t depth) -> error;
   static void _eo_proto_merge(ptr<HardState> dst, ptr<HardState> src);
   static auto _eo_proto_equal(ptr<HardState> x, ptr<HardState> y) -> bool;
+  static void _eo_proto_text(protoimpl::TextEncoder& e, ptr<HardState> x);
 
   using _eo_methods = eo::methods<eo::method<&HardState::Reset, "Reset">,
+    eo::method<&HardState::String, "String">,
     eo::method<&HardState::ProtoMessage, "ProtoMessage">,
     eo::method<&HardState::ProtoReflect, "ProtoReflect">,
     eo::method<&HardState::GetTerm, "GetTerm">,
@@ -410,6 +425,7 @@ struct ConfState {
   // On mismatch, returns a descriptive error showing the differences.
   static auto Equivalent(ptr<ConfState> cs, ptr<ConfState> cs2) -> error;
   static void Reset(ptr<ConfState> x);
+  static auto String(ptr<ConfState> x) -> std::string;
   static void ProtoMessage(ptr<ConfState>);
   static auto ProtoReflect(ptr<ConfState> x) -> protoreflect::Message;
   static auto GetVoters(ptr<ConfState> x) -> slice<uint64_t>;
@@ -424,9 +440,11 @@ struct ConfState {
   static auto _eo_proto_unmarshal(slice<uint8_t> b, ptr<ConfState> x, int64_t depth) -> error;
   static void _eo_proto_merge(ptr<ConfState> dst, ptr<ConfState> src);
   static auto _eo_proto_equal(ptr<ConfState> x, ptr<ConfState> y) -> bool;
+  static void _eo_proto_text(protoimpl::TextEncoder& e, ptr<ConfState> x);
 
   using _eo_methods = eo::methods<eo::method<&ConfState::Equivalent, "Equivalent">,
     eo::method<&ConfState::Reset, "Reset">,
+    eo::method<&ConfState::String, "String">,
     eo::method<&ConfState::ProtoMessage, "ProtoMessage">,
     eo::method<&ConfState::ProtoReflect, "ProtoReflect">,
     eo::method<&ConfState::GetVoters, "GetVoters">,
@@ -465,6 +483,7 @@ struct ConfChange {
   // AsV1 returns the ConfChange and true.
   static auto AsV1(ptr<ConfChange> c) -> std::tuple<ptr<ConfChange>, bool>;
   static void Reset(ptr<ConfChange> x);
+  static auto String(ptr<ConfChange> x) -> std::string;
   static void ProtoMessage(ptr<ConfChange>);
   static auto ProtoReflect(ptr<ConfChange> x) -> protoreflect::Message;
   static auto GetType(ptr<ConfChange> x) -> ConfChangeType;
@@ -478,10 +497,12 @@ struct ConfChange {
   static auto _eo_proto_unmarshal(slice<uint8_t> b, ptr<ConfChange> x, int64_t depth) -> error;
   static void _eo_proto_merge(ptr<ConfChange> dst, ptr<ConfChange> src);
   static auto _eo_proto_equal(ptr<ConfChange> x, ptr<ConfChange> y) -> bool;
+  static void _eo_proto_text(protoimpl::TextEncoder& e, ptr<ConfChange> x);
 
   using _eo_methods = eo::methods<eo::method<&ConfChange::AsV2, "AsV2">,
     eo::method<&ConfChange::AsV1, "AsV1">,
     eo::method<&ConfChange::Reset, "Reset">,
+    eo::method<&ConfChange::String, "String">,
     eo::method<&ConfChange::ProtoMessage, "ProtoMessage">,
     eo::method<&ConfChange::ProtoReflect, "ProtoReflect">,
     eo::method<&ConfChange::GetType, "GetType">,
@@ -510,6 +531,7 @@ struct ConfChangeSingle {
   auto operator==(const ConfChangeSingle&) const -> bool = delete;
 
   static void Reset(ptr<ConfChangeSingle> x);
+  static auto String(ptr<ConfChangeSingle> x) -> std::string;
   static void ProtoMessage(ptr<ConfChangeSingle>);
   static auto ProtoReflect(ptr<ConfChangeSingle> x) -> protoreflect::Message;
   static auto GetType(ptr<ConfChangeSingle> x) -> ConfChangeType;
@@ -521,8 +543,10 @@ struct ConfChangeSingle {
   static auto _eo_proto_unmarshal(slice<uint8_t> b, ptr<ConfChangeSingle> x, int64_t depth) -> error;
   static void _eo_proto_merge(ptr<ConfChangeSingle> dst, ptr<ConfChangeSingle> src);
   static auto _eo_proto_equal(ptr<ConfChangeSingle> x, ptr<ConfChangeSingle> y) -> bool;
+  static void _eo_proto_text(protoimpl::TextEncoder& e, ptr<ConfChangeSingle> x);
 
   using _eo_methods = eo::methods<eo::method<&ConfChangeSingle::Reset, "Reset">,
+    eo::method<&ConfChangeSingle::String, "String">,
     eo::method<&ConfChangeSingle::ProtoMessage, "ProtoMessage">,
     eo::method<&ConfChangeSingle::ProtoReflect, "ProtoReflect">,
     eo::method<&ConfChangeSingle::GetType, "GetType">,
@@ -595,6 +619,7 @@ struct ConfChangeV2 {
   // the Context field.
   static auto LeaveJoint(ptr<ConfChangeV2> c) -> bool;
   static void Reset(ptr<ConfChangeV2> x);
+  static auto String(ptr<ConfChangeV2> x) -> std::string;
   static void ProtoMessage(ptr<ConfChangeV2>);
   static auto ProtoReflect(ptr<ConfChangeV2> x) -> protoreflect::Message;
   static auto GetTransition(ptr<ConfChangeV2> x) -> ConfChangeTransition;
@@ -607,12 +632,14 @@ struct ConfChangeV2 {
   static auto _eo_proto_unmarshal(slice<uint8_t> b, ptr<ConfChangeV2> x, int64_t depth) -> error;
   static void _eo_proto_merge(ptr<ConfChangeV2> dst, ptr<ConfChangeV2> src);
   static auto _eo_proto_equal(ptr<ConfChangeV2> x, ptr<ConfChangeV2> y) -> bool;
+  static void _eo_proto_text(protoimpl::TextEncoder& e, ptr<ConfChangeV2> x);
 
   using _eo_methods = eo::methods<eo::method<&ConfChangeV2::AsV2, "AsV2">,
     eo::method<&ConfChangeV2::AsV1, "AsV1">,
     eo::method<&ConfChangeV2::EnterJoint, "EnterJoint">,
     eo::method<&ConfChangeV2::LeaveJoint, "LeaveJoint">,
     eo::method<&ConfChangeV2::Reset, "Reset">,
+    eo::method<&ConfChangeV2::String, "String">,
     eo::method<&ConfChangeV2::ProtoMessage, "ProtoMessage">,
     eo::method<&ConfChangeV2::ProtoReflect, "ProtoReflect">,
     eo::method<&ConfChangeV2::GetTransition, "GetTransition">,

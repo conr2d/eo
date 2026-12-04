@@ -135,8 +135,10 @@ void nodeTestHarness::Panicf(ptr<nodeTestHarness> l, std::string format, slice<a
   panic(fmt::Sprintf(format, eo::spread(v)));
 }
 
-auto newNodeTestHarness(context::Context ctx, ptr<testing::T> t, ptr<Config> cfg, slice<Peer> peers)
-  -> func<std::tuple<context::Context, fn<void()>, ptr<nodeTestHarness>>> {
+auto newNodeTestHarness(context::Context ctx,
+  ptr<testing::T> t,
+  ptr<Config> cfg,
+  slice<Peer> peers) -> func<std::tuple<context::Context, fn<void()>, ptr<nodeTestHarness>>> {
   auto cancel = New<fn<void()>>();
   // Wrap context in a 10s timeout to make tests more robust. Otherwise,
   // it's likely that deadlock will occur unless Node behaves exactly as
@@ -175,8 +177,9 @@ auto newNodeTestHarness(context::Context ctx, ptr<testing::T> t, ptr<Config> cfg
     co_return;
   });
   testing::T::Cleanup(t, [_eo_receiver = n]() { return node::Stop(_eo_receiver); });
-  co_return std::tuple<context::Context, fn<void()>, ptr<nodeTestHarness>>{
-    ctx, *cancel, New<nodeTestHarness>(nodeTestHarness{.node = n, .t = t})};
+  co_return std::tuple<context::Context, fn<void()>, ptr<nodeTestHarness>>{ctx,
+    *cancel,
+    New<nodeTestHarness>(nodeTestHarness{.node = n, .t = t})};
 }
 
 } // namespace go_etcd_io_raft_v3

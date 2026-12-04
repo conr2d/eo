@@ -54,6 +54,10 @@ void Entry::Reset(ptr<Entry> x) {
   *x = Entry{};
 }
 
+auto Entry::String(ptr<Entry> x) -> std::string {
+  return protoimpl::MessageStringOf(x);
+}
+
 void Entry::ProtoMessage(ptr<Entry>) {}
 
 auto Entry::ProtoReflect(ptr<Entry> x) -> protoreflect::Message {
@@ -86,6 +90,29 @@ auto Entry::GetData(ptr<Entry> x) -> slice<uint8_t> {
     return x->Data;
   }
   return nullptr;
+}
+
+void Entry::_eo_proto_text(protoimpl::TextEncoder& e, ptr<Entry> x) {
+  if (x == nullptr) {
+    return;
+  }
+  if (x->Term != nullptr) {
+    e.WriteName("Term");
+    e.WriteUint(*x->Term);
+  }
+  if (x->Index != nullptr) {
+    e.WriteName("Index");
+    e.WriteUint(*x->Index);
+  }
+  if (x->Type != nullptr) {
+    e.WriteName("Type");
+    e.WriteLiteral(EntryType::String(*x->Type));
+  }
+  if (x->Data != nullptr) {
+    e.WriteName("Data");
+    e.WriteString(eo::string_from_bytes(x->Data));
+  }
+  protoimpl::marshalUnknown(e, x->unknownFields);
 }
 
 auto Entry::_eo_proto_size(ptr<Entry> x) -> int64_t {
@@ -186,6 +213,10 @@ void SnapshotMetadata::Reset(ptr<SnapshotMetadata> x) {
   *x = SnapshotMetadata{};
 }
 
+auto SnapshotMetadata::String(ptr<SnapshotMetadata> x) -> std::string {
+  return protoimpl::MessageStringOf(x);
+}
+
 void SnapshotMetadata::ProtoMessage(ptr<SnapshotMetadata>) {}
 
 auto SnapshotMetadata::ProtoReflect(ptr<SnapshotMetadata> x) -> protoreflect::Message {
@@ -211,6 +242,27 @@ auto SnapshotMetadata::GetTerm(ptr<SnapshotMetadata> x) -> uint64_t {
     return *x->Term;
   }
   return 0;
+}
+
+void SnapshotMetadata::_eo_proto_text(protoimpl::TextEncoder& e, ptr<SnapshotMetadata> x) {
+  if (x == nullptr) {
+    return;
+  }
+  if (x->ConfState != nullptr) {
+    e.WriteName("conf_state");
+    e.StartMessage();
+    _eo_package::ConfState::_eo_proto_text(e, x->ConfState);
+    e.EndMessage();
+  }
+  if (x->Index != nullptr) {
+    e.WriteName("index");
+    e.WriteUint(*x->Index);
+  }
+  if (x->Term != nullptr) {
+    e.WriteName("term");
+    e.WriteUint(*x->Term);
+  }
+  protoimpl::marshalUnknown(e, x->unknownFields);
 }
 
 auto SnapshotMetadata::_eo_proto_size(ptr<SnapshotMetadata> x) -> int64_t {
@@ -299,6 +351,10 @@ void Snapshot::Reset(ptr<Snapshot> x) {
   *x = Snapshot{};
 }
 
+auto Snapshot::String(ptr<Snapshot> x) -> std::string {
+  return protoimpl::MessageStringOf(x);
+}
+
 void Snapshot::ProtoMessage(ptr<Snapshot>) {}
 
 auto Snapshot::ProtoReflect(ptr<Snapshot> x) -> protoreflect::Message {
@@ -317,6 +373,23 @@ auto Snapshot::GetMetadata(ptr<Snapshot> x) -> ptr<SnapshotMetadata> {
     return x->Metadata;
   }
   return nullptr;
+}
+
+void Snapshot::_eo_proto_text(protoimpl::TextEncoder& e, ptr<Snapshot> x) {
+  if (x == nullptr) {
+    return;
+  }
+  if (x->Data != nullptr) {
+    e.WriteName("data");
+    e.WriteString(eo::string_from_bytes(x->Data));
+  }
+  if (x->Metadata != nullptr) {
+    e.WriteName("metadata");
+    e.StartMessage();
+    _eo_package::SnapshotMetadata::_eo_proto_text(e, x->Metadata);
+    e.EndMessage();
+  }
+  protoimpl::marshalUnknown(e, x->unknownFields);
 }
 
 auto Snapshot::_eo_proto_size(ptr<Snapshot> x) -> int64_t {
@@ -393,6 +466,10 @@ auto Snapshot::_eo_proto_equal(ptr<Snapshot> x, ptr<Snapshot> y) -> bool {
 
 void Message::Reset(ptr<Message> x) {
   *x = Message{};
+}
+
+auto Message::String(ptr<Message> x) -> std::string {
+  return protoimpl::MessageStringOf(x);
 }
 
 void Message::ProtoMessage(ptr<Message>) {}
@@ -497,6 +574,75 @@ auto Message::GetResponses(ptr<Message> x) -> slice<ptr<Message>> {
     return x->Responses;
   }
   return nullptr;
+}
+
+void Message::_eo_proto_text(protoimpl::TextEncoder& e, ptr<Message> x) {
+  if (x == nullptr) {
+    return;
+  }
+  if (x->Type != nullptr) {
+    e.WriteName("type");
+    e.WriteLiteral(MessageType::String(*x->Type));
+  }
+  if (x->To != nullptr) {
+    e.WriteName("to");
+    e.WriteUint(*x->To);
+  }
+  if (x->From != nullptr) {
+    e.WriteName("from");
+    e.WriteUint(*x->From);
+  }
+  if (x->Term != nullptr) {
+    e.WriteName("term");
+    e.WriteUint(*x->Term);
+  }
+  if (x->LogTerm != nullptr) {
+    e.WriteName("logTerm");
+    e.WriteUint(*x->LogTerm);
+  }
+  if (x->Index != nullptr) {
+    e.WriteName("index");
+    e.WriteUint(*x->Index);
+  }
+  for (auto [_, v] : eo::range(x->Entries)) {
+    e.WriteName("entries");
+    e.StartMessage();
+    _eo_package::Entry::_eo_proto_text(e, v);
+    e.EndMessage();
+  }
+  if (x->Commit != nullptr) {
+    e.WriteName("commit");
+    e.WriteUint(*x->Commit);
+  }
+  if (x->Vote != nullptr) {
+    e.WriteName("vote");
+    e.WriteUint(*x->Vote);
+  }
+  if (x->Snapshot != nullptr) {
+    e.WriteName("snapshot");
+    e.StartMessage();
+    _eo_package::Snapshot::_eo_proto_text(e, x->Snapshot);
+    e.EndMessage();
+  }
+  if (x->Reject != nullptr) {
+    e.WriteName("reject");
+    e.WriteBool(*x->Reject);
+  }
+  if (x->RejectHint != nullptr) {
+    e.WriteName("rejectHint");
+    e.WriteUint(*x->RejectHint);
+  }
+  if (x->Context != nullptr) {
+    e.WriteName("context");
+    e.WriteString(eo::string_from_bytes(x->Context));
+  }
+  for (auto [_, v] : eo::range(x->Responses)) {
+    e.WriteName("responses");
+    e.StartMessage();
+    _eo_package::Message::_eo_proto_text(e, v);
+    e.EndMessage();
+  }
+  protoimpl::marshalUnknown(e, x->unknownFields);
 }
 
 auto Message::_eo_proto_size(ptr<Message> x) -> int64_t {
@@ -715,6 +861,10 @@ void HardState::Reset(ptr<HardState> x) {
   *x = HardState{};
 }
 
+auto HardState::String(ptr<HardState> x) -> std::string {
+  return protoimpl::MessageStringOf(x);
+}
+
 void HardState::ProtoMessage(ptr<HardState>) {}
 
 auto HardState::ProtoReflect(ptr<HardState> x) -> protoreflect::Message {
@@ -740,6 +890,25 @@ auto HardState::GetCommit(ptr<HardState> x) -> uint64_t {
     return *x->Commit;
   }
   return 0;
+}
+
+void HardState::_eo_proto_text(protoimpl::TextEncoder& e, ptr<HardState> x) {
+  if (x == nullptr) {
+    return;
+  }
+  if (x->Term != nullptr) {
+    e.WriteName("term");
+    e.WriteUint(*x->Term);
+  }
+  if (x->Vote != nullptr) {
+    e.WriteName("vote");
+    e.WriteUint(*x->Vote);
+  }
+  if (x->Commit != nullptr) {
+    e.WriteName("commit");
+    e.WriteUint(*x->Commit);
+  }
+  protoimpl::marshalUnknown(e, x->unknownFields);
 }
 
 auto HardState::_eo_proto_size(ptr<HardState> x) -> int64_t {
@@ -826,6 +995,10 @@ void ConfState::Reset(ptr<ConfState> x) {
   *x = ConfState{};
 }
 
+auto ConfState::String(ptr<ConfState> x) -> std::string {
+  return protoimpl::MessageStringOf(x);
+}
+
 void ConfState::ProtoMessage(ptr<ConfState>) {}
 
 auto ConfState::ProtoReflect(ptr<ConfState> x) -> protoreflect::Message {
@@ -865,6 +1038,33 @@ auto ConfState::GetAutoLeave(ptr<ConfState> x) -> bool {
     return *x->AutoLeave;
   }
   return false;
+}
+
+void ConfState::_eo_proto_text(protoimpl::TextEncoder& e, ptr<ConfState> x) {
+  if (x == nullptr) {
+    return;
+  }
+  for (auto [_, v] : eo::range(x->Voters)) {
+    e.WriteName("voters");
+    e.WriteUint(v);
+  }
+  for (auto [_, v] : eo::range(x->Learners)) {
+    e.WriteName("learners");
+    e.WriteUint(v);
+  }
+  for (auto [_, v] : eo::range(x->VotersOutgoing)) {
+    e.WriteName("voters_outgoing");
+    e.WriteUint(v);
+  }
+  for (auto [_, v] : eo::range(x->LearnersNext)) {
+    e.WriteName("learners_next");
+    e.WriteUint(v);
+  }
+  if (x->AutoLeave != nullptr) {
+    e.WriteName("auto_leave");
+    e.WriteBool(*x->AutoLeave);
+  }
+  protoimpl::marshalUnknown(e, x->unknownFields);
 }
 
 auto ConfState::_eo_proto_size(ptr<ConfState> x) -> int64_t {
@@ -967,6 +1167,10 @@ void ConfChange::Reset(ptr<ConfChange> x) {
   *x = ConfChange{};
 }
 
+auto ConfChange::String(ptr<ConfChange> x) -> std::string {
+  return protoimpl::MessageStringOf(x);
+}
+
 void ConfChange::ProtoMessage(ptr<ConfChange>) {}
 
 auto ConfChange::ProtoReflect(ptr<ConfChange> x) -> protoreflect::Message {
@@ -999,6 +1203,29 @@ auto ConfChange::GetId(ptr<ConfChange> x) -> uint64_t {
     return *x->Id;
   }
   return 0;
+}
+
+void ConfChange::_eo_proto_text(protoimpl::TextEncoder& e, ptr<ConfChange> x) {
+  if (x == nullptr) {
+    return;
+  }
+  if (x->Type != nullptr) {
+    e.WriteName("type");
+    e.WriteLiteral(ConfChangeType::String(*x->Type));
+  }
+  if (x->NodeId != nullptr) {
+    e.WriteName("node_id");
+    e.WriteUint(*x->NodeId);
+  }
+  if (x->Context != nullptr) {
+    e.WriteName("context");
+    e.WriteString(eo::string_from_bytes(x->Context));
+  }
+  if (x->Id != nullptr) {
+    e.WriteName("id");
+    e.WriteUint(*x->Id);
+  }
+  protoimpl::marshalUnknown(e, x->unknownFields);
 }
 
 auto ConfChange::_eo_proto_size(ptr<ConfChange> x) -> int64_t {
@@ -1099,6 +1326,10 @@ void ConfChangeSingle::Reset(ptr<ConfChangeSingle> x) {
   *x = ConfChangeSingle{};
 }
 
+auto ConfChangeSingle::String(ptr<ConfChangeSingle> x) -> std::string {
+  return protoimpl::MessageStringOf(x);
+}
+
 void ConfChangeSingle::ProtoMessage(ptr<ConfChangeSingle>) {}
 
 auto ConfChangeSingle::ProtoReflect(ptr<ConfChangeSingle> x) -> protoreflect::Message {
@@ -1117,6 +1348,21 @@ auto ConfChangeSingle::GetNodeId(ptr<ConfChangeSingle> x) -> uint64_t {
     return *x->NodeId;
   }
   return 0;
+}
+
+void ConfChangeSingle::_eo_proto_text(protoimpl::TextEncoder& e, ptr<ConfChangeSingle> x) {
+  if (x == nullptr) {
+    return;
+  }
+  if (x->Type != nullptr) {
+    e.WriteName("type");
+    e.WriteLiteral(ConfChangeType::String(*x->Type));
+  }
+  if (x->NodeId != nullptr) {
+    e.WriteName("node_id");
+    e.WriteUint(*x->NodeId);
+  }
+  protoimpl::marshalUnknown(e, x->unknownFields);
 }
 
 auto ConfChangeSingle::_eo_proto_size(ptr<ConfChangeSingle> x) -> int64_t {
@@ -1191,6 +1437,10 @@ void ConfChangeV2::Reset(ptr<ConfChangeV2> x) {
   *x = ConfChangeV2{};
 }
 
+auto ConfChangeV2::String(ptr<ConfChangeV2> x) -> std::string {
+  return protoimpl::MessageStringOf(x);
+}
+
 void ConfChangeV2::ProtoMessage(ptr<ConfChangeV2>) {}
 
 auto ConfChangeV2::ProtoReflect(ptr<ConfChangeV2> x) -> protoreflect::Message {
@@ -1216,6 +1466,27 @@ auto ConfChangeV2::GetContext(ptr<ConfChangeV2> x) -> slice<uint8_t> {
     return x->Context;
   }
   return nullptr;
+}
+
+void ConfChangeV2::_eo_proto_text(protoimpl::TextEncoder& e, ptr<ConfChangeV2> x) {
+  if (x == nullptr) {
+    return;
+  }
+  if (x->Transition != nullptr) {
+    e.WriteName("transition");
+    e.WriteLiteral(ConfChangeTransition::String(*x->Transition));
+  }
+  for (auto [_, v] : eo::range(x->Changes)) {
+    e.WriteName("changes");
+    e.StartMessage();
+    _eo_package::ConfChangeSingle::_eo_proto_text(e, v);
+    e.EndMessage();
+  }
+  if (x->Context != nullptr) {
+    e.WriteName("context");
+    e.WriteString(eo::string_from_bytes(x->Context));
+  }
+  protoimpl::marshalUnknown(e, x->unknownFields);
 }
 
 auto ConfChangeV2::_eo_proto_size(ptr<ConfChangeV2> x) -> int64_t {

@@ -75,6 +75,7 @@ struct equivalentCase {
 void emit(std::string s);
 void flush();
 auto errText(error err) -> std::string;
+auto text(any v) -> std::string;
 auto appendVarint(slice<uint8_t> b, uint64_t v) -> slice<uint8_t>;
 auto appendTag(slice<uint8_t> b, uint64_t num, uint64_t typ) -> slice<uint8_t>;
 auto randBytes(ptr<rng> r) -> slice<uint8_t>;
@@ -96,11 +97,15 @@ func<> eo_main();
 
 inline strings::Builder out{};
 
+inline bool doubled{};
+
 inline map<std::string, slice<field>> schema{};
 
 inline slice<std::string> typeNames{};
 
 inline func<> eo_init() {
+  doubled = fmt::Sprint(New<raftpb::HardState>(raftpb::HardState{.Term = New<uint64_t>(uint64_t(1)),
+              .Vote = New<uint64_t>(uint64_t(2))})) == "term:1  vote:2"s;
   schema = map<std::string, slice<field>>::of({
     {"Entry"s, slice<field>::of({{1, 'v', ""s}, {2, 'v', ""s}, {3, 'v', ""s}, {4, 'b', ""s}})},
     {"SnapshotMetadata"s, slice<field>::of({{1, 'm', "ConfState"s}, {2, 'v', ""s}, {3, 'v', ""s}})},

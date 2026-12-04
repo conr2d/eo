@@ -310,9 +310,10 @@ def gen_header():
                 w("  " + decl)
                 methods.append(mname)
         w(f"  static void Reset(ptr<{n}> x);")
+        w(f"  static auto String(ptr<{n}> x) -> std::string;")
         w(f"  static void ProtoMessage(ptr<{n}>);")
         w(f"  static auto ProtoReflect(ptr<{n}> x) -> protoreflect::Message;")
-        methods += ["Reset", "ProtoMessage", "ProtoReflect"]
+        methods += ["Reset", "String", "ProtoMessage", "ProtoReflect"]
         for f in m["fields"]:
             if "num" not in f:
                 continue
@@ -332,6 +333,7 @@ def gen_header():
         w(f"  static auto _eo_proto_unmarshal(slice<uint8_t> b, ptr<{n}> x, int64_t depth) -> error;")
         w(f"  static void _eo_proto_merge(ptr<{n}> dst, ptr<{n}> src);")
         w(f"  static auto _eo_proto_equal(ptr<{n}> x, ptr<{n}> y) -> bool;")
+        w(f"  static void _eo_proto_text(protoimpl::TextEncoder& e, ptr<{n}> x);")
         w("")
         entries = [f'eo::method<&{n}::{mn}, "{mn}">' for mn in methods]
         w("  using _eo_methods = eo::methods<" + ",\n    ".join(entries) + ">;")
@@ -415,6 +417,10 @@ def gen_source():
         w(f"  *x = {n}{{}};")
         w("}")
         w("")
+        w(f"auto {n}::String(ptr<{n}> x) -> std::string {{")
+        w("  return protoimpl::MessageStringOf(x);")
+        w("}")
+        w("")
         w(f"void {n}::ProtoMessage(ptr<{n}>) {{}}")
         w("")
         w(f"auto {n}::ProtoReflect(ptr<{n}> x) -> protoreflect::Message {{")
@@ -437,6 +443,49 @@ def gen_source():
             w(f"  return {dflt};")
             w("}")
             w("")
+        # text: the fields in declaration order, as prototext's order.IndexNameFieldOrder.
+        w(f"void {n}::_eo_proto_text(protoimpl::TextEncoder& e, ptr<{n}> x) {{")
+        w("  if (x == nullptr) {")
+        w("    return;")
+        w("  }")
+        for f in m["fields"]:
+            if "num" not in f:
+                continue
+            k, fn = kind(f), f["name"]
+            tn = cstr(re.search(r"name=([A-Za-z0-9_]+)", f["tag"]).group(1))
+            if k == "Uint64Slice":
+                w(f"  for (auto [_, v] : eo::range(x->{fn})) {{")
+                w(f"    e.WriteName({tn});")
+                w("    e.WriteUint(v);")
+                w("  }")
+                continue
+            if k == "MessageSlice":
+                w(f"  for (auto [_, v] : eo::range(x->{fn})) {{")
+                w(f"    e.WriteName({tn});")
+                w("    e.StartMessage();")
+                w(f"    _eo_package::{f['gotype'][3:]}::_eo_proto_text(e, v);")
+                w("    e.EndMessage();")
+                w("  }")
+                continue
+            w(f"  if (x->{fn} != nullptr) {{")
+            w(f"    e.WriteName({tn});")
+            if k == "Uint64Ptr":
+                w(f"    e.WriteUint(*x->{fn});")
+            elif k == "BoolPtr":
+                w(f"    e.WriteBool(*x->{fn});")
+            elif k == "EnumPtr":
+                w(f"    e.WriteLiteral({f['gotype'][1:]}::String(*x->{fn}));")
+            elif k == "Bytes":
+                w(f"    e.WriteString(eo::string_from_bytes(x->{fn}));")
+            else:
+                t = f["gotype"][1:]
+                w("    e.StartMessage();")
+                w(f"    _eo_package::{t}::_eo_proto_text(e, x->{fn});")
+                w("    e.EndMessage();")
+            w("  }")
+        w("  protoimpl::marshalUnknown(e, x->unknownFields);")
+        w("}")
+        w("")
         # size
         w(f"auto {n}::_eo_proto_size(ptr<{n}> x) -> int64_t {{")
         w("  if (x == nullptr) {")

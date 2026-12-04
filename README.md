@@ -17,10 +17,11 @@ own datadriven scenarios.
   library, or by hand from their Go sources, under their import paths, with the same Go API as far
   as raft uses it.
 - `tools/gen_raftpb.py` generates `raft/raftpb/package.h` and `raft/raftpb/raft.pb.cpp` from
-  `raft.pb.go`: the messages, their getters, and each message's codec. The rest of raftpb is
-  translated by hand. The protobuf runtime under it, `google.golang.org/protobuf` v1.36.11, is in
-  `shim`: `protowire` translated literally, and `proto` written from Go's fast path, so the encoding
-  of every message is byte for byte Go's.
+  `raft.pb.go`: the messages, their getters, each message's codec, and its String method. The rest
+  of raftpb is translated by hand. The protobuf runtime under it, `google.golang.org/protobuf`
+  v1.36.11, is in `shim`: `protowire` translated literally, and `proto` written from Go's fast path,
+  so the encoding of every message is byte for byte Go's. String writes Go's single-line text format,
+  with one space between fields; Go writes two when a hash of its binary is odd.
 - `tests/<name>` holds a Go program, `main.go`, that uses upstream packages, and its translation in
   `tests/<name>/cpp`. The test builds both and requires the same stdout and exit code. `go.work`
   puts the test module and raft in one workspace.

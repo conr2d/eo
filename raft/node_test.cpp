@@ -104,7 +104,8 @@ auto TestNodeStepUnblock(ptr<testing::T> t) -> func<> {
   for (auto [i, tt] : eo::range(tests)) {
     auto errc = eo::make_chan<error>(1);
     go([=]() mutable -> func<> {
-      auto err = co_await node::Step(n, *ctx, New<pb::Message>(pb::Message{.Type = pb::MessageType::Enum(pb::MsgProp)}));
+      auto err =
+        co_await node::Step(n, *ctx, New<pb::Message>(pb::Message{.Type = pb::MessageType::Enum(pb::MsgProp)}));
       co_await (errc << err);
       co_return;
     });
@@ -516,9 +517,6 @@ auto TestBlockProposal(ptr<testing::T> t) -> func<> {
   co_return;
 }
 
-// Not built: it calls the String method of raftpb.Message, which the protobuf shim
-// does not have.
-#if 0
 auto TestNodeProposeWaitDropped(ptr<testing::T> t) -> func<> {
   auto msgs = New<slice<ptr<pb::Message>>>();
   auto droppingMsg = eo::bytes_from_string("test_dropping"s);
@@ -569,7 +567,6 @@ auto TestNodeProposeWaitDropped(ptr<testing::T> t) -> func<> {
   co_await node::Stop(n);
   require::Empty(t, *msgs, nullptr);
 }
-#endif
 
 // TestNodeTick ensures that node.Tick() will increase the
 // elapsed of the underlying raft state machine.
@@ -643,21 +640,27 @@ auto TestNodeStart(ptr<testing::T> t) -> func<> {
   auto _eo_call_1 = pb::EntryType::Enum(pb::EntryConfChange);
   auto wants = slice<Ready>::of({
     Ready{
-      .HardState = New<pb::HardState>(pb::HardState{
-        .Term = New<uint64_t>(uint64_t{1}), .Vote = New<uint64_t>(uint64_t{0}), .Commit = New<uint64_t>(uint64_t{1})}),
+      .HardState = New<pb::HardState>(pb::HardState{.Term = New<uint64_t>(uint64_t{1}),
+        .Vote = New<uint64_t>(uint64_t{0}),
+        .Commit = New<uint64_t>(uint64_t{1})}),
       .Entries = slice<ptr<pb::Entry>>::of({
-        New<pb::Entry>(pb::Entry{
-          .Term = New<uint64_t>(uint64_t{1}), .Index = New<uint64_t>(uint64_t{1}), .Type = _eo_call_0, .Data = ccdata}),
+        New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(uint64_t{1}),
+          .Index = New<uint64_t>(uint64_t{1}),
+          .Type = _eo_call_0,
+          .Data = ccdata}),
       }),
       .CommittedEntries = slice<ptr<pb::Entry>>::of({
-        New<pb::Entry>(pb::Entry{
-          .Term = New<uint64_t>(uint64_t{1}), .Index = New<uint64_t>(uint64_t{1}), .Type = _eo_call_1, .Data = ccdata}),
+        New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(uint64_t{1}),
+          .Index = New<uint64_t>(uint64_t{1}),
+          .Type = _eo_call_1,
+          .Data = ccdata}),
       }),
       .MustSync = true,
     },
     Ready{
-      .HardState = New<pb::HardState>(pb::HardState{
-        .Term = New<uint64_t>(uint64_t{2}), .Vote = New<uint64_t>(uint64_t{1}), .Commit = New<uint64_t>(uint64_t{2})}),
+      .HardState = New<pb::HardState>(pb::HardState{.Term = New<uint64_t>(uint64_t{2}),
+        .Vote = New<uint64_t>(uint64_t{1}),
+        .Commit = New<uint64_t>(uint64_t{2})}),
       .Entries = slice<ptr<pb::Entry>>::of({New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(uint64_t{2}),
         .Index = New<uint64_t>(uint64_t{3}),
         .Data = eo::bytes_from_string("foo"s)})}),
@@ -666,8 +669,9 @@ auto TestNodeStart(ptr<testing::T> t) -> func<> {
       .MustSync = true,
     },
     Ready{
-      .HardState = New<pb::HardState>(pb::HardState{
-        .Term = New<uint64_t>(uint64_t{2}), .Vote = New<uint64_t>(uint64_t{1}), .Commit = New<uint64_t>(uint64_t{3})}),
+      .HardState = New<pb::HardState>(pb::HardState{.Term = New<uint64_t>(uint64_t{2}),
+        .Vote = New<uint64_t>(uint64_t{1}),
+        .Commit = New<uint64_t>(uint64_t{3})}),
       .Entries = nullptr,
       .CommittedEntries = slice<ptr<pb::Entry>>::of({New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(uint64_t{2}),
         .Index = New<uint64_t>(uint64_t{3}),
@@ -751,11 +755,11 @@ auto TestNodeRestart(ptr<testing::T> t) -> func<> {
   eo_defer_scope;
   auto entries = slice<ptr<pb::Entry>>::of({
     New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(uint64_t{1}), .Index = New<uint64_t>(uint64_t{1})}),
-    New<pb::Entry>(pb::Entry{
-      .Term = New<uint64_t>(uint64_t{1}), .Index = New<uint64_t>(uint64_t{2}), .Data = eo::bytes_from_string("foo"s)}),
+    New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(uint64_t{1}),
+      .Index = New<uint64_t>(uint64_t{2}),
+      .Data = eo::bytes_from_string("foo"s)}),
   });
-  auto st =
-    New<pb::HardState>(pb::HardState{.Term = New<uint64_t>(uint64_t{1}), .Commit = New<uint64_t>(uint64_t{1})});
+  auto st = New<pb::HardState>(pb::HardState{.Term = New<uint64_t>(uint64_t{1}), .Commit = New<uint64_t>(uint64_t{1})});
 
   auto _eo_call_0 = pb::HardState::GetCommit(st);
   auto want = Ready{
@@ -815,11 +819,11 @@ auto TestNodeRestartFromSnapshot(ptr<testing::T> t) -> func<> {
     }),
   });
   auto entries = slice<ptr<pb::Entry>>::of({
-    New<pb::Entry>(pb::Entry{
-      .Term = New<uint64_t>(uint64_t{1}), .Index = New<uint64_t>(uint64_t{3}), .Data = eo::bytes_from_string("foo"s)}),
+    New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(uint64_t{1}),
+      .Index = New<uint64_t>(uint64_t{3}),
+      .Data = eo::bytes_from_string("foo"s)}),
   });
-  auto st =
-    New<pb::HardState>(pb::HardState{.Term = New<uint64_t>(uint64_t{1}), .Commit = New<uint64_t>(uint64_t{3})});
+  auto st = New<pb::HardState>(pb::HardState{.Term = New<uint64_t>(uint64_t{1}), .Commit = New<uint64_t>(uint64_t{3})});
 
   auto want = Ready{
     // No HardState is emitted because nothing changed relative to what is
@@ -961,9 +965,6 @@ auto TestIsHardStateEqual(ptr<testing::T> t) -> func<> {
   co_return;
 }
 
-// Not built: it calls the String method of raftpb.ConfState, which the protobuf shim
-// does not have.
-#if 0
 auto TestNodeProposeAddLearnerNode(ptr<testing::T> t) -> func<> {
   eo_defer_scope;
   auto ticker = time::NewTicker(time::Duration{100000000});
@@ -1040,8 +1041,8 @@ auto TestNodeProposeAddLearnerNode(ptr<testing::T> t) -> func<> {
       }
       co_return;
     });
-    auto cc = New<pb::ConfChange>(pb::ConfChange{
-      .Type = pb::ConfChangeType::Enum(pb::ConfChangeAddLearnerNode), .NodeId = New<uint64_t>(uint64_t{2})});
+    auto cc = New<pb::ConfChange>(pb::ConfChange{.Type = pb::ConfChangeType::Enum(pb::ConfChangeAddLearnerNode),
+      .NodeId = New<uint64_t>(uint64_t{2})});
     co_await node::ProposeConfChange(n, testing::T::Context(t), cc);
     co_await *applyConfChan;
     stop.close();
@@ -1053,7 +1054,6 @@ auto TestNodeProposeAddLearnerNode(ptr<testing::T> t) -> func<> {
   }
   co_return;
 }
-#endif
 
 auto TestAppendPagination(ptr<testing::T> t) -> func<> {
   static constexpr int64_t maxSizePerMsg = 2048;

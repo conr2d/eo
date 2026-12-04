@@ -18,7 +18,9 @@
 
 #include <eo/bytes.h>
 #include <eo/core.h>
+#include <eo/fmt.h>
 #include <eo/strconv.h>
+#include <eo/utf8.h>
 
 #include "google.golang.org/protobuf/encoding/protowire/package.h"
 #include "google.golang.org/protobuf/internal/errors/package.h"
@@ -575,6 +577,175 @@ struct messageState {
     eo::method<&messageState::_eo_equal, "_eo_equal">,
     eo::method<&messageState::_eo_reset, "_eo_reset">>;
 };
+
+// Text format: the single-line encoder of Go's internal/encoding/text, with which the generated
+// String method writes a message as prototext.MarshalOptions{Multiline: false}.Format does, through
+// Export.MessageStringOf. Go adds a second space between fields when a hash of the program binary,
+// detrand, is odd, so that no one depends on the output; the translation writes one space, as Go
+// does when the hash is even. Not covered: floats, signed integers other than enum numbers, maps,
+// Any, and the OutputASCII option; raftpb has none.
+struct TextEncoder {
+  static constexpr std::string_view _eo_name = "text.Encoder";
+
+  // encType, as in Go.
+  static constexpr uint8_t name = 1 << 0;
+  static constexpr uint8_t scalar = 1 << 1;
+  static constexpr uint8_t messageOpen = 1 << 2;
+  static constexpr uint8_t messageClose = 1 << 3;
+
+  std::string out{};
+  uint8_t lastType = 0;
+
+  // prepareNext adds a space before a field that follows a value.
+  void prepareNext(uint8_t next) {
+    if ((lastType & (scalar | messageClose)) != 0 && next == name) {
+      out += ' ';
+    }
+    lastType = next;
+  }
+
+  void StartMessage() {
+    prepareNext(messageOpen);
+    out += '{';
+  }
+
+  void EndMessage() {
+    prepareNext(messageClose);
+    out += '}';
+  }
+
+  void WriteName(std::string_view s) {
+    prepareNext(name);
+    out += s;
+    out += ':';
+  }
+
+  void WriteBool(bool b) {
+    WriteLiteral(b ? "true" : "false");
+  }
+
+  void WriteString(std::string_view s) {
+    prepareNext(scalar);
+    appendString(out, s);
+  }
+
+  void WriteInt(int64_t n) {
+    prepareNext(scalar);
+    out += strconv::FormatInt(n, 10);
+  }
+
+  void WriteUint(uint64_t n) {
+    prepareNext(scalar);
+    out += strconv::FormatUint(n, 10);
+  }
+
+  void WriteLiteral(std::string_view s) {
+    prepareNext(scalar);
+    out += s;
+  }
+
+  // appendString quotes s as Go's appendString does with outputASCII false: invalid UTF-8 bytes,
+  // control characters, quotes, and backslashes are escaped, and so are the C1 controls U+0080 to
+  // U+009F.
+  static void appendString(std::string& out, std::string_view in) {
+    // hex is strconv.AppendUint(out, r, 16) after the zero padding of Go: to two digits for \x, four
+    // for \u, and eight for \U.
+    auto hex = [&](char32_t r, std::size_t width) {
+      auto digits = strconv::FormatUint(r, 16);
+      if (digits.size() < width) {
+        out.append(width - digits.size(), '0');
+      }
+      out += digits;
+    };
+    out += '"';
+    for (std::size_t i = 0; i < in.size();) {
+      auto [r, n] = eo::detail::decode_rune(in, i);
+      if (r == 0xfffd && n == 1) {
+        // Go does not report invalid UTF-8, because strings in the text format represent both
+        // the proto string and bytes types.
+        r = static_cast<unsigned char>(in[i]);
+      } else if (r >= 0x80 && r <= 0x9f) {
+        out += "\\u";
+        hex(r, 4);
+        i += n;
+        continue;
+      }
+      if (r < ' ' || r == '"' || r == '\\' || r == 0x7f || (r >= 0x80 && n == 1)) {
+        out += '\\';
+        switch (r) {
+        case '"':
+        case '\\':
+          out += static_cast<char>(r);
+          break;
+        case '\n':
+          out += 'n';
+          break;
+        case '\r':
+          out += 'r';
+          break;
+        case '\t':
+          out += 't';
+          break;
+        default:
+          out += 'x';
+          hex(r, 2);
+        }
+      } else {
+        out.append(in.substr(i, n));
+      }
+      i += n;
+    }
+    out += '"';
+  }
+};
+
+// marshalUnknown is Go's encoder.marshalUnknown: each unknown field as its number and value, and a
+// group as a message.
+inline void marshalUnknown(TextEncoder& e, slice<uint8_t> b) {
+  while (eo::len(b) > 0) {
+    auto [num, wtype, n] = protowire::ConsumeTag(b);
+    b = eo::subslice(b, n);
+    e.WriteName(strconv::FormatInt(int64_t(num), 10));
+    if (wtype == protowire::VarintType) {
+      auto [v, m] = protowire::ConsumeVarint(b);
+      e.WriteUint(v);
+      n = m;
+    } else if (wtype == protowire::Fixed32Type) {
+      auto [v, m] = protowire::ConsumeFixed32(b);
+      e.WriteLiteral("0x" + strconv::FormatUint(uint64_t(v), 16));
+      n = m;
+    } else if (wtype == protowire::Fixed64Type) {
+      auto [v, m] = protowire::ConsumeFixed64(b);
+      e.WriteLiteral("0x" + strconv::FormatUint(v, 16));
+      n = m;
+    } else if (wtype == protowire::BytesType) {
+      auto [v, m] = protowire::ConsumeBytes(b);
+      e.WriteString(eo::string_from_bytes(v));
+      n = m;
+    } else if (wtype == protowire::StartGroupType) {
+      e.StartMessage();
+      auto [v, m] = protowire::ConsumeGroup(num, b);
+      marshalUnknown(e, v);
+      e.EndMessage();
+      n = m;
+    } else {
+      panic(fmt::Sprintf("prototext: error parsing unknown field wire type: %v"s, wtype));
+    }
+    b = eo::subslice(b, n);
+  }
+}
+
+// MessageStringOf is Go's Export.MessageStringOf, which the generated String method calls:
+// prototext.MarshalOptions{Multiline: false}.Format, which writes "<nil>" for a nil message.
+template<typename T>
+auto MessageStringOf(ptr<T> x) -> std::string {
+  if (x == nullptr) {
+    return "<nil>"s;
+  }
+  auto e = TextEncoder{};
+  T::_eo_proto_text(e, x);
+  return e.out;
+}
 
 template<typename T>
 auto MessageStateOf(ptr<T> x) -> protoreflect::Message {
