@@ -1,0 +1,14 @@
+23 true 46
+main.Celsius 23 23.0
+raft-eo 4 true raft
+[3 1 2 4] 4 [1 2] [3 1 2 4]
+main.IDs main.IDs
+map[a:1 b:2] 2 2
+8 10 true
+true
+{1 2} {1 2} true
+main.Spot {X:1 Y:2} main.Spot{X:1, Y:2}
+Celsius 23
+false
+IDs [3 1 2 4]
+true false
