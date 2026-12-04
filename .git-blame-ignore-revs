@@ -1,0 +1,5 @@
+# Commits that git blame skips. GitHub reads this file; locally, run
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# chore: write the copyright holder as Jeeyong Um (#206)
+fcbe3932755c56810f4892c6fb9ddf14e4408c32
