@@ -1129,12 +1129,42 @@ auto ok = d == Monday && c > Celsius{30.0};
 
 `fmt` prints a value of a defined type by its `Error` or `String` method, as described in [Printing methods](#printing-methods), and otherwise as its underlying value: a `Celsius` without methods prints as `37.5`, and a `Data` as `[1 2]`. A verb that the underlying type does not take prints the bad-verb form with the name of the defined type, as `%!s(main.Flag=true)`. `%d` of a `Weekday` with a `String` method prints its number, as in Go. A pointer operand to a defined struct, array, slice, or map type prints as `&` followed by its target. A defined type whose underlying type can be a map key can be a key itself, and fmt sorts those keys by their underlying values.
 
+#### Defined types declared inside a function
+
+A defined type declared inside a function is a local struct at the place of its declaration, with the same base and constructors. Go allows no methods on it, so it has no methods and no `_eo_methods`. C++ allows a local class no static data members, so `_eo_name` is a static member function that returns the name, as for an [interface type declared inside a function](#interface-types). Conversions, operators, comparisons, `%T`, and type assertions work as for a package-level defined type:
+
+```go
+func main() {
+	type step func(int) int
+	type IDs []uint64
+	// ...
+}
+```
+
+```cpp
+func<> eo_main() {
+  struct step : eo::defined<step, fn<int64_t(int64_t)>> {
+    using defined::defined;
+    static constexpr auto _eo_name() -> std::string_view {
+      return "main.step";
+    }
+  };
+  struct IDs : eo::defined<IDs, slice<uint64_t>> {
+    using defined::defined;
+    static constexpr auto _eo_name() -> std::string_view {
+      return "main.IDs";
+    }
+  };
+  // ...
+}
+```
+
 #### Defined types not covered yet
 
 - defined pointer and channel types, and generic defined types;
 - a defined struct type `type B A` where `A` has embedded fields, whose promoted methods Go gives `B` too;
 - `%#v` of a defined type over a struct of a package that Eo maps, such as `type Amount big.Int`, which names the struct, `big.Int{...}`, where Go names `main.Amount`. `reflect` sees such a type as it sees the struct (see [The reflect package not covered yet](#the-reflect-package-not-covered-yet));
-- defined types declared inside a function;
+- defined types declared inside a function whose underlying type is a struct declared inside a function, which has no `_eo_name` (see [Structs](#structs));
 - `range` over a value of a defined integer type.
 
 ### Switch statements
