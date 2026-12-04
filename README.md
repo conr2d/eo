@@ -28,7 +28,15 @@ own datadriven scenarios.
 - `tests/unit` runs the translations of raft's `_test.go` files, `raft/*_test.cpp`, against
   `go test` on the same tests. As `go test` does, it builds package raft again with them, as the
   library `raft_testing` with `RAFT_TESTING` defined, which declares the methods that the test files
-  add to raft's types, so a program that is not a test does not have them.
+  add to raft's types, so a program that is not a test does not have them. `unit-<package>` does the
+  same for `tracker`, `raftpb`, `quorum`, `confchange`, and `rafttest`, from `raft/<package>/*_test.cpp`
+  and the test main in `tests/unit/<package>`. Every `_test.go` file is translated, except
+  `quorum/datadriven_test.go`, `confchange/datadriven_test.go`, and `interaction_test.go`. Those three
+  run raft's datadriven scenarios, which `tests/quorum`, `tests/confchange`, and `tests/interaction`
+  compare with Go instead. `TestProtoMemorySizes` is translated but not run, because it compares
+  `unsafe.Sizeof` with Go's layout. In package `rafttest`, only `network.go` and `node.go` are
+  translated in `raft/rafttest`. `tests/interaction` runs its own copy of the interaction
+  environment.
 - `tests/cluster` runs Go and C++ nodes in one cluster. `tests/cluster/node` is a raft node that
   reads commands on its standard input, and `tests/cluster/node/cpp` is its translation.
   `tests/cluster/main.go`, which is not translated, starts a process for each node, routes the

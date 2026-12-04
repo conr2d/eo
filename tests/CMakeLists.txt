@@ -128,3 +128,36 @@ add_test(
     -DTIMEOUT=600
     -P
     ${CMAKE_CURRENT_SOURCE_DIR}/unit.cmake)
+
+# raft_add_unit_test(<package>)
+#
+# The unit tests of raft's package <package>, such as tracker: its _test.go files, translated in
+# raft/<package>/*_test.cpp, with the test main of unit/<package>/cpp, against go test's binary of
+# upstream/raft/<package>, as the test unit does for package raft. The test is unit-<package>. Only
+# package raft declares methods for its tests, so the binary links the library raft.
+function(raft_add_unit_test package)
+  file(GLOB sources CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/raft/${package}/*_test.cpp)
+  set(main ${CMAKE_CURRENT_SOURCE_DIR}/unit/${package}/cpp/main.cpp)
+  add_executable(raft_unit_${package} ${sources} ${main})
+  target_link_libraries(raft_unit_${package} PRIVATE raft eo::main)
+  add_test(
+    NAME unit-${package}
+    COMMAND
+      ${CMAKE_COMMAND}
+      -DGO=${RAFT_GO_EXECUTABLE}
+      -DPACKAGE_DIR=${PROJECT_SOURCE_DIR}/upstream/raft/${package}
+      -DGO_PROGRAM=${CMAKE_CURRENT_BINARY_DIR}/unit-${package}-go
+      -DPROGRAM=$<TARGET_FILE:raft_unit_${package}>
+      -DMAIN=${main}
+      -DNORMALIZE=${CMAKE_CURRENT_SOURCE_DIR}/unit/normalize.cmake
+      -DTIMEOUT=600
+      -P
+      ${CMAKE_CURRENT_SOURCE_DIR}/unit.cmake)
+endfunction()
+
+raft_add_unit_test(tracker)
+raft_add_unit_test(raftpb)
+raft_add_unit_test(quorum)
+raft_add_unit_test(confchange)
+# rafttest's network.cpp and node.cpp are in the library raft, as every translated package is.
+raft_add_unit_test(rafttest)
