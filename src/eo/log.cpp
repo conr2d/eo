@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Jeeyong "conr2d" Um
+// Copyright (c) 2026 Jeeyong Um
 // SPDX-License-Identifier: MIT
 //
 // Go's log package, ported from Go 1.26's log/log.go and log/internal/internal.go. Go's int is

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Jeeyong "conr2d" Um
+// Copyright (c) 2026 Jeeyong Um
 // SPDX-License-Identifier: MIT
 //
 // Go's time package, ported from Go 1.26's time.go, format.go, format_rfc3339.go, zoneinfo.go,

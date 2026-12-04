@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Jeeyong "conr2d" Um
+// Copyright (c) 2026 Jeeyong Um
 // SPDX-License-Identifier: MIT
 //
 // Go's testing package, in part, ported from Go 1.26's testing.go and match.go. Parallel tests,

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Jeeyong "conr2d" Um
+// Copyright (c) 2026 Jeeyong Um
 // SPDX-License-Identifier: MIT
 //
 // Go's log/slog, ported from Go 1.26's attr.go, handler.go, json_handler.go, level.go, logger.go,
