@@ -13,9 +13,9 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
 
-# The Eo checkout to build against. It is a sibling directory by default, so a fix made in Eo is
-# picked up without publishing it first.
-set(EO_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../eo CACHE PATH "Eo source directory")
+# The Eo checkout to build against. It is the repository that holds this port by default, so the port
+# builds against the Eo of the same commit.
+set(EO_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. CACHE PATH "Eo source directory")
 add_subdirectory(${EO_DIR} eo EXCLUDE_FROM_ALL)
 
 include(CTest)

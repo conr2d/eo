@@ -1,3 +1,0 @@
-[submodule "upstream/raft"]
-	path = upstream/raft
-	url = https://github.com/etcd-io/raft.git

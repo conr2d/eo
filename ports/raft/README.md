@@ -1,8 +1,8 @@
 # etcd raft, in C++ with Eo
 
 A literal C++ translation of [etcd raft](https://github.com/etcd-io/raft), `go.etcd.io/raft/v3`,
-written with [Eo](https://github.com/conr2d/eo) and its
-[translation rules](https://github.com/conr2d/eo/blob/main/docs/TRANSLATION_RULES.md). It keeps
+written with [Eo](../../README.md) and its
+[translation rules](../../docs/TRANSLATION_RULES.md). It keeps
 Go's semantics, so its behavior is raft's own, and it is checked against the Go package with raft's
 own datadriven scenarios.
 
@@ -57,11 +57,20 @@ cover goes to Eo first, as a rule with a parity case, and the translation follow
 
 ## Build
 
+The port is a CMake project of its own, which builds against the Eo of the repository that holds it.
+Eo's own build does not include it. From this directory:
+
 ```sh
-git submodule update --init
-cmake -S . -B build -G Ninja -DEO_DIR=../eo
+git submodule update --init upstream/raft
+cmake -S . -B build -G Ninja
 cmake --build build -j 16
 ctest --test-dir build -j 8 --output-on-failure
 ```
 
-Go 1.26 must be on `PATH` for the tests.
+Go 1.26 must be on `PATH` for the tests. `-DEO_DIR=<path>` builds against another Eo checkout. A compile
+job takes up to about 4 GB of memory.
+
+## License
+
+The translation is a derivative of etcd raft, so this directory is licensed under the
+[Apache License 2.0](LICENSE), raft's license, and not under Eo's MIT license.

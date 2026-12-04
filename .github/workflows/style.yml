@@ -21,7 +21,7 @@ jobs:
           clang-format --version
       - name: Check C++ formatting
         run: |
-          find src examples tests -type f \
+          find src examples tests ports -type f \
             \( -name '*.h' -o -name '*.hpp' -o -name '*.cpp' -o -name '*.cc' \) \
             -print0 | xargs -0 clang-format --dry-run --Werror
       - name: Check CMake formatting

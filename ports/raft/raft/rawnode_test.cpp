@@ -56,10 +56,8 @@ auto rawNodeAdapter::readyWithoutAccept(rawNodeAdapter _eo_receiver) -> func<_eo
   return _eo_package::RawNode::readyWithoutAccept(_eo_receiver.RawNode);
 }
 
-auto rawNodeAdapter::TransferLeadership(ptr<rawNodeAdapter> a,
-  context::Context _eo_arg_0,
-  uint64_t _eo_arg_1,
-  uint64_t transferee) -> func<> {
+auto rawNodeAdapter::TransferLeadership(
+  ptr<rawNodeAdapter> a, context::Context _eo_arg_0, uint64_t _eo_arg_1, uint64_t transferee) -> func<> {
   co_await _eo_package::RawNode::TransferLeader(a->RawNode, transferee);
 }
 
@@ -103,9 +101,8 @@ auto rawNodeAdapter::Propose(ptr<rawNodeAdapter> a, context::Context _eo_arg_0, 
   co_return co_await _eo_package::RawNode::Propose(a->RawNode, data);
 }
 
-auto rawNodeAdapter::ProposeConfChange(ptr<rawNodeAdapter> a,
-  context::Context _eo_arg_0,
-  pb::ConfChangeI cc) -> func<error> {
+auto rawNodeAdapter::ProposeConfChange(
+  ptr<rawNodeAdapter> a, context::Context _eo_arg_0, pb::ConfChangeI cc) -> func<error> {
   co_return co_await _eo_package::RawNode::ProposeConfChange(a->RawNode, cc);
 }
 
@@ -187,19 +184,19 @@ auto TestRawNodeProposeAndConfChange(ptr<testing::T> t) -> func<> {
     // Proposing the same as a V2 change works just the same, without entering
     // a joint config.
     _eo_struct_0{
-      New<pb::ConfChangeV2>(pb::ConfChangeV2{.Changes = slice<ptr<pb::ConfChangeSingle>>::of({
-                                               New<pb::ConfChangeSingle>(pb::ConfChangeSingle{
-                                                 .Type = _eo_call_1, .NodeId = New<uint64_t>(uint64_t{2})}),
-                                             })}),
+      New<pb::ConfChangeV2>(pb::ConfChangeV2{
+        .Changes = slice<ptr<pb::ConfChangeSingle>>::of({
+          New<pb::ConfChangeSingle>(pb::ConfChangeSingle{.Type = _eo_call_1, .NodeId = New<uint64_t>(uint64_t{2})}),
+        })}),
       New<pb::ConfState>(pb::ConfState{.Voters = slice<uint64_t>::of({1, 2})}),
       nullptr,
     },
     // Ditto if we add it as a learner instead.
     _eo_struct_0{
-      New<pb::ConfChangeV2>(pb::ConfChangeV2{.Changes = slice<ptr<pb::ConfChangeSingle>>::of({
-                                               New<pb::ConfChangeSingle>(pb::ConfChangeSingle{
-                                                 .Type = _eo_call_2, .NodeId = New<uint64_t>(uint64_t{2})}),
-                                             })}),
+      New<pb::ConfChangeV2>(pb::ConfChangeV2{
+        .Changes = slice<ptr<pb::ConfChangeSingle>>::of({
+          New<pb::ConfChangeSingle>(pb::ConfChangeSingle{.Type = _eo_call_2, .NodeId = New<uint64_t>(uint64_t{2})}),
+        })}),
       New<pb::ConfState>(pb::ConfState{.Voters = slice<uint64_t>::of({1}), .Learners = slice<uint64_t>::of({2})}),
       nullptr,
     },
@@ -208,8 +205,7 @@ auto TestRawNodeProposeAndConfChange(ptr<testing::T> t) -> func<> {
       New<pb::ConfChangeV2>(pb::ConfChangeV2{
         .Transition = _eo_call_4,
         .Changes = slice<ptr<pb::ConfChangeSingle>>::of({
-          New<pb::ConfChangeSingle>(
-            pb::ConfChangeSingle{.Type = _eo_call_3, .NodeId = New<uint64_t>(uint64_t{2})}),
+          New<pb::ConfChangeSingle>(pb::ConfChangeSingle{.Type = _eo_call_3, .NodeId = New<uint64_t>(uint64_t{2})}),
         }),
       }),
       New<pb::ConfState>(pb::ConfState{.Voters = slice<uint64_t>::of({1}),
@@ -222,8 +218,7 @@ auto TestRawNodeProposeAndConfChange(ptr<testing::T> t) -> func<> {
       New<pb::ConfChangeV2>(pb::ConfChangeV2{
         .Transition = _eo_call_6,
         .Changes = slice<ptr<pb::ConfChangeSingle>>::of({
-          New<pb::ConfChangeSingle>(
-            pb::ConfChangeSingle{.Type = _eo_call_5, .NodeId = New<uint64_t>(uint64_t{2})}),
+          New<pb::ConfChangeSingle>(pb::ConfChangeSingle{.Type = _eo_call_5, .NodeId = New<uint64_t>(uint64_t{2})}),
         }),
       }),
       New<pb::ConfState>(pb::ConfState{
@@ -237,14 +232,12 @@ auto TestRawNodeProposeAndConfChange(ptr<testing::T> t) -> func<> {
     // Add a new node and demote n1. This exercises the interesting case in
     // which we really need joint config changes and also need LearnersNext.
     _eo_struct_0{
-      New<pb::ConfChangeV2>(pb::ConfChangeV2{.Changes = slice<ptr<pb::ConfChangeSingle>>::of({
-                                               New<pb::ConfChangeSingle>(pb::ConfChangeSingle{
-                                                 .Type = _eo_call_7, .NodeId = New<uint64_t>(uint64_t{2})}),
-                                               New<pb::ConfChangeSingle>(pb::ConfChangeSingle{
-                                                 .Type = _eo_call_8, .NodeId = New<uint64_t>(uint64_t{1})}),
-                                               New<pb::ConfChangeSingle>(pb::ConfChangeSingle{
-                                                 .Type = _eo_call_9, .NodeId = New<uint64_t>(uint64_t{3})}),
-                                             })}),
+      New<pb::ConfChangeV2>(pb::ConfChangeV2{
+        .Changes = slice<ptr<pb::ConfChangeSingle>>::of({
+          New<pb::ConfChangeSingle>(pb::ConfChangeSingle{.Type = _eo_call_7, .NodeId = New<uint64_t>(uint64_t{2})}),
+          New<pb::ConfChangeSingle>(pb::ConfChangeSingle{.Type = _eo_call_8, .NodeId = New<uint64_t>(uint64_t{1})}),
+          New<pb::ConfChangeSingle>(pb::ConfChangeSingle{.Type = _eo_call_9, .NodeId = New<uint64_t>(uint64_t{3})}),
+        })}),
       New<pb::ConfState>(pb::ConfState{
         .Voters = slice<uint64_t>::of({2}),
         .Learners = slice<uint64_t>::of({3}),
@@ -259,12 +252,9 @@ auto TestRawNodeProposeAndConfChange(ptr<testing::T> t) -> func<> {
       New<pb::ConfChangeV2>(pb::ConfChangeV2{
         .Transition = _eo_call_13,
         .Changes = slice<ptr<pb::ConfChangeSingle>>::of({
-          New<pb::ConfChangeSingle>(
-            pb::ConfChangeSingle{.Type = _eo_call_10, .NodeId = New<uint64_t>(uint64_t{2})}),
-          New<pb::ConfChangeSingle>(
-            pb::ConfChangeSingle{.Type = _eo_call_11, .NodeId = New<uint64_t>(uint64_t{1})}),
-          New<pb::ConfChangeSingle>(
-            pb::ConfChangeSingle{.Type = _eo_call_12, .NodeId = New<uint64_t>(uint64_t{3})}),
+          New<pb::ConfChangeSingle>(pb::ConfChangeSingle{.Type = _eo_call_10, .NodeId = New<uint64_t>(uint64_t{2})}),
+          New<pb::ConfChangeSingle>(pb::ConfChangeSingle{.Type = _eo_call_11, .NodeId = New<uint64_t>(uint64_t{1})}),
+          New<pb::ConfChangeSingle>(pb::ConfChangeSingle{.Type = _eo_call_12, .NodeId = New<uint64_t>(uint64_t{3})}),
         }),
       }),
       New<pb::ConfState>(pb::ConfState{
@@ -280,12 +270,9 @@ auto TestRawNodeProposeAndConfChange(ptr<testing::T> t) -> func<> {
       New<pb::ConfChangeV2>(pb::ConfChangeV2{
         .Transition = _eo_call_17,
         .Changes = slice<ptr<pb::ConfChangeSingle>>::of({
-          New<pb::ConfChangeSingle>(
-            pb::ConfChangeSingle{.Type = _eo_call_14, .NodeId = New<uint64_t>(uint64_t{2})}),
-          New<pb::ConfChangeSingle>(
-            pb::ConfChangeSingle{.Type = _eo_call_15, .NodeId = New<uint64_t>(uint64_t{1})}),
-          New<pb::ConfChangeSingle>(
-            pb::ConfChangeSingle{.Type = _eo_call_16, .NodeId = New<uint64_t>(uint64_t{3})}),
+          New<pb::ConfChangeSingle>(pb::ConfChangeSingle{.Type = _eo_call_14, .NodeId = New<uint64_t>(uint64_t{2})}),
+          New<pb::ConfChangeSingle>(pb::ConfChangeSingle{.Type = _eo_call_15, .NodeId = New<uint64_t>(uint64_t{1})}),
+          New<pb::ConfChangeSingle>(pb::ConfChangeSingle{.Type = _eo_call_16, .NodeId = New<uint64_t>(uint64_t{3})}),
         }),
       }),
       New<pb::ConfState>(pb::ConfState{
@@ -442,8 +429,9 @@ auto TestRawNodeJointAutoLeave(ptr<testing::T> t) -> func<> {
     .VotersOutgoing = slice<uint64_t>::of({1}),
     .AutoLeave = New<bool>(true),
   });
-  auto exp2Cs = New<pb::ConfState>(
-    pb::ConfState{.Voters = slice<uint64_t>::of({1}), .Learners = slice<uint64_t>::of({2}), .AutoLeave = New<bool>(false)});
+  auto exp2Cs = New<pb::ConfState>(pb::ConfState{.Voters = slice<uint64_t>::of({1}),
+    .Learners = slice<uint64_t>::of({2}),
+    .AutoLeave = New<bool>(false)});
 
   auto _eo_call_2 = withPeers(slice<uint64_t>::of({1}));
   auto s = newTestMemoryStorage(slice<testMemoryStorageOptions>::of({_eo_call_2}));
@@ -680,15 +668,18 @@ auto TestRawNodeReadIndex(ptr<testing::T> t) -> func<> {
 // and will not create faux configuration change entries.
 auto TestRawNodeStart(ptr<testing::T> t) -> func<> {
   auto entries = slice<ptr<pb::Entry>>::of({
-    New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(uint64_t{1}), .Index = New<uint64_t>(uint64_t{2}), .Data = nullptr}), // empty entry
+    New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(uint64_t{1}),
+      .Index = New<uint64_t>(uint64_t{2}),
+      .Data = nullptr}), // empty entry
     New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(uint64_t{1}),
       .Index = New<uint64_t>(uint64_t{3}),
       .Data = eo::bytes_from_string("foo"s)}), // non-empty entry
   });
   auto want = Ready{
     .SoftState = New<SoftState>(SoftState{.Lead = 1, .RaftState = StateLeader}),
-    .HardState = New<pb::HardState>(pb::HardState{
-      .Term = New<uint64_t>(uint64_t{1}), .Vote = New<uint64_t>(uint64_t{1}), .Commit = New<uint64_t>(uint64_t{3})}),
+    .HardState = New<pb::HardState>(pb::HardState{.Term = New<uint64_t>(uint64_t{1}),
+      .Vote = New<uint64_t>(uint64_t{1}),
+      .Commit = New<uint64_t>(uint64_t{3})}),
     .Entries = nullptr, // emitted & checked in intermediate Ready cycle
     .CommittedEntries = entries,
     .MustSync = false, // since we're only applying, not appending
@@ -743,9 +734,12 @@ auto TestRawNodeStart(ptr<testing::T> t) -> func<> {
     }
 
     using _eo_methods = eo::methods<eo::method<&appenderStorage::InitialState, "InitialState">,
-      eo::method<&appenderStorage::Entries, "Entries">, eo::method<&appenderStorage::Term, "Term">,
-      eo::method<&appenderStorage::LastIndex, "LastIndex">, eo::method<&appenderStorage::FirstIndex, "FirstIndex">,
-      eo::method<&appenderStorage::Snapshot, "Snapshot">, eo::method<&appenderStorage::ApplySnapshot, "ApplySnapshot">>;
+      eo::method<&appenderStorage::Entries, "Entries">,
+      eo::method<&appenderStorage::Term, "Term">,
+      eo::method<&appenderStorage::LastIndex, "LastIndex">,
+      eo::method<&appenderStorage::FirstIndex, "FirstIndex">,
+      eo::method<&appenderStorage::Snapshot, "Snapshot">,
+      eo::method<&appenderStorage::ApplySnapshot, "ApplySnapshot">>;
   };
   auto bootstrap = [=](appenderStorage storage, ptr<pb::ConfState> cs) mutable -> func<error> {
     require::NotEmpty(t, cs->Voters, slice<any>::of({"no voters specified"s}));
@@ -781,8 +775,9 @@ auto TestRawNodeStart(ptr<testing::T> t) -> func<> {
     co_return co_await storage.ApplySnapshot(snap);
   };
 
-  require::NoError(
-    t, co_await bootstrap(storage, New<pb::ConfState>(pb::ConfState{.Voters = slice<uint64_t>::of({1})})), nullptr);
+  require::NoError(t,
+    co_await bootstrap(storage, New<pb::ConfState>(pb::ConfState{.Voters = slice<uint64_t>::of({1})})),
+    nullptr);
 
   auto [rawNode, err] = co_await NewRawNode(newTestConfig(1, 10, 1, storage));
   require::NoError(t, err, nullptr);
@@ -895,10 +890,11 @@ auto TestRawNodeStatus(ptr<testing::T> t) -> func<> {
   require::Equal(t, StateLeader, status.BasicStatus.SoftState.RaftState, nullptr);
   require::Equal(t, *eo::map_get(rn->raft->trk.Progress, 1), eo::map_get(status.Progress, 1), nullptr);
 
-  auto expCfg = tracker::Config{.Voters = quorum::JointConfig(std::array<quorum::MajorityConfig, 2>{
-                                  quorum::MajorityConfig(map<uint64_t, eo::empty_struct>::of({{1, eo::empty_struct{}}})),
-                                  quorum::MajorityConfig{},
-                                })};
+  auto expCfg =
+    tracker::Config{.Voters = quorum::JointConfig(std::array<quorum::MajorityConfig, 2>{
+                      quorum::MajorityConfig(map<uint64_t, eo::empty_struct>::of({{1, eo::empty_struct{}}})),
+                      quorum::MajorityConfig{},
+                    })};
   require::Equal(t, expCfg, status.Config, nullptr);
 }
 
@@ -1220,7 +1216,8 @@ auto benchmarkRawNodeImpl(ptr<testing::B> b, slice<uint64_t> peers) -> func<> {
         for (auto [_eo_range_key, m] : eo::range(rd.Messages)) {
           if (pb::Message::GetType(m) == pb::MsgVote) {
             auto _eo_call_2 = pb::MessageType::Enum(pb::MsgVoteResp);
-            auto resp = New<pb::Message>(pb::Message{.Type = _eo_call_2, .To = m->From, .From = m->To, .Term = m->Term});
+            auto resp =
+              New<pb::Message>(pb::Message{.Type = _eo_call_2, .To = m->From, .From = m->To, .Term = m->Term});
             if (debug) {
               auto _eo_call_3 = DescribeMessage(resp, nullptr);
               testing::B::Log(b, slice<any>::of({_eo_call_3}));
@@ -1238,8 +1235,11 @@ auto benchmarkRawNodeImpl(ptr<testing::B> b, slice<uint64_t> peers) -> func<> {
               }
             }
             auto _eo_call_6 = pb::MessageType::Enum(pb::MsgAppResp);
-            auto resp = New<pb::Message>(pb::Message{
-              .Type = _eo_call_6, .To = m->From, .From = m->To, .Term = m->Term, .Index = New<uint64_t>(idx)});
+            auto resp = New<pb::Message>(pb::Message{.Type = _eo_call_6,
+              .To = m->From,
+              .From = m->To,
+              .Term = m->Term,
+              .Index = New<uint64_t>(idx)});
             if (debug) {
               auto _eo_call_7 = DescribeMessage(resp, nullptr);
               testing::B::Log(b, slice<any>::of({_eo_call_7}));
