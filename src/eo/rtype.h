@@ -364,7 +364,7 @@ namespace detail {
   auto rtype_string() -> std::string {
     using U = std::remove_cv_t<T>;
     if constexpr (requires { U::_eo_name; }) {
-      return std::string{U::_eo_name};
+      return std::string{go_name<U>()};
     } else if constexpr (is_fn_type<U>) {
       return fn_string<U>::get();
     } else if constexpr (is_chan_type<U>) {
@@ -390,7 +390,7 @@ namespace detail {
     if constexpr (std::is_same_v<T, any>) {
       return "";
     } else if constexpr (requires { T::_eo_name; }) {
-      auto s = std::string_view{T::_eo_name};
+      auto s = go_name<T>();
       auto dot = s.find('.');
       return dot == std::string_view::npos ? s : s.substr(dot + 1);
     } else if constexpr (std::is_same_v<T, bool>) {

@@ -1899,6 +1899,42 @@ void Shape::Scale(double k) const {
 }
 ```
 
+An interface type declared inside a function is a local class at the place of its declaration, with the same base, constructors, methods, and `_eo_methods`. C++ allows a local class no static data members and no member function defined outside it, so `_eo_name` is a static member function that returns the name, and each method is defined in the class, with the same body. The name is the package name and the type name joined by a dot, as for a package-level type, which is how Go names a local type in `%T` and in its panics:
+
+```go
+func main() {
+	type Grower interface {
+		Sizer
+		Grow(k int)
+	}
+	// ...
+}
+```
+
+```cpp
+func<> eo_main() {
+  struct Grower : interface<Grower> {
+    using interface::interface;
+    static constexpr auto _eo_name() -> std::string_view {
+      return "main.Grower";
+    }
+
+    auto Size() const -> int64_t {
+      return _eo_call<&Grower::Size>();
+    }
+
+    void Grow(int64_t k) const {
+      return _eo_call<&Grower::Grow>(k);
+    }
+
+    using _eo_methods = eo::methods<eo::method<&Grower::Size, "Size">, eo::method<&Grower::Grow, "Grow">>;
+  };
+  // ...
+}
+```
+
+Values of a local interface type are written as those of any other interface type. Go gives two local types of the same name in different functions different identities, and so does C++, but both print the same name, as in Go.
+
 Go's `any` and `interface{}` map to `any`, Eo's empty interface, whose name is `interface {}`. Go's predeclared `error` maps to `error` (see [Errors](#errors)), and `fmt.Stringer` to `fmt::Stringer`. A package-level name that hides `any`, or a member named `any`, makes it `eo::any`, as for other Eo names (see [Package-level names hidden by members](#package-level-names-hidden-by-members)).
 
 #### Interface methods translated as coroutines
@@ -2028,7 +2064,7 @@ Go calls these methods only for exported struct fields, as a value that `reflect
 - an interface method that one implementing type translates as a coroutine and another as a plain function, whose signatures differ ([#108](https://github.com/conr2d/eo/issues/108));
 - method values and method expressions of interfaces, and `go` and `defer` launches of interface method calls ([#67](https://github.com/conr2d/eo/issues/67));
 - generic interfaces and type constraints, such as `comparable` and `~int | ~string`;
-- interface types declared inside a function, local struct types held in an interface, and methods with unexported names of interfaces from other packages;
+- local struct types held in an interface, and methods with unexported names of interfaces from other packages;
 - comparing interface values that hold a struct with a `sync.Mutex` or another Eo library type without `==`, which Go compares and Eo reports as uncomparable;
 - a pointer to an interface, `*I`, beyond holding it, comparing it, and printing it as an address.
 

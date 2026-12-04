@@ -1,0 +1,8 @@
+24 4 6
+24 true true
+*main.Box []main.Grower &{4 6}
+Label is not a Grower
+2400
+recovered: interface conversion: main.Label is not main.Grower: missing method Grow
+recovered: interface conversion: main.Label is not main.Grower: missing method Grow
+recovered: runtime error: invalid memory address or nil pointer dereference
