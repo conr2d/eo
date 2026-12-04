@@ -5,19 +5,22 @@
 #include <eo/context.h>
 #include <eo/core.h>
 #include <eo/fmt.h>
+#include <eo/time.h>
 
 #include <chrono>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <string_view>
 #include <vector>
 
-// Go's testing package, in part, ported from Go 1.26's testing.go and match.go: tests and subtests
-// with T, their reports and logs, and the -test.v, -test.run, and -test.skip flags of a test binary.
-// A test function and a Cleanup function are coroutines, because a test that waits on a channel, or
-// runs a subtest, is one.
+// Go's testing package, in part, ported from Go 1.26's testing.go, match.go, and benchmark.go: tests
+// and subtests with T, benchmarks with B, their reports and logs, and the -test.v, -test.run,
+// -test.skip, -test.count, -test.bench, -test.benchtime, and -test.benchmem flags of a test binary.
+// A test function, a benchmark function, and a Cleanup function are coroutines, because a test that
+// waits on a channel, or runs a subtest, is one.
 //
 // A translated program has no Go call sites (see <eo/runtime/callers.h>), so a log line is prefixed
 // with "???:1: ", which Go writes for a frame without a file, where Go writes the file and line of
@@ -94,6 +97,7 @@ struct T {
   bool finished = false; // Test function has completed.
   bool hasSub = false; // whether there are subtests.
   bool cleanupStarted = false; // Registered cleanup callbacks have started to execute
+  bool bench = false; // Whether the current test is a benchmark.
 
   std::shared_ptr<detail::chattyPrinter> chatty; // A copy of chattyPrinter, if the chatty flag is set.
   std::shared_ptr<detail::matcher> match; // The matcher of the test run.
@@ -322,12 +326,228 @@ struct InternalTest {
   auto operator==(const InternalTest&) const -> bool = delete;
 };
 
+struct B;
+
+namespace detail {
+
+  // Go's durationOrCountFlag: the value of -test.benchtime, a duration d, or a count n of iterations
+  // if it is of the form Nx.
+  struct durationOrCountFlag {
+    time::Duration d{};
+    int64_t n = 0;
+    bool allowZero = false;
+
+    auto String() const -> std::string;
+    auto Set(const std::string& s) -> error;
+  };
+
+  // Go's benchState: the matcher of the benchmarks, and the widths that align their names.
+  struct benchState {
+    std::shared_ptr<matcher> match;
+
+    int64_t maxLen = 0; // The largest recorded benchmark name.
+    int64_t extLen = 0; // Maximum extension length.
+
+    auto processBench(ptr<B> b) -> func<>;
+  };
+
+} // namespace detail
+
+// Go's BenchmarkResult: the results of a benchmark run.
+struct BenchmarkResult {
+  static constexpr std::string_view _eo_name = "testing.BenchmarkResult";
+
+  int64_t N = 0; // The number of iterations.
+  time::Duration T{}; // The total time taken.
+  int64_t Bytes = 0; // Bytes processed in one iteration.
+  uint64_t MemAllocs = 0; // The total number of memory allocations.
+  uint64_t MemBytes = 0; // The total number of bytes allocated.
+
+  // Extra records additional metrics reported by ReportMetric.
+  map<std::string, double> Extra{};
+
+  static auto NsPerOp(BenchmarkResult r) -> int64_t;
+  static auto AllocsPerOp(BenchmarkResult r) -> int64_t;
+  static auto AllocedBytesPerOp(BenchmarkResult r) -> int64_t;
+  static auto String(BenchmarkResult r) -> std::string;
+  static auto MemString(BenchmarkResult r) -> std::string;
+
+  using _eo_methods = eo::methods<eo::method<&BenchmarkResult::AllocedBytesPerOp, "AllocedBytesPerOp">,
+    eo::method<&BenchmarkResult::AllocsPerOp, "AllocsPerOp">,
+    eo::method<&BenchmarkResult::MemString, "MemString">,
+    eo::method<&BenchmarkResult::NsPerOp, "NsPerOp">,
+    eo::method<&BenchmarkResult::String, "String">>;
+};
+
+// Go's InternalBenchmark: a benchmark function and its name, which the main function of a test
+// binary lists.
+struct InternalBenchmark {
+  static constexpr std::string_view _eo_name = "testing.InternalBenchmark";
+
+  std::string Name{};
+  fn<func<>(ptr<B>)> F{};
+
+  auto operator==(const InternalBenchmark&) const -> bool = delete;
+};
+
+// Go's B, ported from Go 1.26's benchmark.go. Its embedded common is a T, in the field common, and
+// B has the methods of common that T maps, so b.Fatal(args) is testing::B::Fatal(b, args). A
+// benchmark function is a coroutine, as a test function is. RunParallel, SetParallelism, and the
+// -test.cpu flag are left out, and GOMAXPROCS, which names a benchmark's suffix, is the number of
+// threads that run goroutines. The memory statistics count the calls of the global operator new and
+// the bytes they request, or, in a build with a sanitizer, which owns operator new, the allocations
+// that its hook sees.
+struct B {
+  static constexpr std::string_view _eo_name = "testing.B";
+
+  ptr<T> common{};
+  std::string importPath; // import path of the package containing the benchmark
+  std::shared_ptr<detail::benchState> bstate{};
+  int64_t N = 0;
+  int64_t previousN = 0; // number of iterations in the previous run
+  time::Duration previousDuration{}; // total duration of the previous run
+  fn<func<>(ptr<B>)> benchFunc{};
+  detail::durationOrCountFlag benchTime{};
+  int64_t bytes = 0;
+  bool missingBytes = false; // one of the subbenchmarks does not have bytes set.
+  bool timerOn = false;
+  bool showAllocResult = false;
+  BenchmarkResult result{};
+  int64_t parallelism = 0; // RunParallel creates parallelism*GOMAXPROCS goroutines
+  // The initial states of memStats.Mallocs and memStats.TotalAlloc.
+  uint64_t startAllocs = 0;
+  uint64_t startBytes = 0;
+  // The net total of this test after being run.
+  uint64_t netAllocs = 0;
+  uint64_t netBytes = 0;
+  // Extra metrics collected by ReportMetric.
+  map<std::string, double> extra{};
+
+  // loop tracks the state of B.Loop
+  struct {
+    // n is the target number of iterations. It gets bumped up as we go.
+    // When the benchmark loop is done, we commit this to b.N so users can
+    // do reporting based on it, but we avoid exposing it until then.
+    uint64_t n = 0;
+    // i is the current Loop iteration. It's strictly monotonically
+    // increasing toward n.
+    //
+    // The high bit is used to poison the Loop fast path and fall back to
+    // the slow path.
+    uint64_t i = 0;
+
+    bool done = false; // set when B.Loop return false
+  } loop;
+
+  B() = default;
+  B(const B&) = delete;
+  auto operator=(const B&) -> B& = delete;
+  auto operator==(const B&) const -> bool = delete;
+
+  static void StartTimer(ptr<B> b);
+  static void StopTimer(ptr<B> b);
+  static void ResetTimer(ptr<B> b);
+  static void SetBytes(ptr<B> b, int64_t n);
+  static void ReportAllocs(ptr<B> b);
+  static auto Elapsed(ptr<B> b) -> time::Duration;
+  static void ReportMetric(ptr<B> b, double n, std::string unit);
+  static auto Loop(ptr<B> b) -> bool;
+  static auto Run(ptr<B> b, std::string name, fn<func<>(ptr<B>)> f) -> func<bool>;
+
+  // The methods of the embedded common.
+  static auto Name(ptr<B> b) -> std::string {
+    return T::Name(b->common);
+  }
+  static void Fail(ptr<B> b) {
+    T::Fail(b->common);
+  }
+  static auto Failed(ptr<B> b) -> bool {
+    return T::Failed(b->common);
+  }
+  [[noreturn]] static void FailNow(ptr<B> b) {
+    T::FailNow(b->common);
+  }
+  [[noreturn]] static void SkipNow(ptr<B> b) {
+    T::SkipNow(b->common);
+  }
+  static auto Skipped(ptr<B> b) -> bool {
+    return T::Skipped(b->common);
+  }
+  static void Helper(ptr<B> b) {
+    T::Helper(b->common);
+  }
+  static void Cleanup(ptr<B> b, fn<func<>()> f) {
+    T::Cleanup(b->common, std::move(f));
+  }
+  static auto Context(ptr<B> b) -> context::Context {
+    return T::Context(b->common);
+  }
+  static void Log(ptr<B> b, slice<any> args) {
+    T::Log(b->common, std::move(args));
+  }
+  static void Logf(ptr<B> b, std::string format, slice<any> args) {
+    T::Logf(b->common, std::move(format), std::move(args));
+  }
+  static void Error(ptr<B> b, slice<any> args) {
+    T::Error(b->common, std::move(args));
+  }
+  static void Errorf(ptr<B> b, std::string format, slice<any> args) {
+    T::Errorf(b->common, std::move(format), std::move(args));
+  }
+  [[noreturn]] static void Fatal(ptr<B> b, slice<any> args) {
+    T::Fatal(b->common, std::move(args));
+  }
+  [[noreturn]] static void Fatalf(ptr<B> b, std::string format, slice<any> args) {
+    T::Fatalf(b->common, std::move(format), std::move(args));
+  }
+  [[noreturn]] static void Skip(ptr<B> b, slice<any> args) {
+    T::Skip(b->common, std::move(args));
+  }
+  [[noreturn]] static void Skipf(ptr<B> b, std::string format, slice<any> args) {
+    T::Skipf(b->common, std::move(format), std::move(args));
+  }
+
+  using _eo_methods = eo::methods<eo::method<&B::Cleanup, "Cleanup">,
+    eo::method<&B::Context, "Context">,
+    eo::method<&B::Elapsed, "Elapsed">,
+    eo::method<&B::Error, "Error">,
+    eo::method<&B::Errorf, "Errorf">,
+    eo::method<&B::Fail, "Fail">,
+    eo::method<&B::FailNow, "FailNow">,
+    eo::method<&B::Failed, "Failed">,
+    eo::method<&B::Fatal, "Fatal">,
+    eo::method<&B::Fatalf, "Fatalf">,
+    eo::method<&B::Helper, "Helper">,
+    eo::method<&B::Log, "Log">,
+    eo::method<&B::Logf, "Logf">,
+    eo::method<&B::Loop, "Loop">,
+    eo::method<&B::Name, "Name">,
+    eo::method<&B::ReportAllocs, "ReportAllocs">,
+    eo::method<&B::ReportMetric, "ReportMetric">,
+    eo::method<&B::ResetTimer, "ResetTimer">,
+    eo::method<&B::Run, "Run">,
+    eo::method<&B::SetBytes, "SetBytes">,
+    eo::method<&B::Skip, "Skip">,
+    eo::method<&B::SkipNow, "SkipNow">,
+    eo::method<&B::Skipf, "Skipf">,
+    eo::method<&B::Skipped, "Skipped">,
+    eo::method<&B::StartTimer, "StartTimer">,
+    eo::method<&B::StopTimer, "StopTimer">>;
+};
+
+// Go's testdeps.ImportPath, which the main function of a test binary sets to the import path of the
+// package under test, and which a benchmark run prints in its "pkg:" line.
+namespace testdeps {
+  inline std::string ImportPath;
+} // namespace testdeps
+
 // Go's M, which the main function of a test binary runs.
 struct M {
   static constexpr std::string_view _eo_name = "testing.M";
 
   matchStringFunc matchString{};
   slice<InternalTest> tests{};
+  slice<InternalBenchmark> benchmarks{};
   int64_t numRun{};
   int64_t exitCode{};
 
@@ -337,16 +557,18 @@ struct M {
   static auto Run(ptr<M> m) -> func<int64_t>;
 };
 
-// MainStart is meant for use by tests generated by 'go test'. Its testDeps, benchmarks, fuzz
-// targets, and examples are left out: the tests match -test.run and -test.skip as regexp.MatchString
-// does.
-auto MainStart(slice<InternalTest> tests) -> ptr<M>;
+// MainStart is meant for use by tests generated by 'go test'. Its testDeps, fuzz targets, and
+// examples are left out: the tests and benchmarks match -test.run, -test.bench, and -test.skip as
+// regexp.MatchString does, and the import path is testdeps::ImportPath.
+auto MainStart(slice<InternalTest> tests, slice<InternalBenchmark> benchmarks = nullptr) -> ptr<M>;
 
 // Main is an internal function, part of the implementation of the "go test" command. It runs the
-// tests, matched with matchString, and exits with the code of M.Run. Its benchmarks and examples
-// are nil.
-auto Main(
-  matchStringFunc matchString, slice<InternalTest> tests, std::nullptr_t benchmarks, std::nullptr_t examples) -> func<>;
+// tests and benchmarks, matched with matchString, and exits with the code of M.Run. Its examples are
+// nil.
+auto Main(matchStringFunc matchString,
+  slice<InternalTest> tests,
+  slice<InternalBenchmark> benchmarks,
+  std::nullptr_t examples) -> func<>;
 
 // Verbose reports whether the -test.v flag is set.
 auto Verbose() -> bool;

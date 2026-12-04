@@ -6,12 +6,18 @@
 
 #include <boost/asio/thread_pool.hpp>
 
+#include <cstdint>
 #include <exception>
 #include <string_view>
 
 namespace eo::runtime {
 
 extern boost::asio::thread_pool execution_context;
+
+// The number of threads of execution_context, which run goroutines: the number of CPUs, or the
+// EOMAXPROCS environment variable when it is a positive integer. It plays the part of Go's
+// GOMAXPROCS, which a benchmark's name reports, and is fixed for the life of the program.
+auto maxprocs() -> int64_t;
 
 // Ends the process at once with the given status, from any thread, as Go does when main returns or
 // os.Exit is called. std::cout, stdout and stderr are flushed unless another thread holds their
