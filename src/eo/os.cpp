@@ -1,3 +1,4 @@
+#include <eo/math/rand.h>
 #include <eo/os.h>
 #include <eo/runtime.h>
 
@@ -101,5 +102,13 @@ auto ExpandEnv(const std::string& s) -> std::string {
 void Exit(int code) {
   runtime::exit(code);
 }
+
+namespace detail {
+
+  auto nextRandom() -> std::string {
+    return std::to_string(static_cast<uint32_t>(math::rand::Int63()));
+  }
+
+} // namespace detail
 
 } // namespace eo::os
