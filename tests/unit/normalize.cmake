@@ -9,6 +9,10 @@ string(REGEX REPLACE "\\([0-9]+\\.[0-9][0-9]s\\)" "(0.00s)" stdout "${stdout}")
 # program binary is odd, which the translation does not.
 string(REGEX REPLACE "([0-9A-Za-z\"}])  ([A-Za-z_]+:)" "\\1 \\2" stdout "${stdout}")
 
+# TestProposal and TestProposalByProxy log each peer without a log as they range over the network's
+# map of peers, whose order Go picks at random, so the peer's ID is dropped from those lines.
+string(REGEX REPLACE "(#[0-9]+: peer )[0-9]+( empty log)" "\\1N\\2" stdout "${stdout}")
+
 # TestNodeProposeAddDuplicateNode and TestNodeProposeAddLearnerNode log each Ready that their
 # goroutine receives. How the node batches entries into Readys depends on how the goroutines are
 # scheduled, and whether TestNodeProposeAddLearnerNode's goroutine takes one more Ready before it

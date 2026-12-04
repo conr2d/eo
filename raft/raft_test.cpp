@@ -1158,9 +1158,6 @@ auto TestDuelingPreCandidates(ptr<testing::T> t) -> func<> {
   }
 }
 
-// Not built: it calls diffu and ltoa of diff_test.go, which is not translated (diffu runs diff -u
-// through os/exec).
-#if 0
 auto TestCandidateConcede(ptr<testing::T> t) -> func<> {
   auto _eo_list_0 = slice<stateMachine>::of({nullptr, nullptr, nullptr});
   auto tt = co_await newNetwork(_eo_list_0);
@@ -1203,8 +1200,7 @@ auto TestCandidateConcede(ptr<testing::T> t) -> func<> {
 
   auto _eo_list_6 = slice<ptr<pb::Entry>>::of({
     New<pb::Entry>(pb::Entry{}),
-    New<pb::Entry>(
-      pb::Entry{.Term = New<uint64_t>(uint64_t{1}), .Index = New<uint64_t>(uint64_t{1}), .Data = nullptr}),
+    New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(uint64_t{1}), .Index = New<uint64_t>(uint64_t{1}), .Data = nullptr}),
     New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(uint64_t{1}), .Index = New<uint64_t>(uint64_t{2}), .Data = data}),
   });
   auto wantLog = co_await ltoa(co_await newLog(New<MemoryStorage>(MemoryStorage{
@@ -1221,7 +1217,6 @@ auto TestCandidateConcede(ptr<testing::T> t) -> func<> {
     }
   }
 }
-#endif
 
 auto TestSingleNodeCandidate(ptr<testing::T> t) -> func<> {
   auto _eo_list_0 = slice<stateMachine>::of({nullptr});
@@ -1247,9 +1242,6 @@ auto TestSingleNodePreCandidate(ptr<testing::T> t) -> func<> {
   assert::Equal(t, StateLeader, sm->state, nullptr);
 }
 
-// Not built: it calls diffu and ltoa of diff_test.go, which is not translated (diffu runs diff -u
-// through os/exec).
-#if 0
 auto TestOldMessages(ptr<testing::T> t) -> func<> {
   auto _eo_list_0 = slice<stateMachine>::of({nullptr, nullptr, nullptr});
   auto tt = co_await newNetwork(_eo_list_0);
@@ -1412,16 +1404,14 @@ auto TestProposalByProxy(ptr<testing::T> t) -> func<> {
     auto _eo_list_3 = slice<ptr<pb::Message>>::of({New<pb::Message>(pb::Message{.Type = _eo_call_3,
       .To = New<uint64_t>(uint64_t{2}),
       .From = New<uint64_t>(uint64_t{2}),
-      .Entries =
-        slice<ptr<pb::Entry>>::of({New<pb::Entry>(pb::Entry{.Data = eo::bytes_from_string("somedata"s)})})})});
+      .Entries = slice<ptr<pb::Entry>>::of({New<pb::Entry>(pb::Entry{.Data = eo::bytes_from_string("somedata"s)})})})});
     co_await network::send(tt, _eo_list_3);
 
     auto _eo_list_4 = slice<ptr<pb::Entry>>::of({
       New<pb::Entry>(pb::Entry{}),
       New<pb::Entry>(
         pb::Entry{.Term = New<uint64_t>(uint64_t{1}), .Index = New<uint64_t>(uint64_t{1}), .Data = nullptr}),
-      New<pb::Entry>(
-        pb::Entry{.Term = New<uint64_t>(uint64_t{1}), .Index = New<uint64_t>(uint64_t{2}), .Data = data}),
+      New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(uint64_t{1}), .Index = New<uint64_t>(uint64_t{2}), .Data = data}),
     });
     auto wantLog = co_await newLog(New<MemoryStorage>(MemoryStorage{
                                      .ents = _eo_list_4,
@@ -1441,7 +1431,6 @@ auto TestProposalByProxy(ptr<testing::T> t) -> func<> {
     assert::Equal(t, uint64_t{1}, sm->Term, slice<any>::of({"#%d"s, j}));
   }
 }
-#endif
 
 auto TestCommit(ptr<testing::T> t) -> func<> {
   struct _eo_struct_0 {

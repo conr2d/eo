@@ -919,10 +919,6 @@ auto TestFollowerAppendEntries(ptr<testing::T> t) -> func<> {
 // TestLeaderSyncFollowerLog tests that the leader could bring a follower's log
 // into consistency with its own.
 // Reference: section 5.3, figure 7
-//
-// Not built: it calls diffu and ltoa of diff_test.go, which is not translated (diffu runs diff -u
-// through os/exec).
-#if 0
 auto TestLeaderSyncFollowerLog(ptr<testing::T> t) -> func<> {
   auto ents = index::terms(index{0}, slice<uint64_t>::of({0, 1, 1, 1, 4, 4, 5, 5, 6, 6, 6}));
   auto term = uint64_t{8};
@@ -983,7 +979,6 @@ auto TestLeaderSyncFollowerLog(ptr<testing::T> t) -> func<> {
     assert::Empty(t, _eo_call_14, slice<any>::of({"#%d"s, i}));
   }
 }
-#endif
 
 // TestVoteRequest tests that the vote request includes information about the candidate’s log
 // and are sent to all of the other nodes.

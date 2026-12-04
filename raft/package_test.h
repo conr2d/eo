@@ -8,6 +8,7 @@
 #include "go.etcd.io/raft/v3/package.h"
 
 #include <eo/math/rand.h>
+#include <eo/os/exec.h>
 #include <eo/testing.h>
 
 #include "github.com/stretchr/testify/assert/package.h"
@@ -35,6 +36,11 @@ struct index : eo::defined<index, uint64_t> {
 
   using _eo_methods = eo::methods<eo::method<&index::terms, "terms">, eo::method<&index::termRange, "termRange">>;
 };
+
+// diff_test.go
+auto diffu(std::string a, std::string b) -> std::string;
+auto mustTemp(std::string pre, std::string body) -> std::string;
+auto ltoa(ptr<raftLog> l) -> func<std::string>;
 
 // log_test.go
 auto TestFindConflict(ptr<testing::T> t) -> func<>;
@@ -282,6 +288,7 @@ auto TestLeaderCommitPrecedingEntries(ptr<testing::T> t) -> func<>;
 auto TestFollowerCommitEntry(ptr<testing::T> t) -> func<>;
 auto TestFollowerCheckMsgApp(ptr<testing::T> t) -> func<>;
 auto TestFollowerAppendEntries(ptr<testing::T> t) -> func<>;
+auto TestLeaderSyncFollowerLog(ptr<testing::T> t) -> func<>;
 auto TestVoteRequest(ptr<testing::T> t) -> func<>;
 auto TestVoter(ptr<testing::T> t) -> func<>;
 auto TestLeaderOnlyCommitsLogFromCurrentTerm(ptr<testing::T> t) -> func<>;
@@ -442,8 +449,12 @@ auto TestCannotCommitWithoutNewTermEntry(ptr<testing::T> t) -> func<>;
 auto TestCommitWithoutNewTermEntry(ptr<testing::T> t) -> func<>;
 auto TestDuelingCandidates(ptr<testing::T> t) -> func<>;
 auto TestDuelingPreCandidates(ptr<testing::T> t) -> func<>;
+auto TestCandidateConcede(ptr<testing::T> t) -> func<>;
 auto TestSingleNodeCandidate(ptr<testing::T> t) -> func<>;
 auto TestSingleNodePreCandidate(ptr<testing::T> t) -> func<>;
+auto TestOldMessages(ptr<testing::T> t) -> func<>;
+auto TestProposal(ptr<testing::T> t) -> func<>;
+auto TestProposalByProxy(ptr<testing::T> t) -> func<>;
 auto TestCommit(ptr<testing::T> t) -> func<>;
 auto TestPastElectionTimeout(ptr<testing::T> t) -> func<>;
 auto TestStepIgnoreOldTermMsg(ptr<testing::T> t) -> func<>;
