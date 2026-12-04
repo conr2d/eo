@@ -2996,6 +2996,18 @@ A benchmark's name ends with `-` and the number of threads that run goroutines, 
 
 Not covered yet: `B.RunParallel`, `B.SetParallelism`, `testing.PB`, `testing.Benchmark`, `testing.AllocsPerRun`, `B` as a `testing.TB`, and `-test.cpu`.
 
+### The testing/quick package
+
+Go's `testing/quick` maps to the namespace `testing::quick` from `<eo/testing/quick.h>`, ported from Go 1.26's `quick.go`. It generates its arbitrary values with the [reflect package](#the-reflect-package) and draws them from a [seeded math/rand](#the-mathrand-package) `Rand`, so a `Config` with a seeded `Rand` gives Go's values and Go's results:
+
+- `quick.Value(t, rand)` is `testing::quick::Value(t, rand)`, which returns `std::tuple<reflect::Value, bool>`. It makes the values of Go's `sizedValue`, in Go's order: booleans, integers, floats, strings, maps, pointers, slices, arrays, and structs of these.
+- `quick.Generator` is the interface `testing::quick::Generator`. A translated type whose `Generate` method returns a `reflect::Value` makes its own values, through its value or its pointer type, as in Go.
+- `quick.Config` is `testing::quick::Config`, with `MaxCount`, `MaxCountScale`, `Rand`, and `Values`. `Values` is an `fn<void(slice<reflect::Value>, ptr<math::rand::Rand>)>`.
+- `quick.Check(f, config)` and `quick.CheckEqual(f, g, config)` are `testing::quick::Check(f, config)` and `testing::quick::CheckEqual(f, g, config)`, where `f` and `g` are the lambdas of [Function literals](#function-literals) or `fn` values. A nil config is `nullptr`. Eo's `reflect` cannot call a function, so each one is a template that reads the function's parameter and result types from its C++ type. It passes each generated value as Go's `Value.Call` does, converted to the parameter's type when it is assignable to it: a `Generate` that returns a `[]T` passes it to a parameter of a defined type over `[]T`. `CheckEqual` compares the results with `reflect::DeepEqual`.
+- The errors are Go's: `testing::quick::SetupError`, a defined string type, and `ptr<testing::quick::CheckError>` and `ptr<testing::quick::CheckEqualError>`, whose embedded `CheckError` is the field `CheckError`, so `err.In` is `err->CheckError.In`. Each records the generated values, not the converted arguments, as Go's do. A function that does not return exactly one `bool`, and two functions of different types, give Go's `SetupError`s.
+
+Without a `Rand` in the config, a check uses a source seeded from the time, as in Go. The default count is 100. Go reads it from the `-quickchecks` flag, which Eo does not register. An argument type that an Eo interface cannot hold, such as a channel, gives Go's `SetupError`, `cannot create arbitrary value of type chan int for argument 0`. Not covered yet: complex numbers, and functions translated as coroutines.
+
 ### The io package
 
 Go's `io` maps, in part, to the namespace `io` from `<eo/io.h>`. It covers:
