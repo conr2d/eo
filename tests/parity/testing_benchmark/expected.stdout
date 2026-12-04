@@ -2,29 +2,29 @@ BenchmarkCount N 1
 goos: linux
 goarch: amd64
 cpu: CPU
-BenchmarkCount-N	BenchmarkCount N 3
+BenchmarkCount	BenchmarkCount N 3
        3	N ns/op
-BenchmarkCount-N	BenchmarkCount N 1
+BenchmarkCount	BenchmarkCount N 1
 BenchmarkCount N 3
        3	N ns/op
 BenchmarkLoop iterations 3 N 3
-BenchmarkLoop-N	       3	N ns/op
-BenchmarkLoop-N	BenchmarkLoop iterations 3 N 3
+BenchmarkLoop	       3	N ns/op
+BenchmarkLoop	BenchmarkLoop iterations 3 N 3
        3	N ns/op
-BenchmarkMetrics-N	       3	      1234 big/op	       123.5 hundreds/op	         0.01235 hundredths/op	        -3.000 negative/op	         1.234 ones/op	        12.35 tens/op	         0.1235 tenths/op	         0.001234 thousandths/op	         0.0001234 tiny/op	     192 B/op	       7 allocs/op
-BenchmarkMetrics-N	       3	      1234 big/op	       123.5 hundreds/op	         0.01235 hundredths/op	        -3.000 negative/op	         1.234 ones/op	        12.35 tens/op	         0.1235 tenths/op	         0.001234 thousandths/op	         0.0001234 tiny/op	     192 B/op	       7 allocs/op
-BenchmarkBytes-N	       3	   2.50 MB/s
-BenchmarkBytes-N	       3	   2.50 MB/s
-BenchmarkLog-N	       3
---- BENCH: BenchmarkLog-N
+BenchmarkMetrics	       3	      1234 big/op	       123.5 hundreds/op	         0.01235 hundredths/op	        -3.000 negative/op	         1.234 ones/op	        12.35 tens/op	         0.1235 tenths/op	         0.001234 thousandths/op	         0.0001234 tiny/op	     192 B/op	       7 allocs/op
+BenchmarkMetrics	       3	      1234 big/op	       123.5 hundreds/op	         0.01235 hundredths/op	        -3.000 negative/op	         1.234 ones/op	        12.35 tens/op	         0.1235 tenths/op	         0.001234 thousandths/op	         0.0001234 tiny/op	     192 B/op	       7 allocs/op
+BenchmarkBytes	       3	   2.50 MB/s
+BenchmarkBytes	       3	   2.50 MB/s
+BenchmarkLog	       3
+--- BENCH: BenchmarkLog
     ???:1: run with N=1
     ???:1: run with N=3
-BenchmarkLog-N	       3
---- BENCH: BenchmarkLog-N
+BenchmarkLog	       3
+--- BENCH: BenchmarkLog
     ???:1: run with N=1
     ???:1: run with N=3
-BenchmarkLongLog-N	       3
---- BENCH: BenchmarkLongLog-N
+BenchmarkLongLog	       3
+--- BENCH: BenchmarkLongLog
     ???:1: line 0
     ???:1: line 1
     ???:1: line 2
@@ -36,8 +36,8 @@ BenchmarkLongLog-N	       3
     ???:1: line 8
     ???:1: line 9
 	... [output truncated]
-BenchmarkLongLog-N	       3
---- BENCH: BenchmarkLongLog-N
+BenchmarkLongLog	       3
+--- BENCH: BenchmarkLongLog
     ???:1: line 0
     ???:1: line 1
     ???:1: line 2
@@ -50,23 +50,23 @@ BenchmarkLongLog-N	       3
     ???:1: line 9
 	... [output truncated]
 sub BenchmarkSub/a 1
-BenchmarkSub/a-N	sub BenchmarkSub/a 3
+BenchmarkSub/a	sub BenchmarkSub/a 3
        3	         1.000 len/op
-BenchmarkSub/a-N	sub BenchmarkSub/a 1
+BenchmarkSub/a	sub BenchmarkSub/a 1
 sub BenchmarkSub/a 3
        3	         1.000 len/op
 Run a true
 sub BenchmarkSub/b 1
-BenchmarkSub/b-N	sub BenchmarkSub/b 3
+BenchmarkSub/b	sub BenchmarkSub/b 3
        3	         1.000 len/op
-BenchmarkSub/b-N	sub BenchmarkSub/b 1
+BenchmarkSub/b	sub BenchmarkSub/b 1
 sub BenchmarkSub/b 3
        3	         1.000 len/op
 Run b true
 sub BenchmarkSub/a#01 1
-BenchmarkSub/a#01-N	sub BenchmarkSub/a#01 3
+BenchmarkSub/a#01	sub BenchmarkSub/a#01 3
        3	         1.000 len/op
-BenchmarkSub/a#01-N	sub BenchmarkSub/a#01 1
+BenchmarkSub/a#01	sub BenchmarkSub/a#01 1
 sub BenchmarkSub/a#01 3
        3	         1.000 len/op
 Run a true
@@ -76,22 +76,22 @@ Run c d true
 --- FAIL: BenchmarkSub
 context <nil>
 cleanup 1 context canceled
-BenchmarkCleanup-N	context <nil>
+BenchmarkCleanup	context <nil>
 cleanup 3 context canceled
        3
-BenchmarkCleanup-N	context <nil>
+BenchmarkCleanup	context <nil>
 cleanup 1 context canceled
 context <nil>
 cleanup 3 context canceled
        3
 elapsed true
-BenchmarkTimer-N	elapsed true
+BenchmarkTimer	elapsed true
        3
-BenchmarkTimer-N	elapsed true
+BenchmarkTimer	elapsed true
 elapsed true
        3
-BenchmarkFail-N	--- FAIL: BenchmarkFail-N
+BenchmarkFail	--- FAIL: BenchmarkFail
     ???:1: failed at N=3
-BenchmarkFail-N	--- FAIL: BenchmarkFail-N
+BenchmarkFail	--- FAIL: BenchmarkFail
     ???:1: failed at N=3
 FAIL

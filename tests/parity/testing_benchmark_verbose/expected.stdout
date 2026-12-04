@@ -17,10 +17,10 @@ BenchmarkNested/inner
 BenchmarkNested/inner/leaf
     ???:1: leaf log 1
     ???:1: leaf log 2
-BenchmarkNested/inner/leaf-N	       2	N B/op	N allocs/op
+BenchmarkNested/inner/leaf	       2	N B/op	N allocs/op
     ???:1: leaf log 1
     ???:1: leaf log 2
-BenchmarkNested/inner/leaf-N	       2	N B/op	N allocs/op
+BenchmarkNested/inner/leaf	       2	N B/op	N allocs/op
 BenchmarkNested/skip
     ???:1: skipped sub
 --- SKIP: BenchmarkNested/skip
