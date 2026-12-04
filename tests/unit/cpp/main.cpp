@@ -1,5 +1,6 @@
 // The main function of the test binary of package raft, as go test generates it in _testmain.go: the
-// tests of the test files that are translated, in the order of their files and then of their source.
+// tests and benchmarks of the test files that are translated, in the order of their files and then of
+// their source.
 #include "go.etcd.io/raft/v3/package_test.h"
 
 namespace raft = ::go_etcd_io_raft_v3;
@@ -237,6 +238,19 @@ func<> eo_main() {
     testing::InternalTest{"TestConfChangeV2CheckBeforeCampaign"s, raft::TestConfChangeV2CheckBeforeCampaign},
     testing::InternalTest{"TestFastLogRejection"s, raft::TestFastLogRejection},
     testing::InternalTest{"TestLogReplicationWithReorderedMessage"s, raft::TestLogReplicationWithReorderedMessage},
+    // rawnode_test.go
+    testing::InternalTest{"TestRawNodeStep"s, raft::TestRawNodeStep},
+    testing::InternalTest{"TestRawNodeProposeAndConfChange"s, raft::TestRawNodeProposeAndConfChange},
+    testing::InternalTest{"TestRawNodeJointAutoLeave"s, raft::TestRawNodeJointAutoLeave},
+    testing::InternalTest{"TestRawNodeProposeAddDuplicateNode"s, raft::TestRawNodeProposeAddDuplicateNode},
+    testing::InternalTest{"TestRawNodeReadIndex"s, raft::TestRawNodeReadIndex},
+    testing::InternalTest{"TestRawNodeStart"s, raft::TestRawNodeStart},
+    testing::InternalTest{"TestRawNodeRestart"s, raft::TestRawNodeRestart},
+    testing::InternalTest{"TestRawNodeRestartFromSnapshot"s, raft::TestRawNodeRestartFromSnapshot},
+    testing::InternalTest{"TestRawNodeStatus"s, raft::TestRawNodeStatus},
+    testing::InternalTest{"TestRawNodeCommitPaginationAfterRestart"s, raft::TestRawNodeCommitPaginationAfterRestart},
+    testing::InternalTest{"TestRawNodeBoundedLogGrowthWithPartition"s, raft::TestRawNodeBoundedLogGrowthWithPartition},
+    testing::InternalTest{"TestRawNodeConsumeReady"s, raft::TestRawNodeConsumeReady},
     // storage_test.go
     testing::InternalTest{"TestStorageTerm"s, raft::TestStorageTerm},
     testing::InternalTest{"TestStorageEntries"s, raft::TestStorageEntries},
@@ -256,7 +270,15 @@ func<> eo_main() {
     testing::InternalTest{"TestIsResponseMsg"s, raft::TestIsResponseMsg},
     testing::InternalTest{"TestPayloadSizeOfEmptyEntry"s, raft::TestPayloadSizeOfEmptyEntry},
   });
-  auto m = testing::MainStart(tests);
+  auto benchmarks = slice<testing::InternalBenchmark>::of({
+    // node_bench_test.go
+    testing::InternalBenchmark{"BenchmarkOneNode"s, raft::BenchmarkOneNode},
+    // rawnode_test.go
+    testing::InternalBenchmark{"BenchmarkStatus"s, raft::BenchmarkStatus},
+    testing::InternalBenchmark{"BenchmarkRawNode"s, raft::BenchmarkRawNode},
+  });
+  testing::testdeps::ImportPath = "go.etcd.io/raft/v3"s;
+  auto m = testing::MainStart(tests, benchmarks);
   auto _eo_call_0 = co_await testing::M::Run(m);
   os::Exit(_eo_call_0);
 }

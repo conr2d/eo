@@ -785,6 +785,7 @@ auto TestNodeRestart(ptr<testing::T> t) -> func<> {
   auto n = co_await RestartNode(c);
   try {
     auto _eo_defer_receiver_0 = n;
+    eo::nil_check(_eo_defer_receiver_0);
     eo_defer_co([=]() mutable { return _eo_defer_receiver_0.Stop(); });
     assert::Equal(t, want, co_await *n.Ready(), nullptr);
     co_await n.Advance();
@@ -851,6 +852,7 @@ auto TestNodeRestartFromSnapshot(ptr<testing::T> t) -> func<> {
   auto n = co_await RestartNode(c);
   try {
     auto _eo_defer_receiver_0 = n;
+    eo::nil_check(_eo_defer_receiver_0);
     eo_defer_co([=]() mutable { return _eo_defer_receiver_0.Stop(); });
     if (assert::Equal(t, want, co_await *n.Ready(), nullptr)) {
       co_await n.Advance();

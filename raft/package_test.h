@@ -42,6 +42,14 @@ auto diffu(std::string a, std::string b) -> std::string;
 auto mustTemp(std::string pre, std::string body) -> std::string;
 auto ltoa(ptr<raftLog> l) -> func<std::string>;
 
+// example_test.go
+void applyToStore(slice<ptr<pb::Entry>> _eo_arg_0);
+void sendMessages(slice<ptr<pb::Message>> _eo_arg_0);
+void saveStateToDisk(ptr<pb::HardState> _eo_arg_0);
+void saveToDisk(slice<ptr<pb::Entry>> _eo_arg_0);
+// ExampleNode is compiled, as go test compiles it, and not run: it has no output comment.
+auto ExampleNode() -> func<>;
+
 // log_test.go
 auto TestFindConflict(ptr<testing::T> t) -> func<>;
 auto TestFindConflictByTerm(ptr<testing::T> t) -> func<>;
@@ -76,6 +84,9 @@ auto TestUnstableNextSnapshot(ptr<testing::T> t) -> func<>;
 auto TestUnstableAcceptInProgress(ptr<testing::T> t) -> func<>;
 auto TestUnstableStableTo(ptr<testing::T> t) -> func<>;
 auto TestUnstableTruncateAndAppend(ptr<testing::T> t) -> func<>;
+
+// node_bench_test.go
+auto BenchmarkOneNode(ptr<testing::B> b) -> func<>;
 
 // node_test.go
 auto readyWithTimeout(Node n) -> func<Ready>;
@@ -553,6 +564,97 @@ auto TestConfChangeCheckBeforeCampaign(ptr<testing::T> t) -> func<>;
 auto TestConfChangeV2CheckBeforeCampaign(ptr<testing::T> t) -> func<>;
 auto TestFastLogRejection(ptr<testing::T> t) -> func<>;
 auto TestLogReplicationWithReorderedMessage(ptr<testing::T> t) -> func<>;
+
+// rawnode_test.go
+struct rawNodeAdapter;
+
+// rawNodeAdapter is essentially a lint that makes sure that RawNode implements
+// "most of" Node. The exceptions (some of which are easy to fix) are listed
+// below.
+struct rawNodeAdapter {
+  static constexpr std::string_view _eo_name = "raft.rawNodeAdapter";
+
+  ptr<_eo_package::RawNode> RawNode{};
+
+  static constexpr eo::field _eo_fields[] = {{.embedded = true}};
+
+  auto operator==(const rawNodeAdapter&) const -> bool = default;
+
+  // TransferLeadership is to test when node specifies lead, which is pointless, can just be filled in.
+  static auto TransferLeadership(
+    ptr<rawNodeAdapter> a, context::Context _eo_arg_0, uint64_t _eo_arg_1, uint64_t transferee) -> func<>;
+  // ForgetLeader takes a context, RawNode doesn't need it.
+  static auto ForgetLeader(ptr<rawNodeAdapter> a, context::Context _eo_arg_0) -> func<error>;
+  // Stop when node has a goroutine, RawNode doesn't need this.
+  static auto Stop(ptr<rawNodeAdapter> a) -> func<>;
+  // Status retirns RawNode's status as *Status.
+  static auto Status(ptr<rawNodeAdapter> a) -> func<_eo_package::Status>;
+  // Advance is when RawNode takes a Ready. It doesn't really have to do that I think? It can hold on
+  // to it internally. But maybe that approach is frail.
+  static auto Advance(ptr<rawNodeAdapter> a) -> func<>;
+  // Ready when RawNode returns a Ready, not a chan of one.
+  static auto Ready(ptr<rawNodeAdapter> a) -> chan<_eo_package::Ready>;
+  static auto Campaign(ptr<rawNodeAdapter> a, context::Context _eo_arg_0) -> func<error>;
+  static auto ReadIndex(ptr<rawNodeAdapter> a, context::Context _eo_arg_0, slice<uint8_t> rctx) -> func<error>;
+  static auto Step(ptr<rawNodeAdapter> a, context::Context _eo_arg_0, ptr<pb::Message> m) -> func<error>;
+  static auto Propose(ptr<rawNodeAdapter> a, context::Context _eo_arg_0, slice<uint8_t> data) -> func<error>;
+  static auto ProposeConfChange(ptr<rawNodeAdapter> a, context::Context _eo_arg_0, pb::ConfChangeI cc) -> func<error>;
+  static auto ApplyConfChange(rawNodeAdapter _eo_receiver, pb::ConfChangeI cc) -> func<ptr<pb::ConfState>>;
+  static auto BasicStatus(rawNodeAdapter _eo_receiver) -> _eo_package::BasicStatus;
+  static auto Bootstrap(rawNodeAdapter _eo_receiver, slice<Peer> peers) -> func<error>;
+  static auto HasReady(rawNodeAdapter _eo_receiver) -> bool;
+  static auto ReportSnapshot(rawNodeAdapter _eo_receiver, uint64_t id, SnapshotStatus status) -> func<>;
+  static auto ReportUnreachable(rawNodeAdapter _eo_receiver, uint64_t id) -> func<>;
+  static auto Tick(rawNodeAdapter _eo_receiver) -> func<>;
+  static void TickQuiesced(rawNodeAdapter _eo_receiver);
+  static auto TransferLeader(rawNodeAdapter _eo_receiver, uint64_t transferee) -> func<>;
+  static auto WithProgress(rawNodeAdapter _eo_receiver,
+    fn<void(uint64_t, ProgressType, tracker::Progress)> visitor) -> func<>;
+  static auto acceptReady(rawNodeAdapter _eo_receiver, _eo_package::Ready rd) -> func<>;
+  static auto applyUnstableEntries(rawNodeAdapter _eo_receiver) -> bool;
+  static auto readyWithoutAccept(rawNodeAdapter _eo_receiver) -> func<_eo_package::Ready>;
+
+  using _eo_methods = eo::methods<eo::method<&rawNodeAdapter::TransferLeadership, "TransferLeadership">,
+    eo::method<&rawNodeAdapter::ForgetLeader, "ForgetLeader">,
+    eo::method<&rawNodeAdapter::Stop, "Stop">,
+    eo::method<&rawNodeAdapter::Status, "Status">,
+    eo::method<&rawNodeAdapter::Advance, "Advance">,
+    eo::method<&rawNodeAdapter::Ready, "Ready">,
+    eo::method<&rawNodeAdapter::Campaign, "Campaign">,
+    eo::method<&rawNodeAdapter::ReadIndex, "ReadIndex">,
+    eo::method<&rawNodeAdapter::Step, "Step">,
+    eo::method<&rawNodeAdapter::Propose, "Propose">,
+    eo::method<&rawNodeAdapter::ProposeConfChange, "ProposeConfChange">,
+    eo::method<&rawNodeAdapter::ApplyConfChange, "ApplyConfChange">,
+    eo::method<&rawNodeAdapter::BasicStatus, "BasicStatus">,
+    eo::method<&rawNodeAdapter::Bootstrap, "Bootstrap">,
+    eo::method<&rawNodeAdapter::HasReady, "HasReady">,
+    eo::method<&rawNodeAdapter::ReportSnapshot, "ReportSnapshot">,
+    eo::method<&rawNodeAdapter::ReportUnreachable, "ReportUnreachable">,
+    eo::method<&rawNodeAdapter::Tick, "Tick">,
+    eo::method<&rawNodeAdapter::TickQuiesced, "TickQuiesced">,
+    eo::method<&rawNodeAdapter::TransferLeader, "TransferLeader">,
+    eo::method<&rawNodeAdapter::WithProgress, "WithProgress">,
+    eo::method<&rawNodeAdapter::acceptReady, "acceptReady">,
+    eo::method<&rawNodeAdapter::applyUnstableEntries, "applyUnstableEntries">,
+    eo::method<&rawNodeAdapter::readyWithoutAccept, "readyWithoutAccept">>;
+};
+
+auto TestRawNodeStep(ptr<testing::T> t) -> func<>;
+auto TestRawNodeProposeAndConfChange(ptr<testing::T> t) -> func<>;
+auto TestRawNodeJointAutoLeave(ptr<testing::T> t) -> func<>;
+auto TestRawNodeProposeAddDuplicateNode(ptr<testing::T> t) -> func<>;
+auto TestRawNodeReadIndex(ptr<testing::T> t) -> func<>;
+auto TestRawNodeStart(ptr<testing::T> t) -> func<>;
+auto TestRawNodeRestart(ptr<testing::T> t) -> func<>;
+auto TestRawNodeRestartFromSnapshot(ptr<testing::T> t) -> func<>;
+auto TestRawNodeStatus(ptr<testing::T> t) -> func<>;
+auto TestRawNodeCommitPaginationAfterRestart(ptr<testing::T> t) -> func<>;
+auto TestRawNodeBoundedLogGrowthWithPartition(ptr<testing::T> t) -> func<>;
+auto BenchmarkStatus(ptr<testing::B> b) -> func<>;
+auto TestRawNodeConsumeReady(ptr<testing::T> t) -> func<>;
+auto BenchmarkRawNode(ptr<testing::B> b) -> func<>;
+auto benchmarkRawNodeImpl(ptr<testing::B> b, slice<uint64_t> peers) -> func<>;
 
 // storage_test.go
 auto TestStorageTerm(ptr<testing::T> t) -> func<>;
