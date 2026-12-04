@@ -14,8 +14,10 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <csignal>
 #include <cstddef>
 #include <cstdio>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -86,6 +88,11 @@ inline auto Unsetenv(const std::string& key) -> error {
   return syscall::Unsetenv(key);
 }
 
+// Go's os.Environ: a copy of the environment, as "key=value" strings.
+inline auto Environ() -> slice<std::string> {
+  return syscall::Environ();
+}
+
 auto ExpandEnv(const std::string& s) -> std::string;
 
 // Go's os.Exit: ends the process at once with the given status, from any goroutine. Deferred calls
@@ -151,28 +158,32 @@ namespace detail {
 
 } // namespace detail
 
-// Go's os.File, in part: the standard input, output, and error streams. Output is written through
-// the C library's stdout and stderr, so that its text and fmt's keep their order. Each Write writes
-// its whole text and flushes it, as Go writes to the unbuffered file with one write. Input is read
-// from the descriptor, unbuffered, as in Go.
+// Go's os.File, in part: the standard input, output, and error streams, and a file that CreateTemp
+// opens. Output to descriptors 1 and 2 is written through the C library's stdout and stderr, so that
+// its text and fmt's keep their order. Each Write writes its whole text and flushes it, as Go writes
+// to the unbuffered file with one write. Other descriptors are read and written unbuffered, as in Go.
 struct File {
   static constexpr std::string_view _eo_name = "os.File";
 
-  // The file descriptor, 0, 1, or 2, and the name.
+  // The file descriptor, the name, and whether Close has been called.
   uintptr_t fd{};
   std::string name{};
+  bool closed{};
 
   auto operator==(const File&) const -> bool = default;
 
   // Go's File.Write. A nil *File returns ErrInvalid, as in Go. For Stdout and Stderr, an error in
-  // writing, such as a closed pipe, is not reported, as for fmt's writes to a std::FILE*. Stdin is
-  // written as Go's poll.FD.Write writes it: write(2) of at most 1 GiB at a time, retried on EINTR,
+  // writing, such as a closed pipe, is not reported, as for fmt's writes to a std::FILE*. Another
+  // descriptor is written as Go's poll.FD.Write writes it: write(2) of at most 1 GiB at a time, retried on EINTR,
   // until every byte is written. Even an empty b is written once, so a descriptor open only for
   // reading fails with EBADF. A write of 0 bytes ends it with io.ErrUnexpectedEOF, and a failure is a
   // *fs.PathError whose Op is "write", with the count written before it.
   static auto Write(ptr<File> f, slice<uint8_t> b) -> std::tuple<int64_t, error> {
     if (f == nullptr) {
       return {0, fs::ErrInvalid};
+    }
+    if (f->closed) {
+      return {0, New<fs::PathError>(fs::PathError{"write", f->name, fs::ErrClosed})};
     }
     if (f->fd != 1 && f->fd != 2) {
       auto [n, e] = detail::writeFD(static_cast<int>(f->fd), b);
@@ -207,6 +218,9 @@ struct File {
     if (f == nullptr) {
       return {0, fs::ErrInvalid};
     }
+    if (f->closed) {
+      return {0, New<fs::PathError>(fs::PathError{"read", f->name, fs::ErrClosed})};
+    }
     auto [n, err] = detail::readFD(static_cast<int>(f->fd), b);
     if (err != nullptr && err != io::EOF_) {
       err = New<fs::PathError>(fs::PathError{"read", f->name, err});
@@ -214,7 +228,30 @@ struct File {
     return {n, err};
   }
 
-  using _eo_methods = eo::methods<eo::method<&File::Name, "Name">,
+  // Go's File.Close, from Go 1.26's file_posix.go and file_unix.go: close(2) of the descriptor, once.
+  // A nil *File returns ErrInvalid. A second Close returns a *fs.PathError whose Op is "close" and
+  // whose Err is ErrClosed, and Read and Write after Close return one whose Op is theirs. A failure of
+  // close(2) is a *fs.PathError wrapping the syscall.Errno; the descriptor is closed even then, as
+  // Linux closes it. Closing Stdout or Stderr flushes the C library's stream first.
+  static auto Close(ptr<File> f) -> error {
+    if (f == nullptr) {
+      return fs::ErrInvalid;
+    }
+    if (f->closed) {
+      return New<fs::PathError>(fs::PathError{"close", f->name, fs::ErrClosed});
+    }
+    f->closed = true;
+    if (f->fd == 1 || f->fd == 2) {
+      std::fflush(f->fd == 2 ? stderr : stdout);
+    }
+    if (::close(static_cast<int>(f->fd)) != 0) {
+      return New<fs::PathError>(fs::PathError{"close", f->name, syscall::Errno(static_cast<uint64_t>(errno))});
+    }
+    return nullptr;
+  }
+
+  using _eo_methods = eo::methods<eo::method<&File::Close, "Close">,
+    eo::method<&File::Name, "Name">,
     eo::method<&File::Read, "Read">,
     eo::method<&File::Write, "Write">,
     eo::method<&File::WriteString, "WriteString">>;
@@ -296,6 +333,270 @@ inline auto ReadFile(std::string name) -> std::tuple<slice<uint8_t>, error> {
     if (capRemain == 0 || (zeroSize && capRemain < minBuf)) {
       data = slices::Grow(data, minBuf);
     }
+  }
+}
+
+namespace detail {
+
+  // Go's syscall.Signal.String on Linux: the name in Go's table for amd64, or "signal N".
+  inline auto signalString(int s) -> std::string {
+    static constexpr std::string_view signals[] = {"",
+      "hangup",
+      "interrupt",
+      "quit",
+      "illegal instruction",
+      "trace/breakpoint trap",
+      "aborted",
+      "bus error",
+      "floating point exception",
+      "killed",
+      "user defined signal 1",
+      "segmentation fault",
+      "user defined signal 2",
+      "broken pipe",
+      "alarm clock",
+      "terminated",
+      "stack fault",
+      "child exited",
+      "continued",
+      "stopped (signal)",
+      "stopped",
+      "stopped (tty input)",
+      "stopped (tty output)",
+      "urgent I/O condition",
+      "CPU time limit exceeded",
+      "file size limit exceeded",
+      "virtual timer expired",
+      "profiling timer expired",
+      "window changed",
+      "I/O possible",
+      "power failure",
+      "bad system call"};
+    if (s >= 0 && s < static_cast<int>(std::size(signals)) && !signals[s].empty()) {
+      return std::string{signals[s]};
+    }
+    return "signal " + std::to_string(s);
+  }
+
+} // namespace detail
+
+// Go's os.ProcessState on Linux, in part: the process ID and the wait status, decoded as Go's
+// syscall.WaitStatus decodes it. UserTime, SystemTime, Sys, and SysUsage are not mapped.
+struct ProcessState {
+  static constexpr std::string_view _eo_name = "os.ProcessState";
+
+  int64_t pid{};
+  uint32_t status{};
+
+  auto operator==(const ProcessState&) const -> bool = default;
+
+  // Go's syscall.WaitStatus methods, from Go 1.26's syscall_linux.go.
+  auto exited() const -> bool {
+    return (status & 0x7F) == 0;
+  }
+  auto signaled() const -> bool {
+    return (status & 0x7F) != 0x7F && (status & 0x7F) != 0;
+  }
+  auto stopped() const -> bool {
+    return (status & 0xFF) == 0x7F;
+  }
+  auto continued() const -> bool {
+    return status == 0xFFFF;
+  }
+  auto coreDump() const -> bool {
+    return signaled() && (status & 0x80) != 0;
+  }
+  auto exitStatus() const -> int64_t {
+    if (!exited()) {
+      return -1;
+    }
+    return (status >> 8) & 0xFF;
+  }
+  auto signal() const -> int {
+    if (!signaled()) {
+      return -1;
+    }
+    return static_cast<int>(status & 0x7F);
+  }
+  auto stopSignal() const -> int {
+    if (!stopped()) {
+      return -1;
+    }
+    return static_cast<int>((status >> 8) & 0xFF);
+  }
+  auto trapCause() const -> int64_t {
+    if (stopSignal() != SIGTRAP) {
+      return -1;
+    }
+    return static_cast<int64_t>(status >> 16);
+  }
+
+  // Go's ProcessState.ExitCode: the exit status, or -1 for a nil *ProcessState or a process that a
+  // signal ended.
+  static auto ExitCode(ptr<ProcessState> p) -> int64_t {
+    if (p == nullptr) {
+      return -1;
+    }
+    return p->exitStatus();
+  }
+
+  static auto Exited(ptr<ProcessState> p) -> bool {
+    return p->exited();
+  }
+
+  static auto Pid(ptr<ProcessState> p) -> int64_t {
+    return p->pid;
+  }
+
+  // Go's ProcessState.String, from Go 1.26's exec_posix.go.
+  static auto String(ptr<ProcessState> p) -> std::string {
+    if (p == nullptr) {
+      return "<nil>";
+    }
+    std::string res;
+    if (p->exited()) {
+      res = "exit status " + std::to_string(p->exitStatus());
+    } else if (p->signaled()) {
+      res = "signal: " + detail::signalString(p->signal());
+    } else if (p->stopped()) {
+      res = "stop signal: " + detail::signalString(p->stopSignal());
+      if (p->stopSignal() == SIGTRAP && p->trapCause() != 0) {
+        res += " (trap " + std::to_string(p->trapCause()) + ")";
+      }
+    } else if (p->continued()) {
+      res = "continued";
+    }
+    if (p->coreDump()) {
+      res += " (core dumped)";
+    }
+    return res;
+  }
+
+  static auto Success(ptr<ProcessState> p) -> bool {
+    return p->exitStatus() == 0;
+  }
+
+  using _eo_methods = eo::methods<eo::method<&ProcessState::ExitCode, "ExitCode">,
+    eo::method<&ProcessState::Exited, "Exited">,
+    eo::method<&ProcessState::Pid, "Pid">,
+    eo::method<&ProcessState::String, "String">,
+    eo::method<&ProcessState::Success, "Success">>;
+};
+
+// Go's os.DevNull.
+inline constexpr std::string_view DevNull = "/dev/null";
+
+// Go's os.TempDir, from Go 1.26's file_unix.go: $TMPDIR, or /tmp when it is empty.
+inline auto TempDir() -> std::string {
+  auto dir = Getenv("TMPDIR");
+  if (dir.empty()) {
+    dir = "/tmp";
+  }
+  return dir;
+}
+
+// Go's os.Remove, from Go 1.26's file_unix.go: unlink(2), and rmdir(2) when that fails, each retried
+// on EINTR. When both fail, the error is rmdir's unless it is ENOTDIR, wrapped in a *fs.PathError
+// whose Op is "remove".
+inline auto Remove(std::string name) -> error {
+  auto ignoringEINTR = [](auto call) -> int {
+    for (;;) {
+      if (call() == 0) {
+        return 0;
+      }
+      if (errno != EINTR) {
+        return errno;
+      }
+    }
+  };
+  // Go's syscall.BytePtrFromString rejects a name with a NUL byte.
+  if (name.find('\0') != std::string::npos) {
+    return New<fs::PathError>(fs::PathError{"remove", name, syscall::Errno(uint64_t{EINVAL})});
+  }
+  auto e = ignoringEINTR([&] { return ::unlink(name.c_str()); });
+  if (e == 0) {
+    return nullptr;
+  }
+  auto e1 = ignoringEINTR([&] { return ::rmdir(name.c_str()); });
+  if (e1 == 0) {
+    return nullptr;
+  }
+  if (e1 != ENOTDIR) {
+    e = e1;
+  }
+  return New<fs::PathError>(fs::PathError{"remove", name, syscall::Errno(static_cast<uint64_t>(e))});
+}
+
+namespace detail {
+
+  // Go's os.errPatternHasSeparator.
+  inline error errPatternHasSeparator = errors::New("pattern contains path separator");
+
+  // Go's os.prefixAndSuffix: the pattern split at its last '*', which must not hold a '/'.
+  inline auto prefixAndSuffix(const std::string& pattern) -> std::tuple<std::string, std::string, error> {
+    if (pattern.find('/') != std::string::npos) {
+      return {"", "", errPatternHasSeparator};
+    }
+    if (auto pos = pattern.rfind('*'); pos != std::string::npos) {
+      return {pattern.substr(0, pos), pattern.substr(pos + 1), nullptr};
+    }
+    return {pattern, "", nullptr};
+  }
+
+  // Go's os.joinPath on Unix.
+  inline auto joinPath(const std::string& dir, const std::string& name) -> std::string {
+    if (!dir.empty() && dir.back() == '/') {
+      return dir + name;
+    }
+    return dir + "/" + name;
+  }
+
+  // Go's os.nextRandom: a random uint32 in decimal.
+  auto nextRandom() -> std::string;
+
+  // Go's os.OpenFile with Go's openFileNolog on Unix: open(2) with O_CLOEXEC added, retried on EINTR.
+  // A failure is a *fs.PathError whose Op is "open".
+  inline auto openFile(const std::string& name, int flag, ::mode_t perm) -> std::tuple<ptr<File>, error> {
+    if (name.find('\0') != std::string::npos) {
+      return {nullptr, New<fs::PathError>(fs::PathError{"open", name, syscall::Errno(uint64_t{EINVAL})})};
+    }
+    int fd = -1;
+    do {
+      fd = ::open(name.c_str(), flag | O_CLOEXEC, perm);
+    } while (fd < 0 && errno == EINTR);
+    if (fd < 0) {
+      return {nullptr, New<fs::PathError>(fs::PathError{"open", name, syscall::Errno(static_cast<uint64_t>(errno))})};
+    }
+    return {New<File>(File{static_cast<uintptr_t>(fd), name}), nullptr};
+  }
+
+} // namespace detail
+
+// Go's os.CreateTemp, from Go 1.26's tempfile.go: a new file, opened for reading and writing with
+// O_CREATE|O_EXCL and mode 0600, in dir, or in TempDir when dir is empty. Its name is the pattern
+// with its last '*' replaced by a random decimal number, or the pattern followed by one. A name that
+// exists is tried again with another number, up to 10000 times. A pattern with a '/' fails with a
+// *fs.PathError whose Op is "createtemp".
+inline auto CreateTemp(std::string dir, std::string pattern) -> std::tuple<ptr<File>, error> {
+  if (dir.empty()) {
+    dir = TempDir();
+  }
+  auto [prefix, suffix, err] = detail::prefixAndSuffix(pattern);
+  if (err != nullptr) {
+    return {nullptr, New<fs::PathError>(fs::PathError{"createtemp", pattern, err})};
+  }
+  prefix = detail::joinPath(dir, prefix);
+  auto try_ = 0;
+  for (;;) {
+    auto name = prefix + detail::nextRandom() + suffix;
+    auto [f, err] = detail::openFile(name, O_RDWR | O_CREAT | O_EXCL, 0600);
+    if (errors::Is(err, fs::ErrExist)) {
+      if (++try_ < 10000) {
+        continue;
+      }
+      return {nullptr, New<fs::PathError>(fs::PathError{"createtemp", prefix + "*" + suffix, fs::ErrExist})};
+    }
+    return {f, err};
   }
 }
 

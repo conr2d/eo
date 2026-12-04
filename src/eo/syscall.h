@@ -234,4 +234,8 @@ auto Getenv(const std::string& key) -> std::tuple<std::string, bool>;
 auto Setenv(const std::string& key, const std::string& value) -> error;
 auto Unsetenv(const std::string& key) -> error;
 
+// Go's syscall.Environ: a copy of the environment's entries, in the form "key=value", without empty
+// ones.
+auto Environ() -> slice<std::string>;
+
 } // namespace eo::syscall

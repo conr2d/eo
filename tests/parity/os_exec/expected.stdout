@@ -1,0 +1,82 @@
+LookPath(sh): <nil>
+LookPath("no-such-command-eo"): "" exec: "no-such-command-eo": executable file not found in $PATH true false
+LookPath(""): "" exec: "": executable file not found in $PATH true false
+LookPath("."): "" exec: ".": executable file not found in $PATH true false
+LookPath("./missing"): "" exec: "./missing": stat ./missing: no such file or directory false false
+LookPath("/"): "" exec: "/": is a directory false false
+LookPath("testdata/plain.txt"): "" exec: "testdata/plain.txt": permission denied false false
+LookPath("testdata/tool.sh"): "testdata/tool.sh" <nil> false false
+LookPath("tool.sh"): "testdata/tool.sh" exec: "tool.sh": cannot run executable found relative to current directory false true
+LookPath("tool.sh"): "testdata/tool.sh" exec: "tool.sh": cannot run executable found relative to current directory false true
+LookPath("sh"): "/usr/bin/sh" <nil> false false
+LookPath("sh"): "" exec: "sh": executable file not found in $PATH true false
+no-such-command-eo a b | no-such-command-eo | [no-such-command-eo a b] | exec: "no-such-command-eo": executable file not found in $PATH
+true [sh -c x] <nil>
+testdata/tool.sh y testdata/tool.sh <nil>
+exit 3: "out\nerr\nout2\n" exit status 3
+  exit: 3 true false exit status 3 true
+  *exec.ExitError false
+killed: "" signal: killed
+  exit: -1 false false signal: killed true
+  *exec.ExitError false
+terminated: "" signal: terminated
+  exit: -1 false false signal: terminated true
+  *exec.ExitError false
+tool: "tool a b c\n" <nil>
+stdin: "done\n" <nil>
+not found: "" exec: "no-such-command-eo": executable file not found in $PATH
+  *exec.Error false
+   true true
+empty: "" exec: no command
+  *errors.errorString false
+not executable: "" fork/exec ./testdata/plain.txt: permission denied
+  *fs.PathError true
+directory: "" fork/exec ./testdata: permission denied
+  *fs.PathError true
+environment: "value\n" <nil>
+to stdout
+Run to os.Stdout: <nil> exit status 0 0
+again: exec: already started
+out
+err
+both to os.Stdout: <nil>
+swapped err
+swapped: <nil>
+copy failed: write failed
+copy failed, exit 2: exit status 2
+separate: <nil> 300000 200002
+shared: <nil> "1\n2\n3\n"
+discarded: exit status 1 false
+Stdout set: exec: Stdout already set
+Stderr set: exec: Stderr already set
+nil state: <nil> -1
+CreateTemp: <nil> true $TMPDIR/baseN
+Copy: 14 <nil>
+Close: <nil>
+Close again: close $TMPDIR/baseN: file already closed true
+Write: write $TMPDIR/baseN: file already closed true
+Read: read $TMPDIR/baseN: file already closed true
+ReadFile: "line 1\nline 2\n" <nil>
+Remove: <nil>
+Remove again: remove $TMPDIR/baseN: no such file or directory true
+pattern: <nil> testdata/xN.txt
+stars: <nil> testdata/a*bN.txt
+star: <nil> testdata/N
+separator: createtemp a/b: pattern contains path separator *fs.PathError
+missing dir: open /no/such/dir/xN: no such file or directory true
+TempDir: testdata
+TMPDIR: <nil> $TMPDIR/tN
+TempDir: /tmp
+Remove dir: remove testdata: directory not empty
+Remove under file: remove main.go/x: not a directory
+Remove empty: remove : no such file or directory
+nil Close: invalid argument
+diff: exit status 1 true
+  ---
+  +++
+  @@ -1,3 +1,3 @@
+   a
+  -b
+  +B
+   c
+  

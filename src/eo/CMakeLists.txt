@@ -6,6 +6,7 @@ add_library(
     log/slog.cpp
     math/rand.cpp
     os.cpp
+    os/exec.cpp
     regexp/regexp.cpp
     regexp/syntax.cpp
     runtime.cpp

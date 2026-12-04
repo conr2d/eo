@@ -7,6 +7,8 @@
 #include <mutex>
 #include <string_view>
 
+extern char** environ;
+
 using namespace std::string_view_literals;
 
 namespace eo::syscall {
@@ -55,6 +57,17 @@ auto Unsetenv(const std::string& key) -> error {
   std::lock_guard lock(envLock);
   ::unsetenv(key.c_str());
   return nullptr;
+}
+
+auto Environ() -> slice<std::string> {
+  std::lock_guard lock(envLock);
+  auto a = slice<std::string>{};
+  for (auto** env = environ; *env != nullptr; env++) {
+    if (**env != 0) {
+      a = eo::append(a, {std::string(*env)});
+    }
+  }
+  return a;
 }
 
 } // namespace eo::syscall
