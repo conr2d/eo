@@ -1,0 +1,35 @@
+=== RUN   TestOne
+    ???:1: test log
+--- PASS: TestOne (0.00s)
+=== RUN   TestOne
+    ???:1: test log
+--- PASS: TestOne (0.00s)
+goos: linux
+goarch: amd64
+cpu: CPU
+BenchmarkPlain
+plain N 1
+BenchmarkLog
+    ???:1: log at N 1
+BenchmarkNested
+    ???:1: parent log
+BenchmarkNested/inner
+BenchmarkNested/inner/leaf
+    ???:1: leaf log 1
+    ???:1: leaf log 2
+BenchmarkNested/inner/leaf	       2	N B/op	N allocs/op
+    ???:1: leaf log 1
+    ???:1: leaf log 2
+BenchmarkNested/inner/leaf	       2	N B/op	N allocs/op
+BenchmarkNested/skip
+    ???:1: skipped sub
+--- SKIP: BenchmarkNested/skip
+BenchmarkNested/fail
+    ???:1: failed sub
+--- FAIL: BenchmarkNested/fail
+--- FAIL: BenchmarkNested
+BenchmarkSkipped
+    ???:1: not now
+--- SKIP: BenchmarkSkipped
+BenchmarkMem
+FAIL

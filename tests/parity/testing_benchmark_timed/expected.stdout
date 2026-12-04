@@ -1,0 +1,8 @@
+goos: linux
+goarch: amd64
+cpu: CPU
+BenchmarkTimed	BenchmarkTimed reached the benchtime
+N	N ns/op
+BenchmarkTimedLoop true true true
+BenchmarkTimedLoop	N	N ns/op
+PASS
