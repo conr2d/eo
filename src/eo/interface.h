@@ -625,6 +625,17 @@ private:
   }
 };
 
+// Panics as a call of a method of a nil interface does when i is nil. A go or defer statement that
+// calls a method of an interface value checks the saved value with it after it evaluates the
+// arguments, so a nil interface panics in the launching goroutine, where Go panics.
+template<typename I>
+  requires std::derived_from<I, interface<I>>
+void nil_check(const I& i) {
+  if (i == nullptr) {
+    detail::panic_nil_dereference();
+  }
+}
+
 // Go's any and interface{}.
 struct any : interface<any> {
   using interface::interface;

@@ -2092,7 +2092,7 @@ Go calls these methods only for exported struct fields, as a value that `reflect
 #### Interfaces not covered yet
 
 - an interface method that one implementing type translates as a coroutine and another as a plain function, whose signatures differ ([#108](https://github.com/conr2d/eo/issues/108));
-- method values and method expressions of interfaces, and `go` and `defer` launches of interface method calls ([#67](https://github.com/conr2d/eo/issues/67));
+- method values and method expressions of interfaces ([#67](https://github.com/conr2d/eo/issues/67));
 - generic interfaces and type constraints, such as `comparable` and `~int | ~string`;
 - local struct types held in an interface, and methods with unexported names of interfaces from other packages;
 - comparing interface values that hold a struct with a `sync.Mutex` or another Eo library type without `==`, which Go compares and Eo reports as uncomparable;
@@ -3426,6 +3426,20 @@ co_return;
 
 A function that reaches its end without an explicit return inserts `eo_defer_run` at the natural function exit. Every early normal return must have its own corresponding drain sequence.
 
+A deferred call of a method of an interface value saves the interface value as the receiver, then the arguments, and then checks the saved value with `eo::nil_check`, as a `go` statement does (see [Interface method calls](./GOROUTINE.md#interface-method-calls)). A nil interface panics at the `defer` statement, after its arguments are evaluated, and the call is not deferred. The deferred call is a member call of the saved value, registered with `eo_defer_co` when the method is a coroutine:
+
+```go
+defer g.Greet(name, next())
+```
+
+```cpp
+auto _eo_defer_receiver_0 = g;
+auto _eo_defer_arg_0_0 = name;
+auto _eo_defer_arg_0_1 = next();
+eo::nil_check(_eo_defer_receiver_0);
+eo_defer([=] { _eo_defer_receiver_0.Greet(_eo_defer_arg_0_0, _eo_defer_arg_0_1); });
+```
+
 #### Deferred coroutine calls
 
 A deferred call that is a blocking operation or a call of a coroutine, such as `defer n.Stop()` where `Stop` waits on a channel, `defer wg.Wait()`, `defer f()` through a coroutine slot, or `defer func() { ch <- v }()`, whose literal is a coroutine, registers with `eo_defer_co`. Its argument is a function that returns the call's awaitable, and the arguments and receiver are saved as for any deferred call. The enclosing function is a coroutine, because Go runs the call when the function returns. A function with at least one `eo_defer_co` drains with forms that await, because `eo_defer_run` and `eo_defer_panic` run synchronously, and C++ does not allow `co_await` in a handler:
@@ -3888,7 +3902,7 @@ Examples currently requiring additional canonical rules include:
 - the interface forms in [Interfaces not covered yet](#interfaces-not-covered-yet);
 - the struct forms in [Struct forms not covered yet](#struct-forms-not-covered-yet), such as anonymous struct types outside a function body and blank fields;
 - untyped complex constant arguments of `go` and `defer`;
-- goroutine launches of method expressions, interface method calls, and variadic calls, and launches with a nil function value (see [Unfrozen launch forms](./GOROUTINE.md#unfrozen-launch-forms));
+- goroutine launches of method expressions and variadic calls, and launches with a nil function value (see [Unfrozen launch forms](./GOROUTINE.md#unfrozen-launch-forms));
 - the forms in [Multiple results not covered yet](#multiple-results-not-covered-yet), such as `a, b = b, a`;
 - the forms in [Maps not covered yet](#maps-not-covered-yet);
 - the forms in [Errors not covered yet](#errors-not-covered-yet) and [Formatted printing not covered yet](#formatted-printing-not-covered-yet);

@@ -98,6 +98,24 @@ go([=]() mutable { return T::M(_eo_go_receiver_0, _eo_go_arg_0_0); });
 
 A method of an Eo library type, such as `sync::WaitGroup`, is a member function, so the thunk calls it through the saved pointer: `return _eo_go_receiver_0->M(_eo_go_arg_0_0);`.
 
+### Interface method calls
+
+For `go i.M(args...)` where `i` is an interface value, save the interface value as the receiver, then the arguments, and then check the saved value with `eo::nil_check`, from `<eo/interface.h>`. Go evaluates the arguments before it finds that `i` is nil, and then panics in the launching goroutine without starting one, so `eo::nil_check` throws Go's nil dereference panic there. The thunk calls the method as a member of the saved value. A method that is a coroutine returns its awaitable, as for any launched coroutine:
+
+```go
+go g.Greet(name, next())
+```
+
+```cpp
+auto _eo_go_receiver_0 = g;
+std::string _eo_go_arg_0_0 = name;
+int64_t _eo_go_arg_0_1 = next();
+eo::nil_check(_eo_go_receiver_0);
+go([=]() mutable { return _eo_go_receiver_0.Greet(_eo_go_arg_0_0, _eo_go_arg_0_1); });
+```
+
+A method promoted from an embedded interface field, as `n.Step(ctx, m)` of a struct that embeds `raft.Node`, saves the field, `auto _eo_go_receiver_0 = n->Node;`, because Go's method value binds to the interface value in the field.
+
 ## Lifetime boundary
 
 A launched goroutine can outlive the C++ function that launched it. Go keeps any variable that a goroutine can reach alive and shared for as long as it is reachable. A raw C++ pointer or reference into the launching function's storage does not, and a by-value capture copies a variable that Go would share.
@@ -236,7 +254,6 @@ While the body runs, the C++ `i` stands for the current iteration's Go variable.
 The following are not covered by this contract yet:
 
 - method expressions such as `go T.M(x)` or `go (*T).M(&x)`;
-- method calls on interface values, where Go evaluates the method value, and panics on a nil interface, in the launching goroutine;
 - calls to a variadic function, such as `go f(a, b, c)` or `go f(xs...)` with a `...T` parameter, where Go builds or passes the variadic slice in the launching goroutine; an ordinary variadic call is mapped in [Slices](./TRANSLATION_RULES.md#slices), but its argument temporaries are not ([#95](https://github.com/conr2d/eo/issues/95));
 - multi-value calls such as `go x.M(g())`, where one call supplies several arguments, other than those in [Calls with the results of another call](./TRANSLATION_RULES.md#calls-with-the-results-of-another-call), which covers `go f(g())` for a package-level function `f`;
 - untyped complex constant arguments (see [Untyped constant arguments](./TRANSLATION_RULES.md#untyped-constant-arguments));
