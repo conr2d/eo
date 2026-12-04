@@ -12,6 +12,30 @@ Eo is under active development and its APIs are not stable. The [translation-rea
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
+## Status
+
+Eo 0.1.0 is the first release. Its scope is what a complete port needed: etcd raft v3.7.0 (`go.etcd.io/raft/v3`, about 9.4k lines) was translated with Eo's rules. The translation builds every package of the module, and every upstream `_test.go` file is translated and checked against `go test`. Three files are not translated literally: `quorum/datadriven_test.go`, `confchange/datadriven_test.go`, and `interaction_test.go`. These would need `flag`, `path/filepath`, and a port of `cockroachdb/datadriven`. Differential tests that run all 28 upstream `testdata` scenarios against Go cover them instead. `TestProtoMemorySizes` is translated but not run, because it compares `unsafe.Sizeof` with Go's layout.
+
+What a translation may rely on, and where the boundaries are, is in the [translation-ready baseline](./docs/BASELINE.md) and the [translation rules](./docs/TRANSLATION_RULES.md). Every rule has parity cases that run a Go program and its translation against the same output. Known limits include the following:
+
+- Pointers are reference-counted, so a reference cycle is never freed.
+- A data race is undefined behavior in C++, so a program that relies on one has no defined translation.
+- Panic messages are not formatted as Go formats them.
+- An interface method that one implementation translates as a coroutine and another as a plain function is not covered ([#108](https://github.com/conr2d/eo/issues/108)).
+- Go `int` and `int64` share a dynamic type ([#107](https://github.com/conr2d/eo/issues/107)).
+
+The [open issues](https://github.com/conr2d/eo/issues) list the rest.
+
+Eo values a translation that is mechanical and safe over one that is fast. The raft benchmarks, translated as they are, show what that costs today. The numbers are from GCC 13 with `-O2`, and Go 1.26, on the same machine:
+
+| Benchmark | Go | Eo | Ratio |
+| --- | --- | --- | --- |
+| `BenchmarkRawNode/single-voter` | 1.8 µs, 34 allocs | 12.7 µs, 87 allocs | 6.9x |
+| `BenchmarkRawNode/two-voters` | 3.1 µs, 56 allocs | 19.6 µs, 123 allocs | 6.4x |
+| `BenchmarkOneNode` | 2.6 µs, 19 allocs | 53 µs, 65 allocs | 20x |
+
+Most of the difference is allocation, destructors, and reference counting. Go's escape analysis and garbage collector avoid most of this work. `BenchmarkOneNode` also hands each operation between goroutines over channels. Making these costs smaller in the library, without changing the translation rules, is the work after 0.1.0.
+
 ## Requirements
 
 - C++23 on a 64-bit platform, with GCC or Clang, which accept `-fwrapv`
