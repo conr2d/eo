@@ -177,6 +177,7 @@ eo_add_parity_variant(
 eo_add_parity_case(interface_printing)
 eo_add_parity_case(interface_values)
 eo_add_parity_case(labels)
+eo_add_parity_case(local_interfaces)
 eo_add_parity_case(log_fatal)
 eo_add_parity_case(loop_variable_address)
 eo_add_parity_case(loop_variable_defer)

@@ -154,6 +154,17 @@ namespace detail {
   template<typename K, typename V>
   inline constexpr bool is_map<map<K, V>> = true;
 
+  // The Go name that T declares as _eo_name. A class declared inside a function cannot have static
+  // data members, so an interface type declared there declares _eo_name as a static member function.
+  template<typename T>
+  constexpr auto go_name() -> std::string_view {
+    if constexpr (requires { T::_eo_name(); }) {
+      return T::_eo_name();
+    } else {
+      return T::_eo_name;
+    }
+  }
+
   // Whether T is a translated Go type, which has a Go type name and so can be held in an interface:
   // a basic type, a string, struct{}, a type that declares _eo_name, such as a translated struct or
   // defined type, or a pointer, array, slice, or map of such types.
@@ -585,7 +596,7 @@ public:
     auto table = detail::dynamic_table<I>(other._eo_type, &missing);
     if (table == nullptr) {
       detail::panic_type_assertion("interface conversion: " + other._eo_type->name() + " is not " +
-        std::string{I::_eo_name} + ": missing method " + std::string{missing});
+        std::string{detail::go_name<I>()} + ": missing method " + std::string{missing});
     }
     _eo_type = other._eo_type;
     _eo_value = other._eo_value;
@@ -639,7 +650,7 @@ namespace detail {
 
   template<typename I>
   auto interface_name() -> std::string {
-    return std::string{I::_eo_name};
+    return std::string{go_name<I>()};
   }
 
   // x.(T) and v, ok := x.(T).
@@ -722,7 +733,7 @@ namespace detail {
   auto type_name() -> std::string {
     using U = std::remove_cv_t<T>;
     if constexpr (requires { U::_eo_name; }) {
-      return std::string{U::_eo_name};
+      return std::string{go_name<U>()};
     } else if constexpr (std::is_same_v<U, bool>) {
       return "bool";
     } else if constexpr (std::is_same_v<U, int8_t>) {
