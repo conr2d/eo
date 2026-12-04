@@ -174,6 +174,7 @@ eo_add_parity_variant(
   EOMAXPROCS=1
   GO_ENVIRONMENT
   GOMAXPROCS=1)
+eo_add_parity_case(interface_method_launch)
 eo_add_parity_case(interface_printing)
 eo_add_parity_case(interface_values)
 eo_add_parity_case(labels)

@@ -1,0 +1,9 @@
+hello go 1
+received 7
+body second
+hello first 2
+sending 9
+received 9
+recovered go: runtime error: invalid memory address or nil pointer dereference 3
+recovered defer: runtime error: invalid memory address or nil pointer dereference 4
+changed 4
