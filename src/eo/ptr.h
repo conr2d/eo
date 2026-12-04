@@ -124,22 +124,31 @@ public:
   ptr(const ptr&) noexcept = default;
   ptr(ptr&&) noexcept = default;
 
+  // Only the last owner can destroy the target, so the destructor and the assignments call release
+  // only for it. Every other reference is dropped by shared_ptr's own destructor, as release would
+  // drop it, without release's queue.
   ~ptr() {
-    detail::release(std::move(p_));
+    if (p_.use_count() == 1) {
+      detail::release(std::move(p_));
+    }
   }
 
   // Both read other before changing this pointer, so p = p and n->next = n->next keep the target.
   auto operator=(const ptr& other) noexcept -> ptr& {
     auto next = other.p_;
     p_.swap(next);
-    detail::release(std::move(next));
+    if (next.use_count() == 1) {
+      detail::release(std::move(next));
+    }
     return *this;
   }
 
   auto operator=(ptr&& other) noexcept -> ptr& {
     auto next = std::move(other.p_);
     p_.swap(next);
-    detail::release(std::move(next));
+    if (next.use_count() == 1) {
+      detail::release(std::move(next));
+    }
     return *this;
   }
 
