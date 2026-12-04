@@ -153,16 +153,19 @@ void test_lock_does_not_block_the_worker() {
 }
 
 // Unlock hands the lock to the longest-waiting goroutine: TryLock cannot take it in between, and
-// the waiters get it in the order they arrived.
+// the waiters get it in the order they arrived. Each waiter holds the lock until it is released,
+// so the lock stays taken however soon the first waiter runs.
 void test_unlock_hands_off_in_order() {
   auto order = eo::invoke([]() -> eo::func<int> {
     auto mu = std::make_shared<eo::sync::Mutex>();
     auto events = eo::make_chan<int>(2);
+    auto release = eo::make_chan<int>(2);
     co_await mu->Lock();
     for (auto id = 1; id <= 2; id++) {
-      eo::go([mu, events, id]() -> eo::func<> {
+      eo::go([mu, events, release, id]() -> eo::func<> {
         co_await mu->Lock();
         co_await (events << id);
+        co_await *release;
         mu->Unlock();
       });
       co_await until_queued([mu] { return probe::waiters(*mu); }, static_cast<std::size_t>(id));
@@ -170,7 +173,9 @@ void test_unlock_hands_off_in_order() {
     mu->Unlock();
     check(!mu->TryLock(), "TryLock took a Mutex that Unlock handed to a waiter");
     auto first = co_await *events;
+    co_await (release << 1);
     auto second = co_await *events;
+    co_await (release << 1);
     co_return first * 10 + second;
   });
 
