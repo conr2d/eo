@@ -21,17 +21,24 @@
 
 namespace eo::runtime {
 
-boost::asio::thread_pool execution_context = []() {
-  auto maxprocs = std::max<std::size_t>(1, std::thread::hardware_concurrency());
-  if (auto env = std::getenv("EOMAXPROCS")) {
-    std::size_t configured{};
-    std::string_view value{env};
-    auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), configured);
-    if (ec == std::errc{} && ptr == value.data() + value.size() && configured >= 1) {
-      maxprocs = configured;
+auto maxprocs() -> int64_t {
+  static auto const n = []() {
+    auto maxprocs = std::max<std::size_t>(1, std::thread::hardware_concurrency());
+    if (auto env = std::getenv("EOMAXPROCS")) {
+      std::size_t configured{};
+      std::string_view value{env};
+      auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), configured);
+      if (ec == std::errc{} && ptr == value.data() + value.size() && configured >= 1) {
+        maxprocs = configured;
+      }
     }
-  }
-  return boost::asio::thread_pool{maxprocs};
+    return static_cast<int64_t>(maxprocs);
+  }();
+  return n;
+}
+
+boost::asio::thread_pool execution_context = []() {
+  return boost::asio::thread_pool{static_cast<std::size_t>(maxprocs())};
 }();
 
 namespace {

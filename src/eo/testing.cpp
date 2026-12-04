@@ -1,18 +1,28 @@
 // Copyright (c) 2026 Jeeyong Um
 // SPDX-License-Identifier: MIT
 //
-// Go's testing package, in part, ported from Go 1.26's testing.go and match.go. Parallel tests,
-// benchmarks, fuzzing, examples, the race detector, timeouts, and the flags other than -test.v,
-// -test.run, and -test.skip are left out.
+// Go's testing package, in part, ported from Go 1.26's testing.go, match.go, and benchmark.go.
+// Parallel tests, parallel benchmarks, fuzzing, examples, the race detector, timeouts, and the flags
+// other than -test.v, -test.run, -test.skip, -test.count, -test.bench, -test.benchmem, and
+// -test.benchtime are left out.
 #include <eo/errors.h>
 #include <eo/os.h>
 #include <eo/regexp.h>
+#include <eo/runtime.h>
 #include <eo/strconv.h>
 #include <eo/strings.h>
+#include <eo/sync.h>
 #include <eo/testing.h>
+#include <eo/unicode.h>
 #include <eo/utf8.h>
 
+#include <algorithm>
+#include <atomic>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <mutex>
+#include <new>
 #include <utility>
 
 namespace eo::testing {
@@ -33,6 +43,11 @@ namespace {
     bool chatty = false; // -test.v: verbose: print additional output
     std::string match; // -test.run: run only tests matching regexp
     std::string skip; // -test.skip: do not list or run tests matching regexp
+    uint64_t count = 1; // -test.count: run tests and benchmarks n times
+    std::string matchBenchmarks; // -test.bench: run only benchmarks matching regexp
+    bool benchmarkMemory = false; // -test.benchmem: print memory allocations for benchmarks
+    // -test.benchtime: run each benchmark for duration d or N times if d is of the form Nx
+    detail::durationOrCountFlag benchTime{.d = time::Second};
   };
 
   auto testFlags() -> flags& {
@@ -42,7 +57,9 @@ namespace {
 
   [[noreturn]] void usage(const std::string& message, int64_t code = 2) {
     std::fputs(message.c_str(), stderr);
-    std::fputs("usage: test binary [-test.v] [-test.run regexp] [-test.skip regexp]\n", stderr);
+    std::fputs("usage: test binary [-test.v] [-test.run regexp] [-test.skip regexp] [-test.count n] "
+               "[-test.bench regexp] [-test.benchmem] [-test.benchtime d]\n",
+      stderr);
     os::Exit(code);
   }
 
@@ -76,16 +93,17 @@ namespace {
         hasValue = true;
         name = name.substr(0, eq);
       }
-      if (name == "test.v") {
+      if (name == "test.v" || name == "test.benchmem") {
+        auto& flag = name == "test.v" ? f.chatty : f.benchmarkMemory;
         if (!hasValue) {
-          f.chatty = true;
+          flag = true;
           continue;
         }
         auto [v, err] = strconv::ParseBool(value);
         if (err != nullptr) {
           usage("invalid boolean value \"" + value + "\" for -" + name + ": parse error\n");
         }
-        f.chatty = v;
+        flag = v;
         continue;
       }
       // Go's flag package prints the usage for -h and -help, which are not defined, and exits with
@@ -93,7 +111,8 @@ namespace {
       if (name == "h" || name == "help") {
         usage(""s, 0);
       }
-      if (name != "test.run" && name != "test.skip") {
+      if (name != "test.run" && name != "test.skip" && name != "test.count" && name != "test.bench" &&
+        name != "test.benchtime") {
         usage("flag provided but not defined: -" + name + "\n");
       }
       if (!hasValue) {
@@ -102,7 +121,22 @@ namespace {
         }
         value = eo::at(args, ++i);
       }
-      (name == "test.run" ? f.match : f.skip) = value;
+      auto invalid = [&](const std::string& err) {
+        usage(fmt::Sprintf("invalid value %q for flag -%s: %s\n"s, value, name, err));
+      };
+      if (name == "test.count") {
+        auto [n, err] = strconv::ParseUint(value, 0, 64);
+        if (err != nullptr) {
+          invalid(errors::Is(err, strconv::ErrRange) ? "value out of range"s : "parse error"s);
+        }
+        f.count = n;
+      } else if (name == "test.benchtime") {
+        if (auto err = f.benchTime.Set(value); err != nullptr) {
+          invalid(err.Error());
+        }
+      } else {
+        (name == "test.run" ? f.match : name == "test.skip" ? f.skip : f.matchBenchmarks) = value;
+      }
     }
   }
 
@@ -191,7 +225,13 @@ namespace {
   // writeLine generates the output for a given line.
   void writeLine(T& c, const std::string& b) {
     if (!c.done && c.chatty != nullptr) {
-      c.chatty->Printf(c.name, indent + b);
+      if (c.bench) {
+        // Benchmarks don't print === CONT, so we should skip the test
+        // printer and just print straight to stdout.
+        writeStdout(indent + b);
+      } else {
+        c.chatty->Printf(c.name, indent + b);
+      }
       return;
     }
     c.output += indent;
@@ -438,45 +478,68 @@ namespace {
     co_await (t->signal << signal);
   }
 
-  // runTests runs the tests of the binary, in a root T.
-  auto runTests(matchStringFunc matchString, slice<InternalTest> tests) -> func<std::tuple<bool, bool>> {
-    auto ok = true;
-    auto t = New<T>();
-    t->signal = eo::make_chan<bool>(1);
-    std::tie(t->ctx, t->cancelCtx) = context::WithCancel(context::Background());
-    t->match = std::make_shared<detail::matcher>();
-    t->match->matchFunc = matchString;
-    auto& f = testFlags();
-    if (!f.match.empty()) {
-      t->match->filter = detail::splitRegexp(f.match);
-      if (auto err = t->match->filter.verify("-test.run", matchString); err != nullptr) {
+  // newMatcher returns the matcher of the patterns of the flag named flagName and of -test.skip, or
+  // exits if one is not a valid regexp.
+  auto newMatcher(matchStringFunc matchString,
+    const std::string& patterns,
+    const std::string& name,
+    const std::string& skips) -> std::shared_ptr<detail::matcher> {
+    auto m = std::make_shared<detail::matcher>();
+    m->matchFunc = matchString;
+    if (!patterns.empty()) {
+      m->filter = detail::splitRegexp(patterns);
+      if (auto err = m->filter.verify(name, matchString); err != nullptr) {
         std::fputs(fmt::Sprintf("testing: invalid regexp for %s\n"s, err).c_str(), stderr);
         os::Exit(1);
       }
     }
-    if (!f.skip.empty()) {
-      t->match->skip = detail::splitRegexp(f.skip);
-      if (auto err = t->match->skip.verify("-test.skip", matchString); err != nullptr) {
+    if (!skips.empty()) {
+      m->skip = detail::splitRegexp(skips);
+      if (auto err = m->skip.verify("-test.skip", matchString); err != nullptr) {
         std::fputs(fmt::Sprintf("testing: invalid regexp for %v\n"s, err).c_str(), stderr);
         os::Exit(1);
       }
     } else {
-      t->match->skip.alternation = true; // always false
+      m->skip.alternation = true; // always false
     }
-    if (Verbose()) {
-      t->chatty = std::make_shared<detail::chattyPrinter>();
-    }
-    co_await tRunner(t, [tests](ptr<T> t) -> func<> {
-      for (auto test : tests) {
-        co_await T::Run(t, test.Name, test.F);
+    return m;
+  }
+
+  // runTests runs the tests of the binary, in a root T, -test.count times.
+  auto runTests(matchStringFunc matchString, slice<InternalTest> tests) -> func<std::tuple<bool, bool>> {
+    auto ok = true;
+    auto ran = false;
+    auto& f = testFlags();
+    for (auto i = uint64_t{0}; i < f.count; i++) {
+      if (i > 0 && !ran) {
+        // There were no tests to run on the first
+        // iteration. This won't change, so no reason
+        // to keep trying.
+        break;
       }
-    });
-    auto [_, received] = co_await eo::recv_ok(t->signal);
-    if (!received) {
-      eo::panic("internal error: tRunner exited without sending on t.signal"s);
+      auto t = New<T>();
+      t->signal = eo::make_chan<bool>(1);
+      std::tie(t->ctx, t->cancelCtx) = context::WithCancel(context::Background());
+      t->match = newMatcher(matchString, f.match, "-test.run", f.skip);
+      if (Verbose()) {
+        t->chatty = std::make_shared<detail::chattyPrinter>();
+      }
+      co_await tRunner(t, [tests](ptr<T> t) -> func<> {
+        for (auto test : tests) {
+          co_await T::Run(t, test.Name, test.F);
+        }
+      });
+      auto [_, received] = co_await eo::recv_ok(t->signal);
+      if (!received) {
+        eo::panic("internal error: tRunner exited without sending on t.signal"s);
+      }
+      ok = ok && !T::Failed(t);
+      ran = ran || t->ran;
+      if (!ok) {
+        break;
+      }
     }
-    ok = ok && !T::Failed(t);
-    co_return std::tuple<bool, bool>{t->ran, ok};
+    co_return std::tuple<bool, bool>{ran, ok};
   }
 
 } // namespace
@@ -908,14 +971,817 @@ auto T::Run(ptr<T> t, std::string name, fn<func<>(ptr<T>)> f) -> func<bool> {
   co_return !t->failed;
 }
 
+// The benchmarks, ported from Go 1.26's benchmark.go.
+
+namespace {
+
+  // Go's runtime.MemStats, with the two fields that a benchmark reads: the cumulative count of heap
+  // objects allocated, and the cumulative bytes allocated for them. Eo counts the calls of the global
+  // operator new and the bytes they request.
+  struct memStats {
+    uint64_t Mallocs = 0;
+    uint64_t TotalAlloc = 0;
+  };
+
+  auto readMemStats() -> memStats;
+
+  // benchmarkLock is used to ensure that only one benchmark runs at a time, as Go's does. It is held
+  // across the calls of a benchmark function, which may wait, so it is a goroutine's Mutex.
+  auto benchmarkLock = sync::Mutex{};
+
+  // The high bits of B.loop.i that poison the fast path of B.Loop.
+  constexpr auto loopPoisonTimer = uint64_t{1} << 63;
+  constexpr auto loopPoisonMask = uint64_t{1} << 63;
+
+  // maxBenchPredictIters is the maximum iteration count predictN will return.
+  constexpr auto maxBenchPredictIters = int64_t{1'000'000'000};
+
+  auto durationOf(std::chrono::nanoseconds d) -> time::Duration {
+    return time::Duration{d.count()};
+  }
+
+  auto nanoseconds(time::Duration d) -> int64_t {
+    return time::Duration::Nanoseconds(d);
+  }
+
+  // predictN predicts the number of iterations needed to reach goalns, based on prevIters and prevns,
+  // between last+1 and 100*last.
+  auto predictN(int64_t goalns, int64_t prevIters, int64_t prevns, int64_t last) -> int64_t {
+    if (prevns == 0) {
+      // Round up to dodge divide by zero. See https://go.dev/issue/70709.
+      prevns = 1;
+    }
+
+    // Order of operations matters.
+    // For very fast benchmarks, prevIters ~= prevns.
+    // If you divide first, you get 0 or 1,
+    // which can hide an order of magnitude in execution time.
+    // So multiply first, then divide.
+    auto n = goalns * prevIters / prevns;
+    // Run more iterations than we think we'll need (1.2x).
+    n += n / 5;
+    // Don't grow too fast in case we had timing errors previously.
+    n = std::min(n, 100 * last);
+    // Be sure to run at least one more than last time.
+    n = std::max(n, last + 1);
+    // Don't run more than 1e9 times. (This also keeps n in int range on 32 bit platforms.)
+    n = std::min(n, maxBenchPredictIters);
+    return n;
+  }
+
+  // runN runs a single benchmark for the specified number of iterations.
+  auto runN(ptr<B> b, int64_t n) -> func<> {
+    co_await benchmarkLock.Lock();
+    // The panic or the Goexit of the benchmark function, which goes on once the cleanup functions
+    // have run, as Go's deferred call does.
+    auto exited = std::exception_ptr{};
+    try {
+      auto [ctx, cancelCtx] = context::WithCancel(context::Background());
+      // Go collects garbage here, so that a benchmark does not pay for the previous one's. Eo has no
+      // collector.
+      b->N = n;
+      b->loop.n = 0;
+      b->loop.i = 0;
+      b->loop.done = false;
+      b->common->ctx = ctx;
+      b->common->cancelCtx = cancelCtx;
+
+      b->parallelism = 1;
+      B::ResetTimer(b);
+      B::StartTimer(b);
+      co_await b->benchFunc(b);
+      B::StopTimer(b);
+      b->previousN = n;
+      b->previousDuration = durationOf(b->common->duration);
+
+      if (b->loop.n > 0 && !b->loop.done && !b->common->failed) {
+        B::Error(b,
+          slice<any>::of({"benchmark function returned without B.Loop() == false (break or return in loop?)"s}));
+      }
+    } catch (...) {
+      exited = std::current_exception();
+    }
+    auto cleaned = co_await runCleanup(b->common);
+    if (cleaned.exited != nullptr) {
+      exited = cleaned.exited;
+    }
+    benchmarkLock.Unlock();
+    if (exited != nullptr) {
+      rethrow(exited);
+    }
+  }
+
+  // trimOutput shortens the output from a benchmark, which can be very long.
+  void trimOutput(ptr<B> b) {
+    // The output is likely to appear multiple times because the benchmark
+    // is run multiple times, but at least it will be seen. This is not a big deal
+    // because benchmarks rarely print, but just in case, we trim it if it's too long.
+    constexpr auto maxNewlines = 10;
+    auto& output = b->common->output;
+    for (std::size_t nlCount = 0, j = 0; j < output.size(); j++) {
+      if (output[j] == '\n') {
+        nlCount++;
+        if (nlCount >= maxNewlines) {
+          output = output.substr(0, j) + "\n\t... [output truncated]\n";
+          break;
+        }
+      }
+    }
+  }
+
+  // run1 runs the first iteration of benchFunc. It reports whether more
+  // iterations of this benchmarks should be run.
+  auto run1(ptr<B> b) -> func<bool> {
+    if (auto bstate = b->bstate; bstate != nullptr) {
+      // Extend maxLen, if needed.
+      if (auto n = static_cast<int64_t>(b->common->name.size()) + bstate->extLen + 1; n > bstate->maxLen) {
+        bstate->maxLen = n + 8; // Add additional slack to avoid too many jumps in size.
+      }
+    }
+    go([b]() -> func<> {
+      // Signal that we're done whether we return normally
+      // or by FailNow's runtime.Goexit.
+      auto exited = std::exception_ptr{};
+      try {
+        co_await runN(b, 1);
+      } catch (...) {
+        exited = std::current_exception();
+      }
+      co_await (b->common->signal << true);
+      if (exited != nullptr) {
+        rethrow(exited);
+      }
+    });
+    co_await *b->common->signal;
+    auto& c = *b->common;
+    if (c.failed) {
+      writeStdout(fmt::Sprintf("%s--- FAIL: %s\n%s"s, ""s, c.name, c.output));
+      co_return false;
+    }
+    // Only print the output if we know we are not going to proceed.
+    // Otherwise it is printed in processBench.
+    auto [finished, hasSub] = [&] {
+      auto lock = std::lock_guard{c.mu};
+      return std::pair{c.finished, c.hasSub};
+    }();
+    if (hasSub || finished) {
+      auto tag = "BENCH"s;
+      if (c.skipped) {
+        tag = "SKIP";
+      }
+      if (c.chatty != nullptr && (!c.output.empty() || finished)) {
+        trimOutput(b);
+        writeStdout(fmt::Sprintf("%s--- %s: %s\n%s"s, ""s, tag, c.name, c.output));
+      }
+      co_return false;
+    }
+    co_return true;
+  }
+
+  auto labelsOnce = std::once_flag{};
+
+  // sysinfo.CPUName: the model name of the CPU, from /proc/cpuinfo, or "" if it has none.
+  auto cpuName() -> std::string {
+    auto [data, err] = os::ReadFile("/proc/cpuinfo"s);
+    if (err != nullptr) {
+      return ""s;
+    }
+    for (const auto& line : strings::Split(std::string(data.begin(), data.end()), "\n"s)) {
+      auto [key, value, found] = strings::Cut(line, ":"s);
+      if (found && strings::TrimSpace(key) == "model name") {
+        return strings::TrimSpace(value);
+      }
+    }
+    return ""s;
+  }
+
+  // The labels that a benchmark run prints once, before its first benchmark.
+  void printLabels(const std::string& importPath) {
+#if defined(__linux__)
+    writeStdout("goos: linux\n"s);
+#elif defined(__APPLE__)
+    writeStdout("goos: darwin\n"s);
+#endif
+#if defined(__x86_64__)
+    writeStdout("goarch: amd64\n"s);
+#elif defined(__aarch64__)
+    writeStdout("goarch: arm64\n"s);
+#endif
+    if (!importPath.empty()) {
+      writeStdout(fmt::Sprintf("pkg: %s\n"s, importPath));
+    }
+    if (auto cpu = cpuName(); !cpu.empty()) {
+      writeStdout(fmt::Sprintf("cpu: %s\n"s, cpu));
+    }
+  }
+
+  // launch launches the benchmark function. It gradually increases the number
+  // of benchmark iterations until the benchmark runs for the requested benchtime.
+  // launch is run by the doBench function as a separate goroutine.
+  // run1 must have been called on b.
+  auto launch(ptr<B> b) -> func<> {
+    // Signal that we're done whether we return normally
+    // or by FailNow's runtime.Goexit.
+    auto exited = std::exception_ptr{};
+    try {
+      // b.Loop does its own ramp-up logic so we just need to run it once.
+      // If b.loop.n is non zero, it means b.Loop has already run.
+      if (b->loop.n == 0) {
+        // Run the benchmark for at least the specified amount of time.
+        if (b->benchTime.n > 0) {
+          // We already ran a single iteration in run1.
+          // If -benchtime=1x was requested, use that result.
+          // See https://golang.org/issue/32051.
+          if (b->benchTime.n > 1) {
+            co_await runN(b, b->benchTime.n);
+          }
+        } else {
+          auto d = b->benchTime.d;
+          for (auto n = int64_t{1}; !b->common->failed && durationOf(b->common->duration) < d && n < 1'000'000'000;) {
+            auto last = n;
+            // Predict required iterations.
+            auto goalns = nanoseconds(d);
+            auto prevIters = b->N;
+            n = predictN(goalns, prevIters, b->common->duration.count(), last);
+            co_await runN(b, n);
+          }
+        }
+      }
+      b->result = BenchmarkResult{.N = b->N,
+        .T = durationOf(b->common->duration),
+        .Bytes = b->bytes,
+        .MemAllocs = b->netAllocs,
+        .MemBytes = b->netBytes,
+        .Extra = b->extra};
+    } catch (...) {
+      exited = std::current_exception();
+    }
+    co_await (b->common->signal << true);
+    if (exited != nullptr) {
+      rethrow(exited);
+    }
+  }
+
+  auto doBench(ptr<B> b) -> func<BenchmarkResult> {
+    go([b]() -> func<> { co_await launch(b); });
+    co_await *b->common->signal;
+    co_return b->result;
+  }
+
+  // run executes the benchmark in a separate goroutine, including all of its
+  // subbenchmarks. b must not have subbenchmarks.
+  auto run(ptr<B> b) -> func<> {
+    std::call_once(labelsOnce, [&] { printLabels(b->importPath); });
+    if (b->bstate != nullptr) {
+      // Running go test --test.bench
+      co_await b->bstate->processBench(b); // Must call doBench.
+    } else {
+      // Running func Benchmark.
+      co_await doBench(b);
+    }
+  }
+
+  auto mbPerSec(const BenchmarkResult& r) -> double {
+    if (auto [v, ok] = eo::map_get_ok(r.Extra, "MB/s"s); ok) {
+      return v;
+    }
+    if (r.Bytes <= 0 || nanoseconds(r.T) <= 0 || r.N <= 0) {
+      return 0;
+    }
+    return (static_cast<double>(r.Bytes) * static_cast<double>(r.N) / 1e6) / time::Duration::Seconds(r.T);
+  }
+
+  // prettyPrint formats x with 3 significant figures, after the decimal point if it is below 1000,
+  // and the unit.
+  auto prettyPrint(double x, const std::string& unit) -> std::string {
+    // Print all numbers with 10 places before the decimal point
+    // and small numbers with four or five significant figures.
+    auto format = std::string{};
+    switch (auto y = std::abs(x); 0) {
+    default:
+      if (y == 0 || y >= 999.95) {
+        format = "%10.0f %s";
+      } else if (y >= 99.995) {
+        format = "%12.1f %s";
+      } else if (y >= 9.9995) {
+        format = "%13.2f %s";
+      } else if (y >= 0.99995) {
+        format = "%14.3f %s";
+      } else if (y >= 0.099995) {
+        format = "%15.4f %s";
+      } else if (y >= 0.0099995) {
+        format = "%16.5f %s";
+      } else if (y >= 0.00099995) {
+        format = "%17.6f %s";
+      } else {
+        format = "%18.7f %s";
+      }
+    }
+    return fmt::Sprintf(format, x, unit);
+  }
+
+  auto benchmarkName(const std::string& name, int64_t n) -> std::string {
+    if (n != 1) {
+      return fmt::Sprintf("%s-%d"s, name, n);
+    }
+    return name;
+  }
+
+  // add simulates running benchmarks in sequence in a single iteration. It is
+  // used to give some meaningful results in case func Benchmark is used in
+  // combination with Run.
+  void add(ptr<B> b, const BenchmarkResult& other) {
+    auto& r = b->result;
+    // The aggregated BenchmarkResults resemble running all subbenchmarks as
+    // in sequence in a single benchmark.
+    r.N = 1;
+    r.T = time::Duration{nanoseconds(r.T) + BenchmarkResult::NsPerOp(other)};
+    if (other.Bytes == 0) {
+      // Summing Bytes is meaningless in aggregate if not all subbenchmarks
+      // set it.
+      b->missingBytes = true;
+      r.Bytes = 0;
+    }
+    if (!b->missingBytes) {
+      r.Bytes += other.Bytes;
+    }
+    r.MemAllocs += static_cast<uint64_t>(BenchmarkResult::AllocsPerOp(other));
+    r.MemBytes += static_cast<uint64_t>(BenchmarkResult::AllocedBytesPerOp(other));
+  }
+
+  // runBenchmarks runs the benchmarks that match -test.bench, -test.count times each.
+  auto runBenchmarks(
+    std::string importPath, matchStringFunc matchString, slice<InternalBenchmark> benchmarks) -> func<bool> {
+    auto& f = testFlags();
+    // If no flag was specified, don't run benchmarks.
+    if (f.matchBenchmarks.empty()) {
+      co_return true;
+    }
+    // Eo has no -test.cpu, so the list of GOMAXPROCS values has the one it runs with.
+    auto maxprocs = runtime::maxprocs();
+    auto bstate = std::make_shared<detail::benchState>();
+    bstate->match = newMatcher(matchString, f.matchBenchmarks, "-test.bench", f.skip);
+    bstate->extLen = static_cast<int64_t>(benchmarkName(""s, maxprocs).size());
+    auto bs = slice<InternalBenchmark>{};
+    for (auto Benchmark : benchmarks) {
+      if (auto [_eo_name, matched, _eo_partial] = bstate->match->fullName(nullptr, Benchmark.Name); matched) {
+        bs = eo::append(bs, {Benchmark});
+        auto benchName = benchmarkName(Benchmark.Name, maxprocs);
+        if (auto l = static_cast<int64_t>(benchName.size()) + bstate->extLen + 1; l > bstate->maxLen) {
+          bstate->maxLen = l;
+        }
+      }
+    }
+    auto main = New<B>();
+    main->common = New<T>();
+    main->common->name = "Main";
+    main->common->bench = true;
+    main->importPath = importPath;
+    main->benchFunc = [bs](ptr<B> b) -> func<> {
+      for (auto Benchmark : bs) {
+        co_await B::Run(b, Benchmark.Name, Benchmark.F);
+      }
+    };
+    main->benchTime = f.benchTime;
+    main->bstate = bstate;
+    if (Verbose()) {
+      main->common->chatty = std::make_shared<detail::chattyPrinter>();
+    }
+    co_await runN(main, 1);
+    co_return !main->common->failed;
+  }
+
+} // namespace
+
+namespace detail {
+
+  auto durationOrCountFlag::String() const -> std::string {
+    if (n > 0) {
+      return fmt::Sprintf("%dx"s, n);
+    }
+    return time::Duration::String(d);
+  }
+
+  auto durationOrCountFlag::Set(const std::string& s) -> error {
+    if (strings::HasSuffix(s, "x"s)) {
+      auto [n, err] = strconv::ParseInt(s.substr(0, s.size() - 1), 10, 0);
+      if (err != nullptr || n < 0 || (!allowZero && n == 0)) {
+        return errors::New("invalid count"s);
+      }
+      *this = durationOrCountFlag{.n = n};
+      return nullptr;
+    }
+    auto [d, err] = time::ParseDuration(s);
+    if (err != nullptr || d < time::Duration{0} || (!allowZero && d == time::Duration{0})) {
+      return errors::New("invalid duration"s);
+    }
+    *this = durationOrCountFlag{.d = d};
+    return nullptr;
+  }
+
+  // processBench runs bench b for the configured CPU counts and prints the results.
+  auto benchState::processBench(ptr<B> b) -> func<> {
+    auto& f = testFlags();
+    auto procs = runtime::maxprocs();
+    for (auto j = uint64_t{0}; j < f.count; j++) {
+      auto benchName = benchmarkName(b->common->name, procs);
+      auto padded = fmt::Sprintf("%-" + strconv::Itoa(maxLen) + "s\t", benchName);
+
+      // If it's chatty, we've already printed this information.
+      if (b->common->chatty == nullptr) {
+        writeStdout(padded);
+      }
+      // Recompute the running time for all but the first iteration.
+      if (j > 0) {
+        auto next = New<B>();
+        next->common = New<T>();
+        next->common->signal = eo::make_chan<bool>();
+        next->common->name = b->common->name;
+        next->common->chatty = b->common->chatty;
+        next->common->bench = true;
+        next->benchFunc = b->benchFunc;
+        next->benchTime = b->benchTime;
+        b = next;
+        co_await run1(b);
+      }
+      auto r = co_await doBench(b);
+      if (b->common->failed) {
+        // The output could be very long here, but probably isn't.
+        // We print it all, regardless, because we don't want to trim the reason
+        // the benchmark failed.
+        writeStdout(fmt::Sprintf("%s--- FAIL: %s\n%s"s, ""s, benchName, b->common->output));
+        continue;
+      }
+      auto results = BenchmarkResult::String(r);
+      if (b->common->chatty != nullptr) {
+        writeStdout(padded);
+      }
+      if (f.benchmarkMemory || b->showAllocResult) {
+        results += "\t" + BenchmarkResult::MemString(r);
+      }
+      writeStdout(results + "\n");
+      // Unlike with tests, we ignore the -chatty flag and always print output for
+      // benchmarks since the output generation time will skew the results.
+      if (!b->common->output.empty()) {
+        trimOutput(b);
+        writeStdout(fmt::Sprintf("%s--- BENCH: %s\n%s"s, ""s, benchName, b->common->output));
+      }
+    }
+  }
+
+} // namespace detail
+
+// StartTimer starts timing a test. This function is called automatically
+// before a benchmark starts, but it can also be used to resume timing after
+// a call to [B.StopTimer].
+void B::StartTimer(ptr<B> b) {
+  if (!b->timerOn) {
+    auto ms = readMemStats();
+    b->startAllocs = ms.Mallocs;
+    b->startBytes = ms.TotalAlloc;
+    b->common->start = highPrecisionTimeNow();
+    b->timerOn = true;
+    b->loop.i &= ~loopPoisonTimer;
+  }
+}
+
+// StopTimer stops timing a test. This can be used to pause the timer
+// while performing steps that you don't want to measure.
+void B::StopTimer(ptr<B> b) {
+  if (b->timerOn) {
+    b->common->duration += highPrecisionTimeSince(b->common->start);
+    auto ms = readMemStats();
+    b->netAllocs += ms.Mallocs - b->startAllocs;
+    b->netBytes += ms.TotalAlloc - b->startBytes;
+    b->timerOn = false;
+    // If we hit B.Loop with the timer stopped, fail.
+    b->loop.i |= loopPoisonTimer;
+  }
+}
+
+// ResetTimer zeroes the elapsed benchmark time and memory allocation counters
+// and deletes user-reported metrics.
+// It does not affect whether the timer is running.
+void B::ResetTimer(ptr<B> b) {
+  if (b->extra == nullptr) {
+    // Allocate the extra map before reading memory stats.
+    // Pre-size it to make more allocation unlikely.
+    b->extra = eo::make_map<std::string, double>(16);
+  } else {
+    eo::clear(b->extra);
+  }
+  if (b->timerOn) {
+    auto ms = readMemStats();
+    b->startAllocs = ms.Mallocs;
+    b->startBytes = ms.TotalAlloc;
+    b->common->start = highPrecisionTimeNow();
+  }
+  b->common->duration = {};
+  b->netAllocs = 0;
+  b->netBytes = 0;
+}
+
+// SetBytes records the number of bytes processed in a single operation.
+// If this is called, the benchmark will report ns/op and MB/s.
+void B::SetBytes(ptr<B> b, int64_t n) {
+  b->bytes = n;
+}
+
+// ReportAllocs enables malloc statistics for this benchmark.
+// It is equivalent to setting -test.benchmem, but it only affects the
+// benchmark function that calls ReportAllocs.
+void B::ReportAllocs(ptr<B> b) {
+  b->showAllocResult = true;
+}
+
+// Elapsed returns the measured elapsed time of the benchmark.
+// The duration reported by Elapsed matches the one measured by
+// [B.StartTimer], [B.StopTimer], and [B.ResetTimer].
+auto B::Elapsed(ptr<B> b) -> time::Duration {
+  auto d = b->common->duration;
+  if (b->timerOn) {
+    d += highPrecisionTimeSince(b->common->start);
+  }
+  return durationOf(d);
+}
+
+// ReportMetric adds "n unit" to the reported benchmark results.
+// If the metric is per-iteration, the caller should divide by b.N,
+// and by convention units should end in "/op".
+// ReportMetric overrides any previously reported value for the same unit.
+// ReportMetric panics if unit is the empty string or if unit contains
+// any whitespace.
+// If unit is a unit normally reported by the benchmark framework itself
+// (such as "allocs/op"), ReportMetric will override that metric.
+// Setting "ns/op" to 0 will suppress that built-in metric.
+void B::ReportMetric(ptr<B> b, double n, std::string unit) {
+  if (unit.empty()) {
+    eo::panic("metric unit must not be empty"s);
+  }
+  for (auto [_eo_range_key, r] : eo::range(unit)) {
+    if (unicode::IsSpace(r)) {
+      eo::panic("metric unit must not contain whitespace"s);
+    }
+  }
+  eo::map_entry(b->extra, unit) = n;
+}
+
+namespace {
+
+  // stopOrScaleBLoop checks the elapsed time against the target, and scales b.loop.n up.
+  auto stopOrScaleBLoop(ptr<B> b) -> bool {
+    auto t = B::Elapsed(b);
+    if (t >= b->benchTime.d) {
+      // We've reached the target
+      return false;
+    }
+    // Loop scaling
+    auto goalns = nanoseconds(b->benchTime.d);
+    auto prevIters = static_cast<int64_t>(b->loop.n);
+    b->loop.n = static_cast<uint64_t>(predictN(goalns, prevIters, nanoseconds(t), prevIters));
+    if ((b->loop.n & loopPoisonMask) != 0) {
+      // The iteration count should never get this high, but if it did we'd be
+      // in big trouble.
+      eo::panic("loop iteration target overflow"s);
+    }
+    // predictN may have capped the number of iterations; make sure to
+    // terminate if we've already hit that cap.
+    return static_cast<uint64_t>(prevIters) < b->loop.n;
+  }
+
+  auto loopSlowPath(ptr<B> b) -> bool {
+    // Consistency checks
+    if (!b->timerOn) {
+      // Make sure B.Loop is called with the timer on.
+      B::Fatal(b, slice<any>::of({"B.Loop called with timer stopped"s}));
+    }
+    if ((b->loop.i & loopPoisonMask) != 0) {
+      eo::panic(fmt::Sprintf("unknown loop stop condition: %#x"s, b->loop.i));
+    }
+
+    if (b->loop.n == 0) {
+      // It's the first call to b.Loop() in the benchmark function.
+      if (b->benchTime.n > 0) {
+        // Fixed iteration count.
+        b->loop.n = static_cast<uint64_t>(b->benchTime.n);
+      } else {
+        // Initialize target to 1 to kick start loop scaling.
+        b->loop.n = 1;
+      }
+      // Within a b.Loop loop, we don't use b.N (to avoid confusion).
+      b->N = 0;
+      B::ResetTimer(b);
+
+      // Start the next iteration.
+      b->loop.i++;
+      return true;
+    }
+
+    // Should we keep iterating?
+    auto more = false;
+    if (b->benchTime.n > 0) {
+      // The iteration count is fixed, so we should have run this many and now
+      // be done.
+      if (b->loop.i != static_cast<uint64_t>(b->benchTime.n)) {
+        // We shouldn't be able to reach the slow path in this case.
+        eo::panic(fmt::Sprintf("iteration count %d < fixed target %d"s, b->loop.i, b->benchTime.n));
+      }
+      more = false;
+    } else {
+      // Handle fixed time case
+      more = stopOrScaleBLoop(b);
+    }
+    if (!more) {
+      B::StopTimer(b);
+      // Commit iteration count
+      b->N = static_cast<int64_t>(b->loop.n);
+      b->loop.done = true;
+      return false;
+    }
+    // Start the next iteration.
+    b->loop.i++;
+    return true;
+  }
+
+} // namespace
+
+// Loop returns true as long as the benchmark should continue running.
+//
+// A typical benchmark is structured like:
+//
+//	func Benchmark(b *testing.B) {
+//		... setup ...
+//		for b.Loop() {
+//			... code to measure ...
+//		}
+//		... cleanup ...
+//	}
+//
+// Loop resets the benchmark timer the first time it is called in a benchmark,
+// so any setup performed prior to starting the benchmark loop does not count
+// toward the benchmark measurement. Likewise, when it returns false, it stops
+// the timer so cleanup code is not measured.
+//
+// Go keeps the arguments and results of the calls in the loop alive, so that the compiler cannot
+// optimize them away. Eo does not.
+auto B::Loop(ptr<B> b) -> bool {
+  // This is written such that the fast path is as fast as possible and can be
+  // inlined.
+  if (b->loop.i < b->loop.n) {
+    b->loop.i++;
+    return true;
+  }
+  return loopSlowPath(b);
+}
+
+// Run benchmarks f as a subbenchmark with the given name. It reports
+// whether there were any failures.
+//
+// A subbenchmark is like any other benchmark. A benchmark that calls Run at
+// least once will not be measured itself and will be called once with N=1.
+auto B::Run(ptr<B> b, std::string name, fn<func<>(ptr<B>)> f) -> func<bool> {
+  // Since b has subbenchmarks, we will no longer run it as a benchmark itself.
+  // Release the lock and acquire it on exit to ensure locks stay paired.
+  {
+    auto lock = std::lock_guard{b->common->mu};
+    b->common->hasSub = true;
+  }
+  benchmarkLock.Unlock();
+
+  auto benchName = b->common->name;
+  auto ok = true;
+  auto partial = false;
+  if (b->bstate != nullptr) {
+    std::tie(benchName, ok, partial) = b->bstate->match->fullName(b->common, name);
+  }
+  if (!ok) {
+    co_await benchmarkLock.Lock();
+    co_return true;
+  }
+  auto sub = New<B>();
+  sub->common = New<T>();
+  sub->common->signal = eo::make_chan<bool>();
+  sub->common->name = benchName;
+  sub->common->parent = b->common;
+  sub->common->level = b->common->level + 1;
+  sub->common->chatty = b->common->chatty;
+  sub->common->bench = true;
+  sub->importPath = b->importPath;
+  sub->benchFunc = f;
+  sub->benchTime = b->benchTime;
+  sub->bstate = b->bstate;
+  if (partial) {
+    // Partial name match, like -bench=X/Y matching BenchmarkX.
+    // Only process sub-benchmarks, if any.
+    sub->common->hasSub = true;
+  }
+
+  if (b->common->chatty != nullptr) {
+    std::call_once(labelsOnce, [&] { printLabels(b->importPath); });
+    writeStdout(benchName + "\n");
+  }
+
+  if (co_await run1(sub)) {
+    co_await run(sub);
+  }
+  add(b, sub->result);
+  co_await benchmarkLock.Lock();
+  co_return !sub->common->failed;
+}
+
+// NsPerOp returns the "ns/op" metric.
+auto BenchmarkResult::NsPerOp(BenchmarkResult r) -> int64_t {
+  if (auto [v, ok] = eo::map_get_ok(r.Extra, "ns/op"s); ok) {
+    return static_cast<int64_t>(v);
+  }
+  if (r.N <= 0) {
+    return 0;
+  }
+  return nanoseconds(r.T) / r.N;
+}
+
+// AllocsPerOp returns the "allocs/op" metric,
+// which is calculated as r.MemAllocs / r.N.
+auto BenchmarkResult::AllocsPerOp(BenchmarkResult r) -> int64_t {
+  if (auto [v, ok] = eo::map_get_ok(r.Extra, "allocs/op"s); ok) {
+    return static_cast<int64_t>(v);
+  }
+  if (r.N <= 0) {
+    return 0;
+  }
+  return static_cast<int64_t>(r.MemAllocs) / r.N;
+}
+
+// AllocedBytesPerOp returns the "B/op" metric,
+// which is calculated as r.MemBytes / r.N.
+auto BenchmarkResult::AllocedBytesPerOp(BenchmarkResult r) -> int64_t {
+  if (auto [v, ok] = eo::map_get_ok(r.Extra, "B/op"s); ok) {
+    return static_cast<int64_t>(v);
+  }
+  if (r.N <= 0) {
+    return 0;
+  }
+  return static_cast<int64_t>(r.MemBytes) / r.N;
+}
+
+// String returns a summary of the benchmark results.
+// It follows the benchmark result line format from
+// https://golang.org/design/14313-benchmark-format, not including the
+// benchmark name.
+// Extra metrics override built-in metrics of the same name.
+// String does not include allocs/op or B/op, since those are reported
+// by [BenchmarkResult.MemString].
+auto BenchmarkResult::String(BenchmarkResult r) -> std::string {
+  auto buf = fmt::Sprintf("%8d"s, r.N);
+
+  // Get ns/op as a float.
+  auto [ns, ok] = eo::map_get_ok(r.Extra, "ns/op"s);
+  if (!ok) {
+    ns = static_cast<double>(nanoseconds(r.T)) / static_cast<double>(r.N);
+  }
+  if (ns != 0) {
+    buf += '\t';
+    buf += prettyPrint(ns, "ns/op"s);
+  }
+
+  if (auto mbs = mbPerSec(r); mbs != 0) {
+    buf += fmt::Sprintf("\t%7.2f MB/s"s, mbs);
+  }
+
+  // Print extra metrics that aren't represented in the standard
+  // metrics.
+  auto extraKeys = std::vector<std::string>{};
+  for (auto [k, _eo_range_value] : eo::range(r.Extra)) {
+    if (k == "ns/op" || k == "MB/s" || k == "B/op" || k == "allocs/op") {
+      // Built-in metrics reported elsewhere.
+      continue;
+    }
+    extraKeys.push_back(k);
+  }
+  std::sort(extraKeys.begin(), extraKeys.end());
+  for (const auto& k : extraKeys) {
+    buf += '\t';
+    buf += prettyPrint(eo::map_get(r.Extra, k), k);
+  }
+  return buf;
+}
+
+// MemString returns r.AllocedBytesPerOp and r.AllocsPerOp in the same format as 'go test'.
+auto BenchmarkResult::MemString(BenchmarkResult r) -> std::string {
+  return fmt::Sprintf("%8d B/op\t%8d allocs/op"s, AllocedBytesPerOp(r), AllocsPerOp(r));
+}
+
 // MainStart is meant for use by tests generated by 'go test'.
-auto MainStart(slice<InternalTest> tests) -> ptr<M> {
-  return New<M>(M{.matchString = defaultMatchString, .tests = tests});
+auto MainStart(slice<InternalTest> tests, slice<InternalBenchmark> benchmarks) -> ptr<M> {
+  return New<M>(M{.matchString = defaultMatchString, .tests = tests, .benchmarks = benchmarks});
 }
 
 // Main is an internal function, part of the implementation of the "go test" command.
-auto Main(matchStringFunc matchString, slice<InternalTest> tests, std::nullptr_t, std::nullptr_t) -> func<> {
-  auto m = New<M>(M{.matchString = matchString, .tests = tests});
+auto Main(matchStringFunc matchString,
+  slice<InternalTest> tests,
+  slice<InternalBenchmark> benchmarks,
+  std::nullptr_t) -> func<> {
+  auto m = New<M>(M{.matchString = matchString, .tests = tests, .benchmarks = benchmarks});
   os::Exit(int(co_await M::Run(m)));
 }
 
@@ -939,10 +1805,14 @@ auto M::Run(ptr<M> m) -> func<int64_t> {
   }
 
   auto [testRan, testOk] = co_await runTests(m->matchString, m->tests);
-  if (!testRan) {
+  if (!testRan && testFlags().matchBenchmarks.empty()) {
     std::fputs("testing: warning: no tests to run\n", stderr);
   }
-  if (!testOk) {
+  auto anyFailed = !testOk;
+  if (!anyFailed) {
+    anyFailed = !co_await runBenchmarks(testdeps::ImportPath, m->matchString, m->benchmarks);
+  }
+  if (anyFailed) {
     writeStdout("FAIL\n");
     m->exitCode = 1;
     co_return m->exitCode;
@@ -954,3 +1824,208 @@ auto M::Run(ptr<M> m) -> func<int64_t> {
 }
 
 } // namespace eo::testing
+
+// The memory statistics of the benchmarks: the global operator new, replaced so that it counts its
+// calls and the bytes they request, in shards that keep the threads of goroutines from contending
+// for one counter. A sanitizer replaces operator new itself, so a build with one keeps the
+// sanitizer's and counts with its allocation hook instead, which also sees malloc.
+#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+#  define EO_TESTING_COUNT_ALLOCS 0
+#elif defined(__has_feature)
+#  if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || __has_feature(memory_sanitizer)
+#    define EO_TESTING_COUNT_ALLOCS 0
+#  endif
+#endif
+#ifndef EO_TESTING_COUNT_ALLOCS
+#  define EO_TESTING_COUNT_ALLOCS 1
+#endif
+
+namespace {
+
+struct alignas(64) allocShard {
+  std::atomic<uint64_t> mallocs{0};
+  std::atomic<uint64_t> bytes{0};
+};
+
+constexpr auto allocShardCount = 64U;
+constinit allocShard allocShards[allocShardCount];
+constinit std::atomic<uint32_t> nextAllocShard{0};
+constinit thread_local uint32_t allocShardIndex = allocShardCount;
+
+[[maybe_unused]] void countAlloc(std::size_t size) noexcept {
+  if (allocShardIndex == allocShardCount) {
+    allocShardIndex = nextAllocShard.fetch_add(1, std::memory_order_relaxed) % allocShardCount;
+  }
+  auto& shard = allocShards[allocShardIndex];
+  shard.mallocs.fetch_add(1, std::memory_order_relaxed);
+  shard.bytes.fetch_add(size, std::memory_order_relaxed);
+}
+
+} // namespace
+
+namespace eo::testing {
+namespace {
+
+  auto readMemStats() -> memStats {
+    auto ms = memStats{};
+    for (auto& shard : allocShards) {
+      ms.Mallocs += shard.mallocs.load(std::memory_order_relaxed);
+      ms.TotalAlloc += shard.bytes.load(std::memory_order_relaxed);
+    }
+    return ms;
+  }
+
+} // namespace
+} // namespace eo::testing
+
+#if !EO_TESTING_COUNT_ALLOCS
+
+extern "C" auto __sanitizer_install_malloc_and_free_hooks(void (*malloc_hook)(const volatile void*, std::size_t),
+  void (*free_hook)(const volatile void*)) -> int;
+
+namespace {
+
+[[maybe_unused]] const auto installedAllocHook = __sanitizer_install_malloc_and_free_hooks(
+  [](const volatile void*, std::size_t size) { countAlloc(size); }, [](const volatile void*) {});
+
+} // namespace
+
+#else
+
+namespace {
+
+auto allocate(std::size_t size) -> void* {
+  if (size == 0) {
+    size = 1;
+  }
+  for (;;) {
+    if (auto* p = std::malloc(size)) {
+      countAlloc(size);
+      return p;
+    }
+    auto handler = std::get_new_handler();
+    if (handler == nullptr) {
+      throw std::bad_alloc{};
+    }
+    handler();
+  }
+}
+
+auto allocateAligned(std::size_t size, std::align_val_t align) -> void* {
+  auto alignment = std::max(static_cast<std::size_t>(align), sizeof(void*));
+  if (size == 0) {
+    size = 1;
+  }
+  for (;;) {
+    void* p = nullptr;
+    if (posix_memalign(&p, alignment, size) == 0) {
+      countAlloc(size);
+      return p;
+    }
+    auto handler = std::get_new_handler();
+    if (handler == nullptr) {
+      throw std::bad_alloc{};
+    }
+    handler();
+  }
+}
+
+} // namespace
+
+auto operator new(std::size_t size) -> void* {
+  return allocate(size);
+}
+
+auto operator new[](std::size_t size) -> void* {
+  return allocate(size);
+}
+
+auto operator new(std::size_t size, const std::nothrow_t&) noexcept -> void* {
+  try {
+    return allocate(size);
+  } catch (...) {
+    return nullptr;
+  }
+}
+
+auto operator new[](std::size_t size, const std::nothrow_t&) noexcept -> void* {
+  try {
+    return allocate(size);
+  } catch (...) {
+    return nullptr;
+  }
+}
+
+auto operator new(std::size_t size, std::align_val_t align) -> void* {
+  return allocateAligned(size, align);
+}
+
+auto operator new[](std::size_t size, std::align_val_t align) -> void* {
+  return allocateAligned(size, align);
+}
+
+auto operator new(std::size_t size, std::align_val_t align, const std::nothrow_t&) noexcept -> void* {
+  try {
+    return allocateAligned(size, align);
+  } catch (...) {
+    return nullptr;
+  }
+}
+
+auto operator new[](std::size_t size, std::align_val_t align, const std::nothrow_t&) noexcept -> void* {
+  try {
+    return allocateAligned(size, align);
+  } catch (...) {
+    return nullptr;
+  }
+}
+
+void operator delete(void* p) noexcept {
+  std::free(p);
+}
+
+void operator delete[](void* p) noexcept {
+  std::free(p);
+}
+
+void operator delete(void* p, std::size_t) noexcept {
+  std::free(p);
+}
+
+void operator delete[](void* p, std::size_t) noexcept {
+  std::free(p);
+}
+
+void operator delete(void* p, std::align_val_t) noexcept {
+  std::free(p);
+}
+
+void operator delete[](void* p, std::align_val_t) noexcept {
+  std::free(p);
+}
+
+void operator delete(void* p, std::size_t, std::align_val_t) noexcept {
+  std::free(p);
+}
+
+void operator delete[](void* p, std::size_t, std::align_val_t) noexcept {
+  std::free(p);
+}
+
+void operator delete(void* p, const std::nothrow_t&) noexcept {
+  std::free(p);
+}
+
+void operator delete[](void* p, const std::nothrow_t&) noexcept {
+  std::free(p);
+}
+
+void operator delete(void* p, std::align_val_t, const std::nothrow_t&) noexcept {
+  std::free(p);
+}
+
+void operator delete[](void* p, std::align_val_t, const std::nothrow_t&) noexcept {
+  std::free(p);
+}
+
+#endif
