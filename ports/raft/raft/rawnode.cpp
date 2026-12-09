@@ -1,7 +1,35 @@
 //@L rawnode.go:1
 #include "go.etcd.io/raft/v3/package.h"
 
+#include <utility>
+
 namespace go_etcd_io_raft_v3 {
+
+namespace {
+
+// The Ready checks only inspect the scalar values, including protobuf's zero defaults.
+struct HardStateValues {
+  uint64_t term;
+  uint64_t vote;
+  uint64_t commit;
+
+  auto operator==(const HardStateValues&) const -> bool = default;
+};
+
+auto readHardState(const raft& r) -> HardStateValues {
+  return {r.Term, r.Vote, r.raftLog->committed};
+}
+
+auto readHardState(const ptr<pb::HardState>& state) -> HardStateValues {
+  const auto borrowed = eo::borrow(state);
+  return {pb::HardState::GetTerm(borrowed), pb::HardState::GetVote(borrowed), pb::HardState::GetCommit(borrowed)};
+}
+
+auto hardStateNeedsSync(HardStateValues state, HardStateValues previous) -> bool {
+  return state.vote != previous.vote || state.term != previous.term;
+}
+
+} // namespace
 
 //@doc NewRawNode
 auto NewRawNode(ptr<Config> config) -> func<std::tuple<ptr<RawNode>, error>> {
@@ -63,18 +91,20 @@ auto RawNode::ApplyConfChange(ptr<RawNode> rn, pb::ConfChangeI cc) -> func<ptr<p
 //@doc RawNode.Step
 auto RawNode::Step(ptr<RawNode> rn, ptr<pb::Message> m) -> func<error> {
   //@L rawnode.go:117
-  if (IsLocalMsg(pb::Message::GetType(m)) && !IsLocalMsgTarget(pb::Message::GetFrom(m))) {
+  // The getters use the receiver only for the duration of each call.
+  const auto borrowed = eo::borrow(m);
+  if (IsLocalMsg(pb::Message::GetType(borrowed)) && !IsLocalMsgTarget(pb::Message::GetFrom(borrowed))) {
     co_return ErrStepLocalMsg;
   }
-  auto _eo_call_0 = IsResponseMsg(pb::Message::GetType(m)) && !IsLocalMsgTarget(pb::Message::GetFrom(m));
+  auto _eo_call_0 = IsResponseMsg(pb::Message::GetType(borrowed)) && !IsLocalMsgTarget(pb::Message::GetFrom(borrowed));
   if (_eo_call_0) {
-    auto _eo_call_1 = pb::Message::GetFrom(m);
+    auto _eo_call_1 = pb::Message::GetFrom(borrowed);
     _eo_call_0 = eo::map_get(rn->raft->trk.Progress, _eo_call_1) == nullptr;
   }
   if (_eo_call_0) {
     co_return ErrStepPeerNotFound;
   }
-  co_return co_await _eo_package::raft::Step(rn->raft, m);
+  co_return co_await _eo_package::raft::Step(rn->raft, std::move(m));
 }
 
 //@doc RawNode.Ready
@@ -98,8 +128,10 @@ auto RawNode::readyWithoutAccept(ptr<RawNode> rn) -> func<_eo_package::Ready> {
     auto escapingSoftSt = New<SoftState>(softSt);
     rd.SoftState = escapingSoftSt;
   }
-  if (auto hardSt = _eo_package::raft::hardState(r); !isHardStateEqual(hardSt, rn->prevHardSt)) {
-    rd.HardState = hardSt;
+  const auto hardState = readHardState(*r);
+  const auto previousHardState = readHardState(rn->prevHardSt);
+  if (hardState != previousHardState) {
+    rd.HardState = _eo_package::raft::hardState(r);
   }
   if (raftLog::hasNextUnstableSnapshot(r->raftLog)) {
     rd.Snapshot = raftLog::nextUnstableSnapshot(r->raftLog);
@@ -107,8 +139,7 @@ auto RawNode::readyWithoutAccept(ptr<RawNode> rn) -> func<_eo_package::Ready> {
   if (eo::len(r->readStates) != 0) {
     rd.ReadStates = r->readStates;
   }
-  auto _eo_call_0 = _eo_package::raft::hardState(r);
-  rd.MustSync = MustSync(_eo_call_0, rn->prevHardSt, eo::len(rd.Entries));
+  rd.MustSync = eo::len(rd.Entries) != 0 || hardStateNeedsSync(hardState, previousHardState);
 
   if (rn->asyncStorageWrites) {
     //@L rawnode.go:164
@@ -135,19 +166,7 @@ auto RawNode::readyWithoutAccept(ptr<RawNode> rn) -> func<_eo_package::Ready> {
 //@doc MustSync
 auto MustSync(ptr<pb::HardState> st, ptr<pb::HardState> prevst, int64_t entsnum) -> bool {
   //@L rawnode.go:192
-  auto _eo_call_0 = entsnum != 0;
-  if (!_eo_call_0) {
-    auto _eo_call_1 = pb::HardState::GetVote(st);
-    auto _eo_call_2 = pb::HardState::GetVote(prevst);
-    _eo_call_0 = _eo_call_1 != _eo_call_2;
-  }
-  auto _eo_call_3 = _eo_call_0;
-  if (!_eo_call_3) {
-    auto _eo_call_4 = pb::HardState::GetTerm(st);
-    auto _eo_call_5 = pb::HardState::GetTerm(prevst);
-    _eo_call_3 = _eo_call_4 != _eo_call_5;
-  }
-  return _eo_call_3;
+  return entsnum != 0 || hardStateNeedsSync(readHardState(st), readHardState(prevst));
 }
 
 auto needStorageAppendMsg(ptr<raft> r, Ready rd) -> bool {
@@ -294,22 +313,23 @@ auto RawNode::applyUnstableEntries(ptr<RawNode> rn) -> bool {
 
 //@doc RawNode.HasReady
 auto RawNode::HasReady(ptr<RawNode> rn) -> bool {
-  auto r = rn->raft;
-  if (auto softSt = _eo_package::raft::softState(r); !SoftState::equal(ref(softSt), rn->prevSoftSt)) {
+  const auto r = eo::borrow(rn->raft);
+  if (auto softSt = _eo_package::raft::softState(r); !SoftState::equal(ref(softSt), eo::borrow(rn->prevSoftSt))) {
     return true;
   }
-  if (auto hardSt = _eo_package::raft::hardState(r);
-      !IsEmptyHardState(hardSt) && !isHardStateEqual(hardSt, rn->prevHardSt)) {
+  if (const auto hardState = readHardState(*r);
+    hardState != readHardState(emptyState) && hardState != readHardState(rn->prevHardSt)) {
     return true;
   }
-  if (raftLog::hasNextUnstableSnapshot(r->raftLog)) {
+  const auto log = eo::borrow(r->raftLog);
+  if (raftLog::hasNextUnstableSnapshot(log)) {
     return true;
   }
   if (eo::len(r->msgs) > 0 || eo::len(r->msgsAfterAppend) > 0) {
     return true;
   }
-  if (raftLog::hasNextUnstableEnts(r->raftLog) ||
-    raftLog::hasNextCommittedEnts(r->raftLog, RawNode::applyUnstableEntries(rn))) {
+  if (raftLog::hasNextUnstableEnts(log) ||
+    raftLog::hasNextCommittedEnts(log, RawNode::applyUnstableEntries(eo::borrow(rn)))) {
     return true;
   }
   if (eo::len(r->readStates) != 0) {

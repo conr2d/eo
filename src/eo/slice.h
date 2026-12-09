@@ -136,8 +136,13 @@ public:
   }
 
   // s[low:high:max], with the bounds already checked.
-  auto view(int64_t low, int64_t high, int64_t max) const -> slice {
+  auto view(int64_t low, int64_t high, int64_t max) const& -> slice {
     return slice{ptr<T>{data_, data() + low}, high - low, max - low};
+  }
+
+  auto view(int64_t low, int64_t high, int64_t max) && -> slice {
+    auto* first = data() + low;
+    return slice{ptr<T>{std::move(data_), first}, high - low, max - low};
   }
 
   // A slice of n elements starting at first, the first element of an array that first's owner keeps
@@ -300,7 +305,7 @@ namespace detail {
     auto len = s.size();
     auto new_len = len + n;
     if (new_len <= s.capacity()) {
-      auto out = s.view(0, new_len, s.capacity());
+      auto out = std::move(s).view(0, new_len, s.capacity());
       copy(out.data() + len);
       return out;
     }

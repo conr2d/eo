@@ -70,6 +70,19 @@ ctest --test-dir build -j 8 --output-on-failure
 Go 1.26 must be on `PATH` for the tests. `-DEO_DIR=<path>` builds against another Eo checkout. A compile
 job takes up to about 4 GB of memory.
 
+### Ownership pass experiment
+
+Configure with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` and use a compatible `clang-query`:
+
+```sh
+python3 tools/optimize_ownership.py --build-dir build raft/node.cpp raft/raft.cpp
+```
+
+The pass emits a diff for directly resolved scalar protobuf getters and simple tail calls. It checks
+getter bodies in the generated sources and uses the C++ AST to identify copies. Pass `--apply` to
+write the changes. Run the same Go and C++ parity tests after applying the pass to a translated
+checkout.
+
 ## License
 
 The translation is a derivative of etcd raft, so this directory is licensed under the

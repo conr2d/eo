@@ -6,13 +6,14 @@
 #include <eo/go.h>
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <mutex>
 #include <numeric>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <tuple>
-#include <vector>
 
 namespace eo {
 
@@ -62,8 +63,8 @@ private:
     }
   }
 
-  auto randomized_indices() -> std::vector<size_t> {
-    std::vector<size_t> indices(sizeof...(Ts) + 1);
+  auto randomized_indices() -> std::array<size_t, sizeof...(Ts) + 1> {
+    std::array<size_t, sizeof...(Ts) + 1> indices;
     std::iota(indices.begin(), indices.end(), 0);
     for (size_t i = indices.size(); i > 1; --i) {
       auto j = static_cast<size_t>(math::rand::Int63n(i));
@@ -139,18 +140,20 @@ private:
   // completes its case, and the others can no longer complete theirs, so the select removes them
   // from their queues when it resumes.
   auto wait_queued() -> boost::asio::awaitable<int> {
-    auto mutexes = std::vector<std::mutex*>{};
+    auto mutexes = std::array<std::mutex*, sizeof...(Ts) + 1>{};
+    size_t mutexCount = 0;
     for_each_case([&](auto& c) {
       if (auto* m = c.state_mutex()) {
-        mutexes.push_back(m);
+        mutexes[mutexCount++] = m;
       }
     });
-    if (mutexes.empty()) {
+    if (mutexCount == 0) {
       // Every case is a nil channel: the select blocks forever.
       co_await detail::wait_forever();
     }
-    std::sort(mutexes.begin(), mutexes.end(), std::less<>{});
-    mutexes.erase(std::unique(mutexes.begin(), mutexes.end()), mutexes.end());
+    auto end = mutexes.begin() + mutexCount;
+    std::sort(mutexes.begin(), end, std::less<>{});
+    mutexCount = static_cast<size_t>(std::unique(mutexes.begin(), end) - mutexes.begin());
 
     auto token = detail::wait_token{};
     auto chosen_now = false;
@@ -159,8 +162,9 @@ private:
       // and resume this coroutine on another thread. So the arm unlocks from its own copy of the
       // list, and completes the token itself only as its last action.
       auto locked = mutexes;
+      auto locks = std::span{locked}.first(mutexCount);
       auto order = randomized_indices();
-      for (auto* m : locked) {
+      for (auto* m : locks) {
         m->lock();
       }
       // Nothing from here to the unlocks throws: the channel core is noexcept (see chan_state).
@@ -177,7 +181,7 @@ private:
         auto index = 0;
         for_each_case([&](auto& c) { c.enqueue_locked(&token, index++); });
       }
-      for (auto it = locked.rbegin(); it != locked.rend(); ++it) {
+      for (auto it = locks.rbegin(); it != locks.rend(); ++it) {
         (*it)->unlock();
       }
       if (ready) {

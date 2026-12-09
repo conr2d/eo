@@ -46,6 +46,13 @@ inline auto Size(Message m) -> int64_t {
   return m.ProtoReflect()._eo_size();
 }
 
+// A generated message already has the exact fast-path method selected by ProtoReflect.
+template<typename T>
+  requires requires(ptr<T> m) { T::_eo_proto_size(m); }
+auto Size(const ptr<T>& m) -> int64_t {
+  return m != nullptr ? T::_eo_proto_size(eo::borrow(m)) : 0;
+}
+
 // Marshal returns the wire-format encoding of m.
 inline auto Marshal(Message m) -> std::tuple<slice<uint8_t>, error> {
   // Treat nil message interface as an empty message; nothing to output.
@@ -89,6 +96,18 @@ inline auto Clone(Message m) -> Message {
   auto dst = src.New();
   dst._eo_merge(src);
   return dst.Interface();
+}
+
+// CloneOf for generated messages uses the same merge method as the reflective path.
+template<typename T>
+  requires requires(ptr<T> m) { T::_eo_proto_merge(m, m); }
+auto CloneOf(const ptr<T>& source) -> ptr<T> {
+  if (source == nullptr) {
+    return nullptr;
+  }
+  auto copy = eo::New<T>();
+  T::_eo_proto_merge(eo::borrow(copy), eo::borrow(source));
+  return copy;
 }
 
 // Equal reports whether two messages are equal, as Go's Equal does for generated messages.

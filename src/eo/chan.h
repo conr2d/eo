@@ -7,7 +7,7 @@
 #include <boost/asio/any_completion_handler.hpp>
 #include <boost/asio/any_io_executor.hpp>
 #include <boost/asio/async_result.hpp>
-#include <boost/asio/post.hpp>
+#include <boost/asio/defer.hpp>
 #include <boost/asio/steady_timer.hpp>
 #include <boost/asio/this_coro.hpp>
 
@@ -15,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
-#include <list>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -66,7 +65,8 @@ namespace detail {
     // Resumes the goroutine with case `index`. Called once, by the operation that claimed it.
     void complete(int i) noexcept {
       index = i;
-      boost::asio::post(std::move(executor), [h = std::move(handler)]() mutable { std::move(h)(); });
+      // Queue a continuation without running the coroutine inline under a channel lock.
+      boost::asio::defer(std::move(executor), [h = std::move(handler)]() mutable { std::move(h)(); });
     }
   };
 
@@ -90,7 +90,8 @@ namespace detail {
     int index = 0;
     std::optional<T> value;
     bool queued = false;
-    typename std::list<recv_waiter*>::iterator pos;
+    recv_waiter* prev = nullptr;
+    recv_waiter* next = nullptr;
   };
 
   // A blocked send of `*value`. A receiver takes the value, or close sets `closed`, after claiming
@@ -102,7 +103,56 @@ namespace detail {
     T* value = nullptr;
     bool closed = false;
     bool queued = false;
-    typename std::list<send_waiter*>::iterator pos;
+    send_waiter* prev = nullptr;
+    send_waiter* next = nullptr;
+  };
+
+  // Waiters already live in their suspended coroutines. Keep the FIFO links in those waiters.
+  // All operations on this queue run under the channel's mutex.
+  template<typename W>
+  class wait_queue {
+  public:
+    auto empty() const noexcept -> bool { return head_ == nullptr; }
+
+    void push(W& w) noexcept {
+      w.prev = tail_;
+      if (tail_) {
+        tail_->next = &w;
+      } else {
+        head_ = &w;
+      }
+      tail_ = &w;
+      w.queued = true;
+    }
+
+    void erase(W& w) noexcept {
+      if (!w.queued) {
+        return;
+      }
+      if (w.prev) {
+        w.prev->next = w.next;
+      } else {
+        head_ = w.next;
+      }
+      if (w.next) {
+        w.next->prev = w.prev;
+      } else {
+        tail_ = w.prev;
+      }
+      w.prev = nullptr;
+      w.next = nullptr;
+      w.queued = false;
+    }
+
+    auto pop() noexcept -> W* {
+      auto* w = head_;
+      erase(*w);
+      return w;
+    }
+
+  private:
+    W* head_ = nullptr;
+    W* tail_ = nullptr;
   };
 
   enum class send_status {
@@ -135,15 +185,15 @@ namespace detail {
         return send_status::closed;
       }
       while (!recvq_.empty()) {
-        auto* w = pop(recvq_);
+        auto* w = recvq_.pop();
         if (w->token->claim()) {
           w->value.emplace(std::move(value));
           w->token->complete(w->index);
           return send_status::done;
         }
       }
-      if (buffer_.size() < capacity_) {
-        buffer_.push_back(std::move(value));
+      if (buffered_locked() < capacity_) {
+        push_buffered(std::move(value));
         return send_status::done;
       }
       return send_status::blocked;
@@ -152,13 +202,12 @@ namespace detail {
     // A value and true, the zero value and false once the channel is closed and drained, or nullopt
     // when a receive would block. A value from a full buffer makes room for a blocked sender.
     auto recv_locked() noexcept -> std::optional<std::pair<T, bool>> {
-      if (!buffer_.empty()) {
-        auto value = std::move(buffer_.front());
-        buffer_.pop_front();
+      if (buffered_locked() != 0) {
+        auto value = pop_buffered();
         while (!sendq_.empty()) {
-          auto* w = pop(sendq_);
+          auto* w = sendq_.pop();
           if (w->token->claim()) {
-            buffer_.push_back(std::move(*w->value));
+            push_buffered(std::move(*w->value));
             w->token->complete(w->index);
             break;
           }
@@ -166,7 +215,7 @@ namespace detail {
         return std::pair<T, bool>{std::move(value), true};
       }
       while (!sendq_.empty()) {
-        auto* w = pop(sendq_);
+        auto* w = sendq_.pop();
         if (w->token->claim()) {
           auto value = std::move(*w->value);
           w->token->complete(w->index);
@@ -187,13 +236,13 @@ namespace detail {
       }
       closed_ = true;
       while (!recvq_.empty()) {
-        auto* w = pop(recvq_);
+        auto* w = recvq_.pop();
         if (w->token->claim()) {
           w->token->complete(w->index);
         }
       }
       while (!sendq_.empty()) {
-        auto* w = pop(sendq_);
+        auto* w = sendq_.pop();
         if (w->token->claim()) {
           w->closed = true;
           w->token->complete(w->index);
@@ -203,26 +252,21 @@ namespace detail {
     }
 
     void enqueue_locked(recv_waiter<T>& w) noexcept {
-      w.pos = recvq_.insert(recvq_.end(), &w);
-      w.queued = true;
+      recvq_.push(w);
     }
 
     void enqueue_locked(send_waiter<T>& w) noexcept {
-      w.pos = sendq_.insert(sendq_.end(), &w);
-      w.queued = true;
+      sendq_.push(w);
     }
 
     // Removes a waiter that is still queued, as a select does for the cases it did not choose.
     template<typename W>
     void dequeue(W& w) {
       std::lock_guard lock(mu);
-      if (w.queued) {
-        if constexpr (std::is_same_v<W, recv_waiter<T>>) {
-          recvq_.erase(w.pos);
-        } else {
-          sendq_.erase(w.pos);
-        }
-        w.queued = false;
+      if constexpr (std::is_same_v<W, recv_waiter<T>>) {
+        recvq_.erase(w);
+      } else {
+        sendq_.erase(w);
       }
     }
 
@@ -231,23 +275,50 @@ namespace detail {
     }
 
     auto buffered_locked() const -> std::size_t {
-      return buffer_.size();
+      if constexpr (single_slot_fits) {
+        if (capacity_ == 1) {
+          return single_.has_value();
+        }
+      }
+      return buffer_ ? buffer_->size() : 0;
     }
 
   private:
-    template<typename W>
-    static auto pop(std::list<W*>& queue) -> W* {
-      auto* w = queue.front();
-      queue.pop_front();
-      w->queued = false;
-      return w;
+    static constexpr bool single_slot_fits = sizeof(std::optional<T>) <= sizeof(std::deque<T>);
+
+    void push_buffered(T&& value) {
+      if constexpr (single_slot_fits) {
+        if (capacity_ == 1) {
+          single_.emplace(std::move(value));
+          return;
+        }
+      }
+      if (!buffer_) {
+        buffer_.emplace();
+      }
+      buffer_->push_back(std::move(value));
+    }
+
+    auto pop_buffered() -> T {
+      if constexpr (single_slot_fits) {
+        if (capacity_ == 1) {
+          auto value = std::move(*single_);
+          single_.reset();
+          return value;
+        }
+      }
+      auto value = std::move(buffer_->front());
+      buffer_->pop_front();
+      return value;
     }
 
     std::size_t capacity_;
     bool closed_ = false;
-    std::deque<T> buffer_;
-    std::list<recv_waiter<T>*> recvq_;
-    std::list<send_waiter<T>*> sendq_;
+    // A one-element buffer can live in the channel itself. Other buffers allocate on first use.
+    [[no_unique_address]] std::conditional_t<single_slot_fits, std::optional<T>, std::monostate> single_;
+    std::optional<std::deque<T>> buffer_;
+    wait_queue<recv_waiter<T>> recvq_;
+    wait_queue<send_waiter<T>> sendq_;
   };
 
   // v, ok := <-c on a channel that is not nil.
@@ -291,6 +362,12 @@ struct send_t;
 template<typename T>
 struct recv_t;
 
+template<typename T>
+struct send_case_t;
+
+template<typename T>
+struct recv_case_t;
+
 template<typename T = std::monostate>
 class chan {
 public:
@@ -330,6 +407,16 @@ public:
     op.c = impl;
     op = recv_t<T>::receive(impl);
     return op;
+  }
+
+  // Select owns its case operands and handles suspension itself.
+  template<typename U>
+  auto send_case(U&& message) const -> send_case_t<T> {
+    return {.c = impl, .value = T{std::forward<U>(message)}};
+  }
+
+  auto recv_case() const -> recv_case_t<T> {
+    return {.c = impl};
   }
 
   // cap(ch). Not a translation form: eo::cap(ch) is.
@@ -483,61 +570,13 @@ inline constexpr detail::make_chan_fn<T> make_chan{};
 inline constexpr detail::recv_ok_fn recv_ok{};
 
 template<typename T>
-struct send_t : public boost::asio::awaitable<bool> {
-private:
-  using super = boost::asio::awaitable<bool>;
-
-public:
-  using super::super;
-
-  auto& operator=(super&& other) {
-    *static_cast<super*>(this) = std::forward<super>(other);
-    return *this;
-  }
-
+struct send_case_t {
   std::shared_ptr<detail::chan_state<T>> c;
   T value;
   // The send completed, or found the channel closed, which commit() reports as a panic.
   bool sent = false;
   bool closed = false;
   detail::send_waiter<T> waiter;
-
-  // The awaitable of a send statement: it owns copies of the channel and the value.
-  static auto send(std::shared_ptr<detail::chan_state<T>> c, T value) -> boost::asio::awaitable<bool> {
-    if (!c) {
-      co_await detail::wait_forever();
-      co_return false;
-    }
-    {
-      std::unique_lock lock(c->mu);
-      auto status = c->send_locked(value);
-      lock.unlock();
-      if (status == detail::send_status::done) {
-        co_return true;
-      }
-      if (status == detail::send_status::closed) {
-        detail::panic_send_on_closed_channel();
-      }
-    }
-    auto token = detail::wait_token{};
-    auto waiter = detail::send_waiter<T>{&token, 0, &value};
-    co_await detail::suspend(token, [&] {
-      std::unique_lock lock(c->mu);
-      auto status = c->send_locked(value);
-      if (status == detail::send_status::blocked) {
-        c->enqueue_locked(waiter);
-        return;
-      }
-      waiter.closed = status == detail::send_status::closed;
-      lock.unlock();
-      token.claim();
-      token.complete(0);
-    });
-    if (waiter.closed) {
-      detail::panic_send_on_closed_channel();
-    }
-    co_return true;
-  }
 
   // Sends without waiting, for a select that polls its cases. A closed channel makes the case
   // ready: choosing it panics.
@@ -603,9 +642,9 @@ public:
 };
 
 template<typename T>
-struct recv_t : public boost::asio::awaitable<T> {
+struct send_t : public boost::asio::awaitable<bool>, public send_case_t<T> {
 private:
-  using super = boost::asio::awaitable<T>;
+  using super = boost::asio::awaitable<bool>;
 
 public:
   using super::super;
@@ -615,20 +654,49 @@ public:
     return *this;
   }
 
+  // The awaitable of a send statement: it owns copies of the channel and the value.
+  static auto send(std::shared_ptr<detail::chan_state<T>> c, T value) -> boost::asio::awaitable<bool> {
+    if (!c) {
+      co_await detail::wait_forever();
+      co_return false;
+    }
+    {
+      std::unique_lock lock(c->mu);
+      auto status = c->send_locked(value);
+      lock.unlock();
+      if (status == detail::send_status::done) {
+        co_return true;
+      }
+      if (status == detail::send_status::closed) {
+        detail::panic_send_on_closed_channel();
+      }
+    }
+    auto token = detail::wait_token{};
+    auto waiter = detail::send_waiter<T>{&token, 0, &value};
+    co_await detail::suspend(token, [&] {
+      std::unique_lock lock(c->mu);
+      auto status = c->send_locked(value);
+      if (status == detail::send_status::blocked) {
+        c->enqueue_locked(waiter);
+        return;
+      }
+      waiter.closed = status == detail::send_status::closed;
+      lock.unlock();
+      token.claim();
+      token.complete(0);
+    });
+    if (waiter.closed) {
+      detail::panic_send_on_closed_channel();
+    }
+    co_return true;
+  }
+};
+
+template<typename T>
+struct recv_case_t {
   std::shared_ptr<detail::chan_state<T>> c;
   std::optional<std::pair<T, bool>> processed;
   detail::recv_waiter<T> waiter;
-
-  // The awaitable of a receive expression: the value, or the zero value once the channel is closed
-  // and drained. It owns a copy of the channel.
-  static auto receive(std::shared_ptr<detail::chan_state<T>> c) -> boost::asio::awaitable<T> {
-    if (!c) {
-      co_await detail::wait_forever();
-      co_return T{};
-    }
-    auto result = co_await detail::receive_from<T>(std::move(c));
-    co_return std::move(result.first);
-  }
 
   // Receives without waiting, into `processed`, for a select that polls its cases.
   auto ready() -> bool {
@@ -690,6 +758,31 @@ public:
 
   auto get() -> T {
     return get2().first;
+  }
+};
+
+template<typename T>
+struct recv_t : public boost::asio::awaitable<T>, public recv_case_t<T> {
+private:
+  using super = boost::asio::awaitable<T>;
+
+public:
+  using super::super;
+
+  auto& operator=(super&& other) {
+    *static_cast<super*>(this) = std::forward<super>(other);
+    return *this;
+  }
+
+  // The awaitable of a receive expression: the value, or the zero value once the channel is closed
+  // and drained. It owns a copy of the channel.
+  static auto receive(std::shared_ptr<detail::chan_state<T>> c) -> boost::asio::awaitable<T> {
+    if (!c) {
+      co_await detail::wait_forever();
+      co_return T{};
+    }
+    auto result = co_await detail::receive_from<T>(std::move(c));
+    co_return std::move(result.first);
   }
 };
 

@@ -156,6 +156,9 @@ public:
   template<typename U>
   ptr(const ptr<U>& owner, T* target) noexcept: p_(owner.p_, target) {}
 
+  template<typename U>
+  ptr(ptr<U>&& owner, T* target) noexcept: p_(std::move(owner.p_), target) {}
+
   // &s[i]: a pointer to an element of the backing array of s, keeping that whole array alive.
   template<typename U>
   ptr(const slice<U>& owner, T* target) noexcept: p_(owner.data_.p_, target) {}
@@ -233,6 +236,12 @@ namespace detail {
 // could outlive it. A function object, like the string helpers (see <eo/string.h>), so that ref(x) of
 // a std::string or a std::array does not also find std::ref by argument-dependent lookup.
 inline constexpr detail::ref_fn ref{};
+
+// Copies the address without sharing ownership. The owner must outlive every use of the result.
+template<typename T>
+auto borrow(const ptr<T>& owner) noexcept -> ptr<T> {
+  return owner != nullptr ? ref(*owner.get()) : nullptr;
+}
 
 namespace detail {
 

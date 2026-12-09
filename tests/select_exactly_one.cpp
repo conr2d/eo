@@ -44,7 +44,7 @@ auto send_all(eo::chan<int> ch, int first, int count) -> eo::func<> {
 auto receive_all(eo::chan<int> a, eo::chan<int> b, eo::chan<int> never) -> eo::func<std::vector<int>> {
   auto seen = std::vector<int>(2 * rounds, 0);
   for (auto i = 0; i < 2 * rounds; i++) {
-    switch (auto select = eo::Select{*a, *b, *never}; co_await select.index()) {
+    switch (auto select = eo::Select{a.recv_case(), b.recv_case(), never.recv_case()}; co_await select.index()) {
     case 0:
       seen.at(select.recv<0>())++;
       break;
@@ -82,7 +82,7 @@ void test_losing_receive_takes_nothing() {
 auto send_with_select(eo::chan<int> a, eo::chan<int> b) -> eo::func<std::vector<int>> {
   auto chosen = std::vector<int>(2, 0);
   for (auto i = 0; i < 2 * rounds; i++) {
-    auto index = co_await eo::Select{a << i, b << i}.index();
+    auto index = co_await eo::Select{a.send_case(i), b.send_case(i)}.index();
     chosen.at(index)++;
   }
   a.close();
@@ -130,7 +130,31 @@ void test_losing_send_sends_nothing() {
   pool.join();
 }
 
+auto receive_from_duplicate_cases(eo::chan<int> ch, std::promise<void>& started) -> eo::func<int> {
+  auto select = eo::Select{ch.recv_case(), eo::chan<int>{}.recv_case(), ch.recv_case()};
+  started.set_value();
+  auto index = co_await select.index();
+  check(index == 0 || index == 2, "the nil case should not be chosen");
+  co_return index == 0 ? select.recv<0>() : select.recv<2>();
+}
+
+void test_duplicate_channel_cases() {
+  asio::thread_pool pool(1);
+  eo::chan<int> ch{pool.get_executor()};
+  std::promise<void> started;
+  auto waiting = started.get_future();
+  auto received = asio::co_spawn(pool, receive_from_duplicate_cases(ch, started), asio::use_future);
+  wait_for(waiting, "the select should start");
+  auto sent = asio::co_spawn(pool, send_all(ch, 42, 1), asio::use_future);
+  check(received.wait_for(std::chrono::seconds(30)) == std::future_status::ready,
+    "selecting the same channel twice should not deadlock");
+  check(received.get() == 42, "the chosen case should receive the sent value");
+  wait_for(sent, "the sender should finish");
+  pool.join();
+}
+
 int main() {
+  test_duplicate_channel_cases();
   for (auto i = 0; i < 5; i++) {
     test_losing_receive_takes_nothing();
     test_losing_send_sends_nothing();

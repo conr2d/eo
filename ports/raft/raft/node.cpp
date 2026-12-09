@@ -235,7 +235,8 @@ auto node::run(ptr<node> n) -> func<> {
     }
 
     switch (
-      auto select = Select{*propc, *n->recvc, *n->confc, *n->tickc, readyc << rd, *advancec, *n->status, *n->stop};
+      auto select = Select{propc.recv_case(), n->recvc.recv_case(), n->confc.recv_case(), n->tickc.recv_case(),
+        readyc.send_case(rd), advancec.recv_case(), n->status.recv_case(), n->stop.recv_case()};
       co_await select.index()) {
     // TODO: maybe buffer the config propose if there exists one (the way
     // described in raft dissertation)
@@ -432,7 +433,8 @@ auto node::stepWithWaitOption(ptr<node> n, context::Context ctx, ptr<pb::Message
   if (wait) {
     pm.result = eo::make_chan<error>(1);
   }
-  switch (auto select = Select{ch << pm, *ctx.Done(), *n->done}; co_await select.index()) {
+  switch (auto select = Select{ch.send_case(pm), ctx.Done().recv_case(), n->done.recv_case()};
+    co_await select.index()) {
   case 0: {
     if (!wait) {
       co_return nullptr;
@@ -446,7 +448,8 @@ auto node::stepWithWaitOption(ptr<node> n, context::Context ctx, ptr<pb::Message
     co_return ErrStopped;
   }
   }
-  switch (auto select = Select{*pm.result, *ctx.Done(), *n->done}; co_await select.index()) {
+  switch (auto select = Select{pm.result.recv_case(), ctx.Done().recv_case(), n->done.recv_case()};
+    co_await select.index()) {
   case 0: {
     auto err = select.recv<0>();
     if (err != nullptr) {
@@ -469,7 +472,7 @@ auto node::Ready(ptr<node> n) -> chan<_eo_package::Ready> {
 }
 
 auto node::Advance(ptr<node> n) -> func<> {
-  switch (auto select = Select{n->advancec << empty_struct{}, *n->done}; co_await select.index()) {
+  switch (auto select = Select{n->advancec.send_case(empty_struct{}), n->done.recv_case()}; co_await select.index()) {
   case 0: {
     break;
   }

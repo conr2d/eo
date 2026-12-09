@@ -16,7 +16,7 @@ void incr(ptr<int64_t> p) {
 func<> eo_main() {
   auto a = newCounter();
   auto b = newCounter();
-  incr(a);
+  incr(eo::borrow(a));
   incr(a);
   incr(b);
   fmt::Println(*a, *b, a == b);

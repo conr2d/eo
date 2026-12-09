@@ -1,6 +1,8 @@
 //@L storage.go:1
 #include "go.etcd.io/raft/v3/package.h"
 
+#include <utility>
+
 namespace go_etcd_io_raft_v3 {
 
 auto Storage::InitialState() const -> std::tuple<ptr<pb::HardState>, ptr<pb::ConfState>, error> {
@@ -346,7 +348,7 @@ auto MemoryStorage::Append(ptr<MemoryStorage> ms, slice<ptr<pb::Entry>> entries)
     eo_defer([=] { _eo_defer_receiver_0->Unlock(); });
 
     auto first = MemoryStorage::firstIndex(ms);
-    auto _eo_call_0 = pb::Entry::GetIndex(eo::at(entries, 0));
+    auto _eo_call_0 = pb::Entry::GetIndex(eo::borrow(eo::at(entries, 0)));
     auto last = _eo_call_0 + uint64_t(eo::len(entries)) - 1;
 
     //@L storage.go:304
@@ -356,19 +358,18 @@ auto MemoryStorage::Append(ptr<MemoryStorage> ms, slice<ptr<pb::Entry>> entries)
       co_return _eo_result_0;
     }
     //@L storage.go:308
-    if (first > pb::Entry::GetIndex(eo::at(entries, 0))) {
-      auto _eo_call_1 = pb::Entry::GetIndex(eo::at(entries, 0));
-      entries = eo::subslice(entries, first - _eo_call_1);
+    if (first > _eo_call_0) {
+      entries = eo::subslice(entries, first - _eo_call_0);
     }
 
-    auto _eo_call_2 = pb::Entry::GetIndex(eo::at(entries, 0));
-    auto _eo_call_3 = pb::Entry::GetIndex(eo::at(ms->ents, 0));
+    auto _eo_call_2 = pb::Entry::GetIndex(eo::borrow(eo::at(entries, 0)));
+    auto _eo_call_3 = pb::Entry::GetIndex(eo::borrow(eo::at(ms->ents, 0)));
     auto offset = _eo_call_2 - _eo_call_3;
     if (uint64_t(eo::len(ms->ents)) > offset) {
       //@L storage.go:316
-      ms->ents = eo::append_slice(eo::subslice(ms->ents, 0, offset, offset), entries);
+      ms->ents = eo::append_slice(eo::subslice(ms->ents, 0, offset, offset), std::move(entries));
     } else if (uint64_t(eo::len(ms->ents)) == offset) {
-      ms->ents = eo::append_slice(ms->ents, entries);
+      ms->ents = eo::append_slice(ms->ents, std::move(entries));
     } else {
       auto _eo_call_4 = getLogger();
       auto _eo_call_5 = MemoryStorage::lastIndex(ms);

@@ -562,6 +562,14 @@ func testEdges() {
 	in[2] = 0x42
 	emit(fmt.Sprintf("copy and reset: %s %s", errText(err4), dump(e2)))
 
+	cloneSource := &raftpb.Entry{}
+	cloneErr := proto.Unmarshal([]byte{0x10, 0, 0x22, 1, 0x41, 0xa0, 0x01, 0x01}, cloneSource)
+	cloned := proto.CloneOf(cloneSource)
+	*cloneSource.Term = 7
+	cloneSource.Data[0] = 0x42
+	cloneSource.ProtoReflect().GetUnknown()[2] = 2
+	emit(fmt.Sprintf("CloneOf: %s %s nil=%v", errText(cloneErr), marshalText(cloned), proto.CloneOf(nilEntry) == nil))
+
 	// Unknown fields compare by field number, in order within each number.
 	u1 := &raftpb.Entry{}
 	u2 := &raftpb.Entry{}

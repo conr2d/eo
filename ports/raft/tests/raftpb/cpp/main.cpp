@@ -599,6 +599,14 @@ void testEdges() {
   eo::at(in, 2) = 0x42;
   emit(fmt::Sprintf("copy and reset: %s %s"s, errText(err4), dump(e2)));
 
+  auto cloneSource = New<raftpb::Entry>();
+  auto cloneErr = proto::Unmarshal(slice<uint8_t>::of({0x10, 0, 0x22, 1, 0x41, 0xa0, 0x01, 0x01}), cloneSource);
+  auto cloned = proto::CloneOf(cloneSource);
+  *cloneSource->Term = 7;
+  eo::at(cloneSource->Data, 0) = 0x42;
+  eo::at(cloneSource->unknownFields, 2) = 2;
+  emit(fmt::Sprintf("CloneOf: %s %s nil=%v"s, errText(cloneErr), marshalText(cloned), proto::CloneOf(nilEntry) == nullptr));
+
   // Unknown fields compare by field number, in order within each number.
   auto u1 = New<raftpb::Entry>(raftpb::Entry{});
   auto u2 = New<raftpb::Entry>(raftpb::Entry{});
