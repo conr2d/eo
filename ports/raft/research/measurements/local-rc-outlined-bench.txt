@@ -1,0 +1,45 @@
+1 BenchmarkRawNode/single-voter go 2007.0 ns/op [1997.0, 2048.0]
+1 BenchmarkRawNode/single-voter prior 5331.5 ns/op [5314.0, 5403.0]
+1 BenchmarkRawNode/single-voter outlined-off 5592.0 ns/op [5579.0, 5608.0]
+1 BenchmarkRawNode/single-voter outlined-on 4756.5 ns/op [4717.0, 4846.0]
+1 BenchmarkRawNode/single-voter Eo/Go 2.37x
+1 BenchmarkRawNode/two-voters go 3076.0 ns/op [3056.0, 3164.0]
+1 BenchmarkRawNode/two-voters prior 8419.5 ns/op [8395.0, 8460.0]
+1 BenchmarkRawNode/two-voters outlined-off 9033.0 ns/op [8995.0, 9077.0]
+1 BenchmarkRawNode/two-voters outlined-on 7879.5 ns/op [7800.0, 7946.0]
+1 BenchmarkRawNode/two-voters Eo/Go 2.56x
+go
+BenchmarkRawNode/single-voter         	  132498	      1983 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000075 term/op	    1435 B/op	      34 allocs/op
+BenchmarkRawNode/two-voters           	   85098	      3017 ns/op	         3.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         1.000 term/op	    2425 B/op	      56 allocs/op
+prior
+BenchmarkRawNode/single-voter         	   43761	      5583 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000229 term/op	    2267 B/op	      25 allocs/op
+BenchmarkRawNode/two-voters           	   26475	      8937 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    3893 B/op	      39 allocs/op
+outlined-off
+BenchmarkRawNode/single-voter         	   41748	      5785 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000240 term/op	    2270 B/op	      25 allocs/op
+BenchmarkRawNode/two-voters           	   25774	      9408 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    3895 B/op	      39 allocs/op
+outlined-on
+BenchmarkRawNode/single-voter         	   49680	      4905 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000201 term/op	    2276 B/op	      25 allocs/op
+BenchmarkRawNode/two-voters           	   30021	      8041 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    3902 B/op	      39 allocs/op
+1 BenchmarkOneNode go 2451.5 ns/op [2393.0, 2509.0]
+1 BenchmarkOneNode prior 4932.5 ns/op [4918.0, 4950.0]
+1 BenchmarkOneNode outlined-off 5133.5 ns/op [5113.0, 5158.0]
+1 BenchmarkOneNode outlined-on 4641.5 ns/op [4607.0, 4680.0]
+1 BenchmarkOneNode Eo/Go 1.89x
+go
+BenchmarkOneNode 	   90405	      2518 ns/op	     943 B/op	      19 allocs/op
+prior
+BenchmarkOneNode 	   46284	      5197 ns/op	    1758 B/op	      17 allocs/op
+outlined-off
+BenchmarkOneNode 	   44737	      5419 ns/op	    1729 B/op	      17 allocs/op
+outlined-on
+BenchmarkOneNode 	   50300	      4790 ns/op	    1747 B/op	      17 allocs/op
+4 BenchmarkOneNode-4 go 2290.5 ns/op [2280.0, 2312.0]
+4 BenchmarkOneNode-4 prior 5287.5 ns/op [5239.0, 5295.0]
+4 BenchmarkOneNode-4 outlined-off 5426.0 ns/op [5306.0, 5540.0]
+4 BenchmarkOneNode-4 Eo/Go 2.37x
+go
+BenchmarkOneNode-4   	   99076	      2303 ns/op	     924 B/op	      19 allocs/op
+prior
+BenchmarkOneNode-4   	   43266	      5557 ns/op	    1695 B/op	      17 allocs/op
+outlined-off
+BenchmarkOneNode-4   	   42609	      5734 ns/op	    1698 B/op	      17 allocs/op

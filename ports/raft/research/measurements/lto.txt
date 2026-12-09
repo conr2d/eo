@@ -1,0 +1,16 @@
+1 BenchmarkRawNode/single-voter runtime 9172.0 ns/op [9163.0, 9176.0]
+1 BenchmarkRawNode/single-voter lto 9782.0 ns/op [9754.0, 9788.0]
+1 BenchmarkRawNode/two-voters runtime 15172.0 ns/op [15111.0, 15304.0]
+1 BenchmarkRawNode/two-voters lto 16102.0 ns/op [16074.0, 16125.0]
+runtime
+BenchmarkRawNode/single-voter         	   25308	      9514 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000395 term/op	    3038 B/op	      53 allocs/op
+BenchmarkRawNode/two-voters           	   15469	     15638 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    5143 B/op	      87 allocs/op
+lto
+BenchmarkRawNode/single-voter         	   23642	     10186 ns/op	         1.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         0.0000423 term/op	    3044 B/op	      53 allocs/op
+BenchmarkRawNode/two-voters           	   14211	     16884 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    5150 B/op	      87 allocs/op
+4 BenchmarkOneNode-4 runtime 7554.0 ns/op [7476.0, 7629.0]
+4 BenchmarkOneNode-4 lto 7939.0 ns/op [7920.0, 7973.0]
+runtime
+BenchmarkOneNode-4   	   30849	      7672 ns/op	    2004 B/op	      26 allocs/op
+lto
+BenchmarkOneNode-4   	   29122	      8292 ns/op	    1999 B/op	      26 allocs/op

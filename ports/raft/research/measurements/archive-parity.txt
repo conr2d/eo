@@ -1,0 +1,12 @@
+    Start  2: raftpb
+1/4 Test  #2: raftpb ...........................   Passed    0.89 sec
+    Start  5: interaction
+2/4 Test  #5: interaction ......................   Passed    0.77 sec
+    Start 11: unit
+3/4 Test #11: unit .............................   Passed    2.10 sec
+    Start 13: unit-raftpb
+4/4 Test #13: unit-raftpb ......................   Passed    0.52 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   4.28 sec

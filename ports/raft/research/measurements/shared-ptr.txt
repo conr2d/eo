@@ -1,0 +1,75 @@
+1 BenchmarkRawNode/single-voter go 1980.5 ns/op [1963.0, 2014.0]
+1 BenchmarkRawNode/single-voter channel 9803.0 ns/op [9798.0, 9820.0]
+1 BenchmarkRawNode/single-voter runtime 9181.5 ns/op [9152.0, 9253.0]
+1 BenchmarkRawNode/single-voter boxed 8861.5 ns/op [8840.0, 8912.0]
+1 BenchmarkRawNode/single-voter clang 8246.5 ns/op [8182.0, 8281.0]
+1 BenchmarkRawNode/single-voter Eo/Go 4.64x
+1 BenchmarkRawNode/two-voters go 3051.0 ns/op [3035.0, 3057.0]
+1 BenchmarkRawNode/two-voters channel 15985.0 ns/op [15863.0, 16059.0]
+1 BenchmarkRawNode/two-voters runtime 15193.0 ns/op [15119.0, 15328.0]
+1 BenchmarkRawNode/two-voters boxed 14672.0 ns/op [14601.0, 14715.0]
+1 BenchmarkRawNode/two-voters clang 13345.0 ns/op [13311.0, 13465.0]
+1 BenchmarkRawNode/two-voters Eo/Go 4.98x
+go
+BenchmarkRawNode/single-voter         	  128372	      1921 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000078 term/op	    1436 B/op	      34 allocs/op
+BenchmarkRawNode/two-voters           	   83713	      3029 ns/op	         3.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         1.000 term/op	    2426 B/op	      56 allocs/op
+channel
+BenchmarkRawNode/single-voter         	   23082	     10352 ns/op	         1.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         0.0000433 term/op	    3366 B/op	      63 allocs/op
+BenchmarkRawNode/two-voters           	   14275	     16787 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    5534 B/op	      99 allocs/op
+runtime
+BenchmarkRawNode/single-voter         	   25185	      9538 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000397 term/op	    3039 B/op	      53 allocs/op
+BenchmarkRawNode/two-voters           	   15230	     15841 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    5144 B/op	      87 allocs/op
+boxed
+BenchmarkRawNode/single-voter         	   26049	      9201 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000384 term/op	    2972 B/op	      49 allocs/op
+BenchmarkRawNode/two-voters           	   15844	     15241 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    4981 B/op	      77 allocs/op
+clang
+BenchmarkRawNode/single-voter         	   27460	      8700 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000364 term/op	    2968 B/op	      49 allocs/op
+BenchmarkRawNode/two-voters           	   17028	     14083 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    4975 B/op	      77 allocs/op
+1 BenchmarkOneNode go 2433.0 ns/op [2413.0, 2481.0]
+1 BenchmarkOneNode channel 8217.5 ns/op [8194.0, 8434.0]
+1 BenchmarkOneNode runtime 6756.0 ns/op [6669.0, 6816.0]
+1 BenchmarkOneNode boxed 6855.5 ns/op [6839.0, 6930.0]
+1 BenchmarkOneNode clang 6424.0 ns/op [6399.0, 6462.0]
+1 BenchmarkOneNode Eo/Go 2.78x
+go
+BenchmarkOneNode 	   98468	      2436 ns/op	     928 B/op	      19 allocs/op
+channel
+BenchmarkOneNode 	   23668	      8797 ns/op	    3625 B/op	      64 allocs/op
+runtime
+BenchmarkOneNode 	   29971	      7013 ns/op	    1998 B/op	      26 allocs/op
+boxed
+BenchmarkOneNode 	   30033	      7108 ns/op	    1968 B/op	      24 allocs/op
+clang
+BenchmarkOneNode 	   31897	      6604 ns/op	    1956 B/op	      24 allocs/op
+2 BenchmarkOneNode-2 go 2138.0 ns/op [2114.0, 2156.0]
+2 BenchmarkOneNode-2 channel 8469.0 ns/op [8438.0, 8495.0]
+2 BenchmarkOneNode-2 runtime 7028.0 ns/op [6959.0, 7087.0]
+2 BenchmarkOneNode-2 boxed 7180.0 ns/op [7124.0, 7232.0]
+2 BenchmarkOneNode-2 clang 6677.0 ns/op [6671.0, 6751.0]
+2 BenchmarkOneNode-2 Eo/Go 3.29x
+go
+BenchmarkOneNode-2   	  108475	      2148 ns/op	     923 B/op	      19 allocs/op
+channel
+BenchmarkOneNode-2   	   22258	      9007 ns/op	    3620 B/op	      63 allocs/op
+runtime
+BenchmarkOneNode-2   	   33262	      7204 ns/op	    1988 B/op	      26 allocs/op
+boxed
+BenchmarkOneNode-2   	   32582	      7402 ns/op	    1955 B/op	      24 allocs/op
+clang
+BenchmarkOneNode-2   	   34682	      6918 ns/op	    1970 B/op	      24 allocs/op
+4 BenchmarkOneNode-4 go 2256.5 ns/op [2234.0, 2283.0]
+4 BenchmarkOneNode-4 channel 9249.5 ns/op [9109.0, 9542.0]
+4 BenchmarkOneNode-4 runtime 7490.0 ns/op [7396.0, 7655.0]
+4 BenchmarkOneNode-4 boxed 7723.0 ns/op [7582.0, 8305.0]
+4 BenchmarkOneNode-4 clang 7243.0 ns/op [7042.0, 7343.0]
+4 BenchmarkOneNode-4 Eo/Go 3.32x
+go
+BenchmarkOneNode-4   	  101642	      2284 ns/op	     924 B/op	      19 allocs/op
+channel
+BenchmarkOneNode-4   	   24044	      9869 ns/op	    3615 B/op	      63 allocs/op
+runtime
+BenchmarkOneNode-4   	   29140	      7723 ns/op	    1995 B/op	      26 allocs/op
+boxed
+BenchmarkOneNode-4   	   30076	      8075 ns/op	    1963 B/op	      24 allocs/op
+clang
+BenchmarkOneNode-4   	   32371	      7548 ns/op	    1959 B/op	      24 allocs/op

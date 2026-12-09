@@ -83,6 +83,9 @@ getter bodies in the generated sources and uses the C++ AST to identify copies. 
 write the changes. Run the same Go and C++ parity tests after applying the pass to a translated
 checkout.
 
+[Raft performance research](research/README.md) records the benchmark results,
+optimization variants and reproduction steps.
+
 ## License
 
 The translation is a derivative of etcd raft, so this directory is licensed under the

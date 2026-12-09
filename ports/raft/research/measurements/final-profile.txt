@@ -1,0 +1,19 @@
+
+final-raw 5150 samples
+ 4049   78.6% other / not attributed
+  775   15.0% allocator
+  187    3.6% coroutine and Asio runtime
+  124    2.4% futex and pthread synchronization
+   15    0.3% destruction
+first raft caller for refcount samples: []
+first raft call sites for refcount samples: []
+
+final-node 2788 samples
+ 1888   67.7% other / not attributed
+  417   15.0% allocator
+  309   11.1% futex and pthread synchronization
+  111    4.0% coroutine and Asio runtime
+   56    2.0% Eo channel and select
+    7    0.3% destruction
+first raft caller for refcount samples: []
+first raft call sites for refcount samples: []

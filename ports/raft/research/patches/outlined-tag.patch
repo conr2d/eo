@@ -1,0 +1,288 @@
+--- a/src/eo/owner.h
++++ b/src/eo/owner.h
+@@ -3,6 +3,9 @@
+ 
+ #include <atomic>
+ #include <cstddef>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
+ #include <limits>
+ #include <memory>
+ #include <new>
+@@ -11,18 +14,95 @@
+ 
+ namespace eo::detail {
+ 
++// The tag and thread ID occupy the high 32 bits. Local ownership updates only the low 32.
++// A tagged object must be published by its creator before its graph is shared with another thread.
++static_assert(sizeof(std::size_t) == 8);
++inline constexpr std::size_t local_owner_tag = std::size_t{1} << 63;
++inline constexpr std::size_t owner_count_mask = (std::size_t{1} << 32) - 1;
++inline std::atomic<std::size_t> next_owner_thread{1};
++inline thread_local std::size_t owner_thread_tag = 0;
++
++[[gnu::cold, noreturn]] inline void bad_local_owner(const char* reason) noexcept {
++  std::fputs(reason, stderr);
++  std::fputc('\n', stderr);
++  std::abort();
++}
++
++inline auto thread_owner_tag() noexcept -> std::size_t {
++  if (owner_thread_tag == 0) {
++    auto id = next_owner_thread.fetch_add(1, std::memory_order_relaxed);
++    if (id >= (local_owner_tag >> 32)) {
++      bad_local_owner("local owner: thread ID exhausted");
++    }
++    owner_thread_tag = local_owner_tag | (id << 32);
++  }
++  return owner_thread_tag;
++}
++
++inline thread_local bool local_owner_allocations = false;
++
++class local_owner_scope {
++public:
++  explicit local_owner_scope(bool enable) noexcept: old_(local_owner_allocations) {
++    if (enable) {
++      thread_owner_tag();
++      local_owner_allocations = true;
++    }
++  }
++  local_owner_scope(const local_owner_scope&) = delete;
++  auto operator=(const local_owner_scope&) -> local_owner_scope& = delete;
++  ~local_owner_scope() { local_owner_allocations = old_; }
++
++private:
++  bool old_;
++};
++
++#ifdef EO_RC_ACCOUNTING
++struct owner_events {
++  uint64_t local_retain{};
++  uint64_t local_release{};
++  uint64_t atomic_retain{};
++  uint64_t atomic_release{};
++  uint64_t publications{};
++};
++inline thread_local owner_events current_owner_events;
++#define EO_RC_EVENT(field) (++current_owner_events.field)
++#else
++#define EO_RC_EVENT(field) ((void)0)
++#endif
++
+ struct owner_control {
+   using destroy_fn = void (*)(owner_control*) noexcept;
+ 
+-  explicit owner_control(destroy_fn fn) noexcept: destroy(fn) {}
++  explicit owner_control(destroy_fn fn) noexcept
++    : references(1 | (local_owner_allocations ? owner_thread_tag : 0)), destroy(fn) {}
+ 
+   // The final release is the only code that can reuse the counter storage as a queue link.
+   union {
+-    std::atomic<std::size_t> references{1};
++    std::atomic<std::size_t> references;
+     owner_control* next;
+   };
+   destroy_fn destroy;
+ };
++
++// One low address bit identifies owners originally confined to their creating thread.
++// Controls issued as shared skip the tagged state load entirely. Publication preserves
++// any existing tagged handles: they observe the now untagged count.
++static_assert(alignof(owner_control) >= 2);
++inline auto tagged_owner_handle(owner_control* control) noexcept -> bool {
++  return (reinterpret_cast<std::uintptr_t>(control) & 1U) != 0;
++}
++
++inline auto owner_handle(owner_control* control) noexcept -> owner_control* {
++  if (local_owner_allocations) {
++    return reinterpret_cast<owner_control*>(reinterpret_cast<std::uintptr_t>(control) | 1U);
++  }
++  return control;
++}
++
++inline auto control_from_handle(owner_control* handle) noexcept -> owner_control* {
++  return reinterpret_cast<owner_control*>(reinterpret_cast<std::uintptr_t>(handle) & ~std::uintptr_t{1});
++}
+ 
+ // A single thread drains the controls it drops. Destructors may drop other controls, which
+ // join the pending list so that destroying a long chain uses bounded stack space.
+@@ -44,17 +124,90 @@
+   draining = nullptr;
+ }
+ 
++inline void assert_owner_thread(std::size_t value) noexcept {
++  if ((value & ~owner_count_mask) != owner_thread_tag) [[unlikely]] {
++    bad_local_owner("local owner: foreign retain, release, or publish");
++  }
++}
++
++// Publish on the owning thread before passing any handle to another thread through a
++// synchronized handoff. Publication is one-way and leaves the current count unchanged.
++inline void publish_owner(owner_control* control) noexcept {
++  if (!tagged_owner_handle(control)) {
++    return;
++  }
++  control = control_from_handle(control);
++  const auto count = control->references.load(std::memory_order_relaxed);
++  if (count & local_owner_tag) {
++    assert_owner_thread(count);
++    control->references.store(count & owner_count_mask, std::memory_order_relaxed);
++    EO_RC_EVENT(publications);
++  }
++}
++
++// Keep the extra TLS and count state out of callers that only manipulate shared owners.
++// A shared owner's release was already able to call out to the final-destroy path.
++[[gnu::noinline]] inline void retain_tagged_owner(owner_control* handle) noexcept {
++  auto* control = control_from_handle(handle);
++  const auto count = control->references.load(std::memory_order_relaxed);
++  if (count & local_owner_tag) {
++    assert_owner_thread(count);
++    if ((count & owner_count_mask) == owner_count_mask) [[unlikely]] {
++      bad_local_owner("local owner: reference count exhausted");
++    }
++    control->references.store(count + 1, std::memory_order_relaxed);
++    EO_RC_EVENT(local_retain);
++  } else {
++    control->references.fetch_add(1, std::memory_order_relaxed);
++    EO_RC_EVENT(atomic_retain);
++  }
++}
++
++[[gnu::noinline]] inline void release_tagged_owner(owner_control* handle) noexcept {
++  auto* control = control_from_handle(handle);
++  const auto count = control->references.load(std::memory_order_relaxed);
++  if (count & local_owner_tag) {
++    assert_owner_thread(count);
++    EO_RC_EVENT(local_release);
++    if ((count & owner_count_mask) == 1) {
++      destroy_last_owner(control);
++    } else {
++      control->references.store(count - 1, std::memory_order_relaxed);
++    }
++  } else {
++    EO_RC_EVENT(atomic_release);
++    if (control->references.fetch_sub(1, std::memory_order_acq_rel) == 1) {
++      destroy_last_owner(control);
++    }
++  }
++}
++
+ inline void retain_owner(owner_control* control) noexcept {
+-  if (control != nullptr) {
+-    control->references.fetch_add(1, std::memory_order_relaxed);
+-  }
++  if (control == nullptr) {
++    return;
++  }
++  if (tagged_owner_handle(control)) {
++    retain_tagged_owner(control);
++    return;
++  }
++  control->references.fetch_add(1, std::memory_order_relaxed);
++  EO_RC_EVENT(atomic_retain);
+ }
+ 
+ inline void release_owner(owner_control* control) noexcept {
+-  if (control != nullptr && control->references.fetch_sub(1, std::memory_order_acq_rel) == 1) {
++  if (control == nullptr) {
++    return;
++  }
++  if (tagged_owner_handle(control)) {
++    release_tagged_owner(control);
++    return;
++  }
++  EO_RC_EVENT(atomic_release);
++  if (control->references.fetch_sub(1, std::memory_order_acq_rel) == 1) {
+     destroy_last_owner(control);
+   }
+ }
++#undef EO_RC_EVENT
+ 
+ template<typename T>
+ class shared_owner {
+@@ -109,7 +262,9 @@
+     return *this;
+   }
+ 
+-  // Transfers the address and one retained control to a compact tagged representation.
++  void publish() const noexcept { publish_owner(control_); }
++
++  // Transfers the address and one retained opaque control handle to a compact representation.
+   // The recipient releases the control with release_owner().
+   auto detach() && noexcept -> std::pair<T*, owner_control*> {
+     return {std::exchange(address_, nullptr), std::exchange(control_, nullptr)};
+@@ -146,7 +301,7 @@
+ template<typename T, typename... Args>
+ auto make_owner(Args&&... args) -> shared_owner<T> {
+   auto* object = new object_owner<T>(std::forward<Args>(args)...);
+-  return shared_owner<T>{std::addressof(object->value), object};
++  return shared_owner<T>{std::addressof(object->value), owner_handle(object)};
+ }
+ 
+ template<typename T>
+@@ -195,7 +350,7 @@
+   auto* owner = std::construct_at(static_cast<storage*>(block), count);
+   try {
+     auto* first = ::new (static_cast<void*>(owner + 1)) T[count]{};
+-    return shared_owner<T>{first, owner};
++    return shared_owner<T>{first, owner_handle(owner)};
+   } catch (...) {
+     std::destroy_at(owner);
+     storage::deallocate(block);
+--- a/ports/raft/raft/rawnode_test.cpp
++++ b/ports/raft/raft/rawnode_test.cpp
+@@ -1179,6 +1179,24 @@
+ }
+ 
+ auto benchmarkRawNodeImpl(ptr<testing::B> b, slice<uint64_t> peers) -> func<> {
++  // This fixture confines the local allocation scope to the sole runtime worker.
++  const eo::detail::local_owner_scope localOwners{
++    eo::runtime::maxprocs() == 1 && std::getenv("EO_BENCH_LOCAL_OWNER") != nullptr};
++#ifdef EO_RC_ACCOUNTING
++  struct ReportOwnerEvents {
++    testing::B& b;
++    eo::detail::owner_events start = eo::detail::current_owner_events;
++    ~ReportOwnerEvents() {
++      const auto end = eo::detail::current_owner_events;
++      std::fprintf(stderr, "RC n=%lld local_retain=%llu local_release=%llu atomic_retain=%llu atomic_release=%llu publish=%llu\n",
++        static_cast<long long>(b.N), static_cast<unsigned long long>(end.local_retain - start.local_retain),
++        static_cast<unsigned long long>(end.local_release - start.local_release),
++        static_cast<unsigned long long>(end.atomic_retain - start.atomic_retain),
++        static_cast<unsigned long long>(end.atomic_release - start.atomic_release),
++        static_cast<unsigned long long>(end.publications - start.publications));
++    }
++  } reportOwnerEvents{*b};
++#endif
+   eo_defer_scope;
+ 
+   static constexpr bool debug = false;
+--- a/ports/raft/raft/node_bench_test.cpp
++++ b/ports/raft/raft/node_bench_test.cpp
+@@ -4,6 +4,24 @@
+ namespace go_etcd_io_raft_v3 {
+ 
+ auto BenchmarkOneNode(ptr<testing::B> b) -> func<> {
++  // This fixture confines the local allocation scope to the sole runtime worker.
++  const eo::detail::local_owner_scope localOwners{
++    eo::runtime::maxprocs() == 1 && std::getenv("EO_BENCH_LOCAL_OWNER") != nullptr};
++#ifdef EO_RC_ACCOUNTING
++  struct ReportOwnerEvents {
++    testing::B& b;
++    eo::detail::owner_events start = eo::detail::current_owner_events;
++    ~ReportOwnerEvents() {
++      const auto end = eo::detail::current_owner_events;
++      std::fprintf(stderr, "RC n=%lld local_retain=%llu local_release=%llu atomic_retain=%llu atomic_release=%llu publish=%llu\n",
++        static_cast<long long>(b.N), static_cast<unsigned long long>(end.local_retain - start.local_retain),
++        static_cast<unsigned long long>(end.local_release - start.local_release),
++        static_cast<unsigned long long>(end.atomic_retain - start.atomic_retain),
++        static_cast<unsigned long long>(end.atomic_release - start.atomic_release),
++        static_cast<unsigned long long>(end.publications - start.publications));
++    }
++  } reportOwnerEvents{*b};
++#endif
+   eo_defer_scope;
+   auto [ctx, cancel] = context::WithCancel(testing::B::Context(b));
+   try {

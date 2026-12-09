@@ -1,0 +1,6 @@
+atomic ^BenchmarkRawNode$/^single-voter$ shared-RMW/op=456.670 local-load-store/op=0.000 publish=0
+atomic ^BenchmarkRawNode$/^two-voters$ shared-RMW/op=715.687 local-load-store/op=0.000 publish=0
+atomic ^BenchmarkOneNode$ shared-RMW/op=234.322 local-load-store/op=0.000 publish=0
+local ^BenchmarkRawNode$/^single-voter$ shared-RMW/op=2.004 local-load-store/op=454.667 publish=0
+local ^BenchmarkRawNode$/^two-voters$ shared-RMW/op=2.004 local-load-store/op=713.683 publish=0
+local ^BenchmarkOneNode$ shared-RMW/op=0.016 local-load-store/op=236.029 publish=0

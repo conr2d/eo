@@ -1,0 +1,37 @@
+1 BenchmarkRawNode/single-voter go 2070.0 ns/op [2043.0, 2120.0]
+1 BenchmarkRawNode/single-voter inline 6178.0 ns/op [6151.0, 6198.0]
+1 BenchmarkRawNode/single-voter wakeup 6185.0 ns/op [6145.0, 6253.0]
+1 BenchmarkRawNode/single-voter Eo/Go 2.99x
+1 BenchmarkRawNode/two-voters go 3188.0 ns/op [3130.0, 3217.0]
+1 BenchmarkRawNode/two-voters inline 9781.0 ns/op [9734.0, 9878.0]
+1 BenchmarkRawNode/two-voters wakeup 9805.0 ns/op [9759.0, 10067.0]
+1 BenchmarkRawNode/two-voters Eo/Go 3.08x
+go
+BenchmarkRawNode/single-voter         	  126573	      2011 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000079 term/op	    1437 B/op	      34 allocs/op
+BenchmarkRawNode/two-voters           	   83749	      3133 ns/op	         3.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         1.000 term/op	    2426 B/op	      56 allocs/op
+inline
+BenchmarkRawNode/single-voter         	   37651	      6650 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000266 term/op	    2767 B/op	      31 allocs/op
+BenchmarkRawNode/two-voters           	   23488	     10317 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    4807 B/op	      51 allocs/op
+wakeup
+BenchmarkRawNode/single-voter         	   37354	      6433 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000268 term/op	    2768 B/op	      31 allocs/op
+BenchmarkRawNode/two-voters           	   23407	     10152 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    4807 B/op	      51 allocs/op
+1 BenchmarkOneNode go 2541.0 ns/op [2495.0, 2611.0]
+1 BenchmarkOneNode inline 5040.0 ns/op [4994.0, 5099.0]
+1 BenchmarkOneNode wakeup 4955.0 ns/op [4926.0, 4969.0]
+1 BenchmarkOneNode Eo/Go 1.95x
+go
+BenchmarkOneNode 	   96495	      2507 ns/op	     926 B/op	      19 allocs/op
+inline
+BenchmarkOneNode 	   45708	      5255 ns/op	    1969 B/op	      17 allocs/op
+wakeup
+BenchmarkOneNode 	   46472	      5291 ns/op	    1964 B/op	      17 allocs/op
+4 BenchmarkOneNode-4 go 2300.0 ns/op [2299.0, 2345.0]
+4 BenchmarkOneNode-4 inline 5318.0 ns/op [5266.0, 5439.0]
+4 BenchmarkOneNode-4 wakeup 5288.0 ns/op [5212.0, 5412.0]
+4 BenchmarkOneNode-4 Eo/Go 2.30x
+go
+BenchmarkOneNode-4   	   98658	      2357 ns/op	     924 B/op	      19 allocs/op
+inline
+BenchmarkOneNode-4   	   42254	      5609 ns/op	    1901 B/op	      17 allocs/op
+wakeup
+BenchmarkOneNode-4   	   42792	      5559 ns/op	    1904 B/op	      17 allocs/op

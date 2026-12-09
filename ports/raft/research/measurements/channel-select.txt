@@ -1,0 +1,60 @@
+1 direct wakeup 456.2 [455.3, 465.8] ns/round
+1 direct post 454.6 [452.8, 461.7] ns/round
+1 select wakeup 558.8 [557.5, 560.0] ns/round
+1 select select 444.2 [443.5, 444.8] ns/round
+1 select post 576.5 [574.1, 578.8] ns/round
+1 select-all wakeup 647.1 [646.7, 654.6] ns/round
+1 select-all select 651.3 [651.1, 659.1] ns/round
+1 select-all post 660.5 [658.6, 666.4] ns/round
+1 direct probe 457.21
+same n=5625 sum_ns=1089764 log2_ns= 0 0 0 0 0 0 0 0 5606 17 1 0 1 0 0 0 0 0 0 0 0 0 0 0
+cross n=0 sum_ns=0 log2_ns= 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+1 select probe 572.02
+same n=5625 sum_ns=1465369 log2_ns= 0 0 0 0 0 0 0 0 2521 3099 1 0 4 0 0 0 0 0 0 0 0 0 0 0
+cross n=0 sum_ns=0 log2_ns= 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+1 direct post-probe 458.28
+same n=5625 sum_ns=1097622 log2_ns= 0 0 0 0 0 0 0 0 5592 29 1 1 2 0 0 0 0 0 0 0 0 0 0 0
+cross n=0 sum_ns=0 log2_ns= 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+1 select post-probe 576.46
+same n=5625 sum_ns=1484232 log2_ns= 0 0 0 0 0 0 0 0 2541 3081 1 0 1 1 0 0 0 0 0 0 0 0 0 0
+cross n=0 sum_ns=0 log2_ns= 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+4 direct wakeup 441.2 [428.5, 476.9] ns/round
+4 direct post 6809.8 [5928.0, 8269.0] ns/round
+4 select wakeup 549.0 [543.1, 564.5] ns/round
+4 select select 459.2 [432.6, 470.5] ns/round
+4 select post 16483.5 [15271.2, 16536.5] ns/round
+4 select-all wakeup 639.5 [636.7, 660.9] ns/round
+4 select-all select 669.4 [662.7, 684.3] ns/round
+4 select-all post 16898.1 [16565.9, 17672.4] ns/round
+4 direct probe 462.40
+same n=5625 sum_ns=1097674 log2_ns= 0 0 0 0 0 0 0 0 5515 108 1 0 1 0 0 0 0 0 0 0 0 0 0 0
+cross n=0 sum_ns=0 log2_ns= 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+4 select probe 569.60
+same n=5625 sum_ns=1124055 log2_ns= 0 0 0 0 0 0 0 0 5576 5 40 1 1 1 1 0 0 0 0 0 0 0 0 0
+cross n=0 sum_ns=0 log2_ns= 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+4 direct post-probe 8529.59
+same n=2058 sum_ns=3468378 log2_ns= 0 0 0 0 0 0 0 0 0 122 212 1333 295 95 0 1 0 0 0 0 0 0 0 0
+cross n=3644 sum_ns=8882670 log2_ns= 0 0 0 0 0 0 0 0 0 2 320 1575 1328 395 16 8 0 0 0 0 0 0 0 0
+4 select post-probe 15501.87
+same n=2441 sum_ns=5592356 log2_ns= 0 0 0 0 0 0 0 0 0 70 74 1491 514 288 4 0 0 0 0 0 0 0 0 0
+cross n=3217 sum_ns=11072906 log2_ns= 0 0 0 0 0 0 0 0 0 1 113 730 976 1384 8 5 0 0 0 0 0 0 0 0
+cross direct wakeup 7388.3 [7321.9, 7493.8] ns/round
+cross direct post 7618.6 [7367.4, 7763.1] ns/round
+cross select wakeup 7570.2 [7483.6, 7662.1] ns/round
+cross select select 7641.0 [7565.6, 7788.0] ns/round
+cross select post 7475.9 [7338.7, 7592.2] ns/round
+cross select-all wakeup 7789.4 [7626.7, 7830.8] ns/round
+cross select-all select 7819.7 [7533.0, 7981.9] ns/round
+cross select-all post 7683.0 [7574.8, 7918.8] ns/round
+cross direct probe 7531.80
+same n=0 sum_ns=0 log2_ns= 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+cross n=5624 sum_ns=19453691 log2_ns= 0 0 0 0 0 0 0 0 0 0 0 0 5595 29 0 0 0 0 0 0 0 0 0 0
+cross select probe 7778.59
+same n=1 sum_ns=604 log2_ns= 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+cross n=5623 sum_ns=20167266 log2_ns= 0 0 0 0 0 0 0 0 0 0 0 0 5573 48 2 0 0 0 0 0 0 0 0 0
+cross direct post-probe 7439.21
+same n=0 sum_ns=0 log2_ns= 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+cross n=5624 sum_ns=19490771 log2_ns= 0 0 0 0 0 0 0 0 0 0 0 0 5576 44 4 0 0 0 0 0 0 0 0 0
+cross select post-probe 7605.42
+same n=0 sum_ns=0 log2_ns= 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+cross n=5624 sum_ns=19623382 log2_ns= 0 0 0 0 0 0 0 0 0 0 0 0 5582 41 1 0 0 0 0 0 0 0 0 0

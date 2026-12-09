@@ -1,0 +1,10 @@
+address 8192 KiB exit=139
+address 12288 KiB exit=0
+depth 9999: <nil>
+depth 10000: <nil>
+depth 10001: proto: exceeded maximum recursion depth
+outlined 8192 KiB exit=139
+outlined 12288 KiB exit=0
+depth 9999: <nil>
+depth 10000: <nil>
+depth 10001: proto: exceeded maximum recursion depth

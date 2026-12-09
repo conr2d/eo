@@ -1,0 +1,45 @@
+1 BenchmarkRawNode/single-voter go 2209.5 ns/op [2099.0, 2259.0]
+1 BenchmarkRawNode/single-voter prior 5408.0 ns/op [5361.0, 5570.0]
+1 BenchmarkRawNode/single-voter tagged-off 6115.0 ns/op [6088.0, 6343.0]
+1 BenchmarkRawNode/single-voter tagged-on 4695.5 ns/op [4615.0, 4872.0]
+1 BenchmarkRawNode/single-voter Eo/Go 2.13x
+1 BenchmarkRawNode/two-voters go 3417.0 ns/op [3251.0, 3542.0]
+1 BenchmarkRawNode/two-voters prior 8504.5 ns/op [8388.0, 8821.0]
+1 BenchmarkRawNode/two-voters tagged-off 9876.0 ns/op [9790.0, 10158.0]
+1 BenchmarkRawNode/two-voters tagged-on 7805.5 ns/op [7726.0, 8374.0]
+1 BenchmarkRawNode/two-voters Eo/Go 2.28x
+go
+BenchmarkRawNode/single-voter         	  123788	      2013 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000081 term/op	    1438 B/op	      34 allocs/op
+BenchmarkRawNode/two-voters           	   71134	      3123 ns/op	         3.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         1.000 term/op	    2423 B/op	      56 allocs/op
+prior
+BenchmarkRawNode/single-voter         	   43158	      5612 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000232 term/op	    2268 B/op	      25 allocs/op
+BenchmarkRawNode/two-voters           	   26858	      8874 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    3892 B/op	      39 allocs/op
+tagged-off
+BenchmarkRawNode/single-voter         	   38598	      6245 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000259 term/op	    2277 B/op	      25 allocs/op
+BenchmarkRawNode/two-voters           	   23914	     10137 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    3901 B/op	      39 allocs/op
+tagged-on
+BenchmarkRawNode/single-voter         	   52230	      4663 ns/op	         1.000 firstIndex/op	         2.000 lastIndex/op	         2.000 ready/op	         0.0000191 term/op	    2271 B/op	      25 allocs/op
+BenchmarkRawNode/two-voters           	   31285	      7661 ns/op	         3.000 firstIndex/op	         2.001 lastIndex/op	         2.000 ready/op	         1.000 term/op	    3899 B/op	      39 allocs/op
+1 BenchmarkOneNode go 2502.5 ns/op [2440.0, 2783.0]
+1 BenchmarkOneNode prior 4976.0 ns/op [4944.0, 5001.0]
+1 BenchmarkOneNode tagged-off 5395.5 ns/op [5383.0, 5410.0]
+1 BenchmarkOneNode tagged-on 4526.0 ns/op [4447.0, 4538.0]
+1 BenchmarkOneNode Eo/Go 1.81x
+go
+BenchmarkOneNode 	   96870	      2505 ns/op	     928 B/op	      19 allocs/op
+prior
+BenchmarkOneNode 	   45106	      5316 ns/op	    1753 B/op	      17 allocs/op
+tagged-off
+BenchmarkOneNode 	   43651	      5479 ns/op	    1729 B/op	      17 allocs/op
+tagged-on
+BenchmarkOneNode 	   52210	      4557 ns/op	    1735 B/op	      17 allocs/op
+4 BenchmarkOneNode-4 go 2310.5 ns/op [2286.0, 2328.0]
+4 BenchmarkOneNode-4 prior 5236.5 ns/op [5191.0, 5308.0]
+4 BenchmarkOneNode-4 tagged-off 5579.0 ns/op [5547.0, 5624.0]
+4 BenchmarkOneNode-4 Eo/Go 2.41x
+go
+BenchmarkOneNode-4   	   98439	      2299 ns/op	     924 B/op	      19 allocs/op
+prior
+BenchmarkOneNode-4   	   43219	      5533 ns/op	    1701 B/op	      17 allocs/op
+tagged-off
+BenchmarkOneNode-4   	   41661	      5606 ns/op	    1712 B/op	      17 allocs/op

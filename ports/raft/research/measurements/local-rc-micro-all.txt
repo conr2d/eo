@@ -1,0 +1,5 @@
+prior atomic: 13.231 ns/copy+drop [13.152, 16.454]
+candidate atomic: 17.680 ns/copy+drop [17.545, 34.587]
+candidate local: 1.430 ns/copy+drop [1.389, 3.126]
+address atomic: 13.293 ns/copy+drop [13.166, 26.135]
+address local: 2.202 ns/copy+drop [2.026, 4.287]
