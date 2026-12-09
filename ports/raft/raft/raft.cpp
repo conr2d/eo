@@ -13,28 +13,9 @@
 // limitations under the License.
 #include "go.etcd.io/raft/v3/package.h"
 
-#include <array>
 #include <utility>
 
 namespace go_etcd_io_raft_v3 {
-
-namespace {
-
-// The protobuf fields keep separate addresses and share the allocation for their values.
-template<std::size_t N>
-auto boxFields(const std::array<uint64_t, N>& values) -> std::array<ptr<uint64_t>, N> {
-  static_assert(N > 0);
-  auto storage = New<std::array<uint64_t, N>>(values);
-  auto* fields = storage->data();
-  std::array<ptr<uint64_t>, N> result;
-  for (std::size_t i = 0; i + 1 < N; ++i) {
-    result[i] = ptr{storage, fields + i};
-  }
-  result.back() = ptr{std::move(storage), fields + N - 1};
-  return result;
-}
-
-} // namespace
 
 auto lockedRand::Intn(ptr<lockedRand> r, int64_t n) -> int64_t {
   r->mu.BlockingLock();
@@ -176,23 +157,22 @@ auto raft::softState(ptr<raft> r) -> SoftState {
 }
 
 auto raft::hardState(ptr<raft> r) -> ptr<pb::HardState> {
-  auto [term, vote, commit] = boxFields(std::array{r->Term, r->Vote, r->raftLog->committed});
   return New<pb::HardState>(pb::HardState{
-    .Term = std::move(term),
-    .Vote = std::move(vote),
-    .Commit = std::move(commit),
+    .Term = r->Term,
+    .Vote = r->Vote,
+    .Commit = r->raftLog->committed,
   });
 }
 
 // send schedules persisting state to a stable storage and AFTER that
 // sending the message (as part of next Ready message processing).
 void raft::send(ptr<raft> r, ptr<pb::Message> m) {
-  if (pb::Message::GetFrom(m) == None) {
-    m->From = New<uint64_t>(r->id);
+  if (pb::Message::GetFrom(eo::borrow(m)) == None) {
+    m->From = uint64_t(r->id);
   }
-  if (pb::Message::GetType(m) == pb::MsgVote || pb::Message::GetType(m) == pb::MsgVoteResp ||
-    pb::Message::GetType(m) == pb::MsgPreVote || pb::Message::GetType(m) == pb::MsgPreVoteResp) {
-    if (pb::Message::GetTerm(m) == 0) {
+  if (pb::Message::GetType(eo::borrow(m)) == pb::MsgVote || pb::Message::GetType(eo::borrow(m)) == pb::MsgVoteResp ||
+    pb::Message::GetType(eo::borrow(m)) == pb::MsgPreVote || pb::Message::GetType(eo::borrow(m)) == pb::MsgPreVoteResp) {
+    if (pb::Message::GetTerm(eo::borrow(m)) == 0) {
       // All {pre-,}campaign messages need to have the term set when
       // sending.
       // - MsgVote: m.Term is the term the node is campaigning for,
@@ -205,25 +185,25 @@ void raft::send(ptr<raft> r, ptr<pb::Message> m) {
       // - MsgPreVoteResp: m.Term is the term received in the original
       //   MsgPreVote if the pre-vote was granted, non-zero for the
       //   same reasons MsgPreVote is
-      auto _eo_call_0 = pb::Message::GetType(m);
+      auto _eo_call_0 = pb::Message::GetType(eo::borrow(m));
       r->logger.Panicf("term should be set when sending %s"s, slice<any>::of({_eo_call_0}));
     }
   } else {
-    if (pb::Message::GetTerm(m) != 0) {
-      auto _eo_call_1 = pb::Message::GetType(m);
-      auto _eo_call_2 = pb::Message::GetTerm(m);
+    if (pb::Message::GetTerm(eo::borrow(m)) != 0) {
+      auto _eo_call_1 = pb::Message::GetType(eo::borrow(m));
+      auto _eo_call_2 = pb::Message::GetTerm(eo::borrow(m));
       r->logger.Panicf("term should not be set when sending %s (was %d)"s, slice<any>::of({_eo_call_1, _eo_call_2}));
     }
     // do not attach term to MsgProp, MsgReadIndex
     // proposals are a way to forward to the leader and
     // should be treated as local message.
     // MsgReadIndex is also forwarded to leader.
-    if (pb::Message::GetType(m) != pb::MsgProp && pb::Message::GetType(m) != pb::MsgReadIndex) {
-      m->Term = New<uint64_t>(r->Term);
+    if (pb::Message::GetType(eo::borrow(m)) != pb::MsgProp && pb::Message::GetType(eo::borrow(m)) != pb::MsgReadIndex) {
+      m->Term = uint64_t(r->Term);
     }
   }
-  if (pb::Message::GetType(m) == pb::MsgAppResp || pb::Message::GetType(m) == pb::MsgVoteResp ||
-    pb::Message::GetType(m) == pb::MsgPreVoteResp) {
+  if (pb::Message::GetType(eo::borrow(m)) == pb::MsgAppResp || pb::Message::GetType(eo::borrow(m)) == pb::MsgVoteResp ||
+    pb::Message::GetType(eo::borrow(m)) == pb::MsgPreVoteResp) {
     // If async storage writes are enabled, messages added to the msgs slice
     // are allowed to be sent out before unstable state (e.g. log entry
     // writes and election votes) have been durably synced to the local
@@ -272,8 +252,8 @@ void raft::send(ptr<raft> r, ptr<pb::Message> m) {
     r->msgsAfterAppend = eo::append(r->msgsAfterAppend, {m});
     traceSendMessage(r, m);
   } else {
-    if (pb::Message::GetTo(m) == r->id) {
-      auto _eo_call_3 = pb::Message::GetType(m);
+    if (pb::Message::GetTo(eo::borrow(m)) == r->id) {
+      auto _eo_call_3 = pb::Message::GetType(eo::borrow(m));
       r->logger.Panicf("message should not be self-addressed when sending %s"s, slice<any>::of({_eo_call_3}));
     }
     r->msgs = eo::append(r->msgs, {m});
@@ -329,16 +309,15 @@ auto raft::maybeSendAppend(ptr<raft> r, uint64_t to, bool sendIfEmpty) -> func<b
   }
 
   // Send the actual MsgApp otherwise, and update the progress accordingly.
-  auto _eo_call_0 = pb::MessageType::Enum(pb::MsgApp);
-  auto [target, logTerm, index, commit] = boxFields(std::array{to, prevTerm, prevIndex, r->raftLog->committed});
+  auto _eo_call_0 = pb::MsgApp;
   raft::send(r,
     New<pb::Message>(pb::Message{
       .Type = std::move(_eo_call_0),
-      .To = std::move(target),
-      .LogTerm = std::move(logTerm),
-      .Index = std::move(index),
+      .To = to,
+      .LogTerm = prevTerm,
+      .Index = prevIndex,
       .Entries = ents,
-      .Commit = std::move(commit),
+      .Commit = r->raftLog->committed,
     }));
   auto _eo_call_1 = payloadsSize(ents);
   tracker::Progress::SentEntries(pr, eo::len(ents), uint64_t(_eo_call_1));
@@ -374,8 +353,8 @@ auto raft::maybeSendSnapshot(ptr<raft> r, uint64_t to, ptr<tracker::Progress> pr
   tracker::Progress::BecomeSnapshot(pr, sindex);
   r->logger.Debugf("%x paused sending replication messages to %x [%s]"s, slice<any>::of({r->id, to, pr}));
 
-  auto _eo_call_1 = pb::MessageType::Enum(pb::MsgSnap);
-  raft::send(r, New<pb::Message>(pb::Message{.Type = _eo_call_1, .To = New<uint64_t>(to), .Snapshot = snapshot}));
+  auto _eo_call_1 = pb::MsgSnap;
+  raft::send(r, New<pb::Message>(pb::Message{.Type = _eo_call_1, .To = uint64_t(to), .Snapshot = snapshot}));
   co_return true;
 }
 
@@ -389,12 +368,12 @@ void raft::sendHeartbeat(ptr<raft> r, uint64_t to, slice<uint8_t> ctx) {
   // The leader MUST NOT forward the follower's commit to
   // an unmatched index.
   auto commit = eo::min(pr->Match, r->raftLog->committed);
-  auto _eo_call_0 = pb::MessageType::Enum(pb::MsgHeartbeat);
+  auto _eo_call_0 = pb::MsgHeartbeat;
   raft::send(r,
     New<pb::Message>(pb::Message{
       .Type = _eo_call_0,
-      .To = New<uint64_t>(to),
-      .Commit = New<uint64_t>(commit),
+      .To = uint64_t(to),
+      .Commit = uint64_t(commit),
       .Context = ctx,
     }));
   tracker::Progress::SentCommit(pr, commit);
@@ -522,9 +501,8 @@ auto raft::appendEntry(ptr<raft> r, slice<ptr<pb::Entry>> es) -> func<bool> {
   for (auto i : eo::range(eo::len(es))) {
     // TODO: Consider whether cloning/copying is necessary at all, and aim to eliminate it if possible.
     auto entry = proto::CloneOf(eo::at(es, i));
-    auto [term, index] = boxFields(std::array{r->Term, li + 1 + uint64_t(i)});
-    entry->Term = std::move(term);
-    entry->Index = std::move(index);
+    entry->Term = r->Term;
+    entry->Index = li + 1 + uint64_t(i);
     eo::at(cloned, i) = std::move(entry);
   }
   // Track the size of this uncommitted proposal.
@@ -549,10 +527,9 @@ auto raft::appendEntry(ptr<raft> r, slice<ptr<pb::Entry>> es) -> func<bool> {
   //  if r.maybeCommit() {
   //  	r.bcastAppend()
   //  }
-  auto _eo_call_1 = pb::MessageType::Enum(pb::MsgAppResp);
-  auto [target, index] = boxFields(std::array{r->id, li});
+  auto _eo_call_1 = pb::MsgAppResp;
   raft::send(r, New<pb::Message>(pb::Message{.Type = std::move(_eo_call_1),
-    .To = std::move(target), .Index = std::move(index)}));
+    .To = r->id, .Index = li}));
   co_return true;
 }
 
@@ -563,9 +540,9 @@ auto raft::tickElection(ptr<raft> r) -> func<> {
   if (raft::promotable(r) && raft::pastElectionTimeout(r)) {
     r->electionElapsed = 0;
     {
-      auto _eo_call_0 = pb::MessageType::Enum(pb::MsgHup);
+      auto _eo_call_0 = pb::MsgHup;
       auto err =
-        co_await raft::Step(r, New<pb::Message>(pb::Message{.Type = _eo_call_0, .From = New<uint64_t>(r->id)}));
+        co_await raft::Step(r, New<pb::Message>(pb::Message{.Type = _eo_call_0, .From = uint64_t(r->id)}));
       if (err != nullptr) {
         r->logger.Debugf("error occurred during election: %v"s, slice<any>::of({err}));
       }
@@ -582,9 +559,9 @@ auto raft::tickHeartbeat(ptr<raft> r) -> func<> {
     r->electionElapsed = 0;
     if (r->checkQuorum) {
       {
-        auto _eo_call_0 = pb::MessageType::Enum(pb::MsgCheckQuorum);
+        auto _eo_call_0 = pb::MsgCheckQuorum;
         auto err =
-          co_await raft::Step(r, New<pb::Message>(pb::Message{.Type = _eo_call_0, .From = New<uint64_t>(r->id)}));
+          co_await raft::Step(r, New<pb::Message>(pb::Message{.Type = _eo_call_0, .From = uint64_t(r->id)}));
         if (err != nullptr) {
           r->logger.Debugf("error occurred during checking sending heartbeat: %v"s, slice<any>::of({err}));
         }
@@ -603,9 +580,9 @@ auto raft::tickHeartbeat(ptr<raft> r) -> func<> {
   if (r->heartbeatElapsed >= r->heartbeatTimeout) {
     r->heartbeatElapsed = 0;
     {
-      auto _eo_call_1 = pb::MessageType::Enum(pb::MsgBeat);
+      auto _eo_call_1 = pb::MsgBeat;
       auto err =
-        co_await raft::Step(r, New<pb::Message>(pb::Message{.Type = _eo_call_1, .From = New<uint64_t>(r->id)}));
+        co_await raft::Step(r, New<pb::Message>(pb::Message{.Type = _eo_call_1, .From = uint64_t(r->id)}));
       if (err != nullptr) {
         r->logger.Debugf("error occurred during checking sending heartbeat: %v"s, slice<any>::of({err}));
       }
@@ -737,8 +714,8 @@ auto raft::hasUnappliedConfChanges(ptr<raft> r) -> func<bool> {
         pageSize,
         [=, &found](slice<ptr<pb::Entry>> ents) mutable -> error {
           for (auto i : eo::range(eo::len(ents))) {
-            if (pb::Entry::GetType(eo::at(ents, i)) == pb::EntryConfChange ||
-              pb::Entry::GetType(eo::at(ents, i)) == pb::EntryConfChangeV2) {
+            if (pb::Entry::GetType(eo::borrow(eo::at(ents, i))) == pb::EntryConfChange ||
+              pb::Entry::GetType(eo::borrow(eo::at(ents, i))) == pb::EntryConfChangeV2) {
               found = true;
               return errBreak;
             }
@@ -788,9 +765,9 @@ auto raft::campaign(ptr<raft> r, CampaignType t) -> func<> {
       // msgsAfterAppend and delivered back to this node after the vote
       // has been written to stable storage.
       auto _eo_call_0 = voteRespMsgType(voteMsg);
-      auto _eo_call_1 = pb::MessageType::Enum(_eo_call_0);
+      auto _eo_call_1 = _eo_call_0;
       raft::send(r,
-        New<pb::Message>(pb::Message{.Type = _eo_call_1, .To = New<uint64_t>(id), .Term = New<uint64_t>(term)}));
+        New<pb::Message>(pb::Message{.Type = _eo_call_1, .To = uint64_t(id), .Term = uint64_t(term)}));
       continue;
     }
     // TODO(pav-kv): it should be ok to simply print %+v for the lastEntryID.
@@ -802,13 +779,13 @@ auto raft::campaign(ptr<raft> r, CampaignType t) -> func<> {
     if (t == campaignTransfer) {
       ctx = eo::bytes_from_string(t);
     }
-    auto _eo_call_2 = pb::MessageType::Enum(voteMsg);
+    auto _eo_call_2 = voteMsg;
     raft::send(r,
       New<pb::Message>(pb::Message{.Type = _eo_call_2,
-        .To = New<uint64_t>(id),
-        .Term = New<uint64_t>(term),
-        .LogTerm = New<uint64_t>(last.term),
-        .Index = New<uint64_t>(last.index),
+        .To = uint64_t(id),
+        .Term = uint64_t(term),
+        .LogTerm = uint64_t(last.term),
+        .Index = uint64_t(last.index),
         .Context = ctx}));
   }
 }
@@ -920,7 +897,7 @@ auto raft::Step(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
       // with "pb.MsgAppResp" of higher term would force leader to step down.
       // However, this disruption is inevitable to free this stuck node with
       // fresh election. This can be prevented with Pre-Vote phase.
-      auto _eo_call_10 = pb::MessageType::Enum(pb::MsgAppResp);
+      auto _eo_call_10 = pb::MsgAppResp;
       raft::send(r, New<pb::Message>(pb::Message{.Type = _eo_call_10, .To = m->From}));
     } else if (pb::Message::GetType(borrowed) == pb::MsgPreVote) {
       // Before Pre-Vote enable, there may have candidate with higher term,
@@ -935,10 +912,10 @@ auto raft::Step(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
       r->logger.Infof("%x [logterm: %d, index: %d, vote: %x] rejected %s from %x [logterm: %d, index: %d] at term %d"s,
         slice<any>::of(
           {r->id, last.term, last.index, r->Vote, _eo_call_11, _eo_call_12, _eo_call_13, _eo_call_14, r->Term}));
-      auto _eo_call_15 = pb::MessageType::Enum(pb::MsgPreVoteResp);
+      auto _eo_call_15 = pb::MsgPreVoteResp;
       raft::send(r,
         New<pb::Message>(
-          pb::Message{.Type = _eo_call_15, .To = m->From, .Term = New<uint64_t>(r->Term), .Reject = New<bool>(true)}));
+          pb::Message{.Type = _eo_call_15, .To = m->From, .Term = uint64_t(r->Term), .Reject = bool(true)}));
     } else if (pb::Message::GetType(borrowed) == pb::MsgStorageAppendResp) {
       if (pb::Message::GetIndex(borrowed) != 0) {
         // Don't consider the appended log entries to be stable because
@@ -988,7 +965,7 @@ auto raft::Step(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
     if (eo::len(_eo_call_21) > 0) {
       auto _eo_call_22 = pb::Message::GetEntries(borrowed);
       auto _eo_call_23 = pb::Message::GetEntries(borrowed);
-      auto index = pb::Entry::GetIndex(eo::at(_eo_call_22, eo::len(_eo_call_23) - 1));
+      auto index = pb::Entry::GetIndex(eo::borrow(eo::at(_eo_call_22, eo::len(_eo_call_23) - 1)));
       co_await raft::appliedTo(r, index, entsSize(pb::Message::GetEntries(borrowed)));
       raft::reduceUncommittedSize(r, payloadsSize(pb::Message::GetEntries(borrowed)));
     }
@@ -1049,7 +1026,7 @@ auto raft::Step(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
       // same in the case of regular votes, but different for pre-votes.
       auto _eo_call_27 = pb::Message::GetType(borrowed);
       auto _eo_call_28 = voteRespMsgType(_eo_call_27);
-      auto _eo_call_29 = pb::MessageType::Enum(_eo_call_28);
+      auto _eo_call_29 = _eo_call_28;
       raft::send(r, New<pb::Message>(pb::Message{.Type = _eo_call_29, .To = m->From, .Term = m->Term}));
       if (pb::Message::GetType(borrowed) == pb::MsgVote) {
         // Only record real votes.
@@ -1071,10 +1048,10 @@ auto raft::Step(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
           r->Term}));
       auto _eo_call_32 = pb::Message::GetType(borrowed);
       auto _eo_call_33 = voteRespMsgType(_eo_call_32);
-      auto _eo_call_34 = pb::MessageType::Enum(_eo_call_33);
+      auto _eo_call_34 = _eo_call_33;
       raft::send(r,
         New<pb::Message>(
-          pb::Message{.Type = _eo_call_34, .To = m->From, .Term = New<uint64_t>(r->Term), .Reject = New<bool>(true)}));
+          pb::Message{.Type = _eo_call_34, .To = m->From, .Term = uint64_t(r->Term), .Reject = bool(true)}));
     }
 
   } else {
@@ -1128,13 +1105,13 @@ auto stepLeader(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
       auto _eo_call_2 = pb::Message::GetEntries(borrowed);
       auto e = eo::at(_eo_call_2, i);
       pb::ConfChangeI cc{};
-      if (pb::Entry::GetType(e) == pb::EntryConfChange) {
+      if (pb::Entry::GetType(eo::borrow(e)) == pb::EntryConfChange) {
         auto ccc = New<pb::ConfChange>(pb::ConfChange{});
         if (auto err = proto::Unmarshal(pb::Entry::GetData(e), ccc); err != nullptr) {
           panic(err);
         }
         cc = ccc;
-      } else if (pb::Entry::GetType(e) == pb::EntryConfChangeV2) {
+      } else if (pb::Entry::GetType(eo::borrow(e)) == pb::EntryConfChangeV2) {
         auto ccc = New<pb::ConfChangeV2>(pb::ConfChangeV2{});
         if (auto err = proto::Unmarshal(pb::Entry::GetData(e), ccc); err != nullptr) {
           panic(err);
@@ -1163,7 +1140,7 @@ auto stepLeader(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
           r->logger.Infof("%x ignoring conf change %s at config %s: %s"s,
             slice<any>::of({r->id, _eo_call_4, r->trk.Config, failedCheck}));
           auto _eo_call_5 = pb::Message::GetEntries(borrowed);
-          auto _eo_call_6 = pb::EntryType::Enum(pb::EntryNormal);
+          auto _eo_call_6 = pb::EntryNormal;
           eo::at(_eo_call_5, i) = New<pb::Entry>(pb::Entry{.Type = _eo_call_6});
         } else {
           r->pendingConfIndex = co_await _eo_package::raftLog::lastIndex(r->raftLog) + uint64_t(i) + 1;
@@ -1180,7 +1157,7 @@ auto stepLeader(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
   } else if (_eo_switch == pb::MsgReadIndex) {
     // only one voting member (the leader) in the cluster
     if (tracker::ProgressTracker::IsSingleton(ptr(r, &r->trk))) {
-      if (auto resp = raft::responseToReadIndexReq(r, m, r->raftLog->committed); pb::Message::GetTo(resp) != None) {
+      if (auto resp = raft::responseToReadIndexReq(r, m, r->raftLog->committed); pb::Message::GetTo(eo::borrow(resp)) != None) {
         raft::send(r, resp);
       }
       co_return nullptr;
@@ -1465,7 +1442,7 @@ auto stepLeader(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
     _eo_package::readOnly::recvAck(r->readOnly, _eo_call_23, _eo_call_24);
     auto rss = _eo_package::readOnly::maybeAdvance(r->readOnly, r->trk.Config.Voters);
     for (auto [_eo_range_key, rs] : eo::range(rss)) {
-      if (auto resp = raft::responseToReadIndexReq(r, rs->req, rs->index); pb::Message::GetTo(resp) != None) {
+      if (auto resp = raft::responseToReadIndexReq(r, rs->req, rs->index); pb::Message::GetTo(eo::borrow(resp)) != None) {
         raft::send(r, resp);
       }
     }
@@ -1550,30 +1527,30 @@ auto stepCandidate(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
   } else {
     myVoteRespType = pb::MsgVoteResp;
   }
-  if (auto _eo_switch = pb::Message::GetType(m); _eo_switch == pb::MsgProp) {
+  if (auto _eo_switch = pb::Message::GetType(eo::borrow(m)); _eo_switch == pb::MsgProp) {
     r->logger.Infof("%x no leader at term %d; dropping proposal"s, slice<any>::of({r->id, r->Term}));
     co_return ErrProposalDropped;
   } else if (_eo_switch == pb::MsgApp) {
-    auto _eo_call_0 = pb::Message::GetTerm(m);
-    auto _eo_call_1 = pb::Message::GetFrom(m);
+    auto _eo_call_0 = pb::Message::GetTerm(eo::borrow(m));
+    auto _eo_call_1 = pb::Message::GetFrom(eo::borrow(m));
     co_await raft::becomeFollower(r, _eo_call_0, _eo_call_1); // always m.Term == r.Term
     co_await raft::handleAppendEntries(r, m);
   } else if (_eo_switch == pb::MsgHeartbeat) {
-    auto _eo_call_2 = pb::Message::GetTerm(m);
-    auto _eo_call_3 = pb::Message::GetFrom(m);
+    auto _eo_call_2 = pb::Message::GetTerm(eo::borrow(m));
+    auto _eo_call_3 = pb::Message::GetFrom(eo::borrow(m));
     co_await raft::becomeFollower(r, _eo_call_2, _eo_call_3); // always m.Term == r.Term
     co_await raft::handleHeartbeat(r, m);
   } else if (_eo_switch == pb::MsgSnap) {
-    auto _eo_call_4 = pb::Message::GetTerm(m);
-    auto _eo_call_5 = pb::Message::GetFrom(m);
+    auto _eo_call_4 = pb::Message::GetTerm(eo::borrow(m));
+    auto _eo_call_5 = pb::Message::GetFrom(eo::borrow(m));
     co_await raft::becomeFollower(r, _eo_call_4, _eo_call_5); // always m.Term == r.Term
     co_await raft::handleSnapshot(r, m);
   } else if (_eo_switch == myVoteRespType) {
-    auto _eo_call_6 = pb::Message::GetFrom(m);
-    auto _eo_call_7 = pb::Message::GetType(m);
-    auto _eo_call_8 = pb::Message::GetReject(m);
+    auto _eo_call_6 = pb::Message::GetFrom(eo::borrow(m));
+    auto _eo_call_7 = pb::Message::GetType(eo::borrow(m));
+    auto _eo_call_8 = pb::Message::GetReject(eo::borrow(m));
     auto [gr, rj, res] = raft::poll(r, _eo_call_6, _eo_call_7, !_eo_call_8);
-    auto _eo_call_9 = pb::Message::GetType(m);
+    auto _eo_call_9 = pb::Message::GetType(eo::borrow(m));
     r->logger.Infof("%x has received %d %s votes and %d vote rejections"s, slice<any>::of({r->id, gr, _eo_call_9, rj}));
     if (auto _eo_switch = res; _eo_switch == quorum::VoteWon) {
       if (r->state == StatePreCandidate) {
@@ -1588,7 +1565,7 @@ auto stepCandidate(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
       co_await raft::becomeFollower(r, r->Term, None);
     }
   } else if (_eo_switch == pb::MsgTimeoutNow) {
-    auto _eo_call_10 = pb::Message::GetFrom(m);
+    auto _eo_call_10 = pb::Message::GetFrom(eo::borrow(m));
     r->logger.Debugf("%x [term %d state %v] ignored MsgTimeoutNow from %x"s,
       slice<any>::of({r->id, r->Term, r->state, _eo_call_10}));
   }
@@ -1596,7 +1573,7 @@ auto stepCandidate(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
 }
 
 auto stepFollower(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
-  if (auto _eo_switch = pb::Message::GetType(m); _eo_switch == pb::MsgProp) {
+  if (auto _eo_switch = pb::Message::GetType(eo::borrow(m)); _eo_switch == pb::MsgProp) {
     if (r->lead == None) {
       r->logger.Infof("%x no leader at term %d; dropping proposal"s, slice<any>::of({r->id, r->Term}));
       co_return ErrProposalDropped;
@@ -1605,26 +1582,26 @@ auto stepFollower(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
         slice<any>::of({r->id, r->lead, r->Term}));
       co_return ErrProposalDropped;
     }
-    m->To = New<uint64_t>(r->lead);
+    m->To = uint64_t(r->lead);
     raft::send(r, m);
   } else if (_eo_switch == pb::MsgApp) {
     r->electionElapsed = 0;
-    r->lead = pb::Message::GetFrom(m);
+    r->lead = pb::Message::GetFrom(eo::borrow(m));
     co_await raft::handleAppendEntries(r, m);
   } else if (_eo_switch == pb::MsgHeartbeat) {
     r->electionElapsed = 0;
-    r->lead = pb::Message::GetFrom(m);
+    r->lead = pb::Message::GetFrom(eo::borrow(m));
     co_await raft::handleHeartbeat(r, m);
   } else if (_eo_switch == pb::MsgSnap) {
     r->electionElapsed = 0;
-    r->lead = pb::Message::GetFrom(m);
+    r->lead = pb::Message::GetFrom(eo::borrow(m));
     co_await raft::handleSnapshot(r, m);
   } else if (_eo_switch == pb::MsgTransferLeader) {
     if (r->lead == None) {
       r->logger.Infof("%x no leader at term %d; dropping leader transfer msg"s, slice<any>::of({r->id, r->Term}));
       co_return nullptr;
     }
-    m->To = New<uint64_t>(r->lead);
+    m->To = uint64_t(r->lead);
     raft::send(r, m);
   } else if (_eo_switch == pb::MsgForgetLeader) {
     if (r->readOnly->option == ReadOnlyLeaseBased) {
@@ -1636,7 +1613,7 @@ auto stepFollower(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
       r->lead = None;
     }
   } else if (_eo_switch == pb::MsgTimeoutNow) {
-    auto _eo_call_0 = pb::Message::GetFrom(m);
+    auto _eo_call_0 = pb::Message::GetFrom(eo::borrow(m));
     r->logger.Infof("%x [term %d] received MsgTimeoutNow from %x and starts an election to get leadership."s,
       slice<any>::of({r->id, r->Term, _eo_call_0}));
     // Leadership transfers never use pre-vote even if r.preVote is true; we
@@ -1648,18 +1625,18 @@ auto stepFollower(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
       r->logger.Infof("%x no leader at term %d; dropping index reading msg"s, slice<any>::of({r->id, r->Term}));
       co_return nullptr;
     }
-    m->To = New<uint64_t>(r->lead);
+    m->To = uint64_t(r->lead);
     raft::send(r, m);
   } else if (_eo_switch == pb::MsgReadIndexResp) {
     auto _eo_call_1 = pb::Message::GetEntries(m);
     if (eo::len(_eo_call_1) != 1) {
-      auto _eo_call_2 = pb::Message::GetFrom(m);
+      auto _eo_call_2 = pb::Message::GetFrom(eo::borrow(m));
       auto _eo_call_3 = pb::Message::GetEntries(m);
       r->logger.Errorf("%x invalid format of MsgReadIndexResp from %x, entries count: %d"s,
         slice<any>::of({r->id, _eo_call_2, eo::len(_eo_call_3)}));
       co_return nullptr;
     }
-    auto _eo_call_4 = pb::Message::GetIndex(m);
+    auto _eo_call_4 = pb::Message::GetIndex(eo::borrow(m));
     auto _eo_call_5 = pb::Message::GetEntries(m);
     auto _eo_call_6 = pb::Entry::GetData(eo::at(_eo_call_5, 0));
     r->readStates = eo::append(r->readStates, {ReadState{.Index = _eo_call_4, .RequestCtx = _eo_call_6}});
@@ -1671,8 +1648,8 @@ auto stepFollower(ptr<raft> r, ptr<pb::Message> m) -> func<error> {
 auto logSliceFromMsgApp(ptr<pb::Message> m) -> logSlice {
   // TODO(pav-kv): consider also validating the logSlice here.
   return logSlice{
-    .term = pb::Message::GetTerm(m),
-    .prev = entryID{.term = pb::Message::GetLogTerm(m), .index = pb::Message::GetIndex(m)},
+    .term = pb::Message::GetTerm(eo::borrow(m)),
+    .prev = entryID{.term = pb::Message::GetLogTerm(eo::borrow(m)), .index = pb::Message::GetIndex(eo::borrow(m))},
     .entries = pb::Message::GetEntries(m),
   };
 }
@@ -1683,28 +1660,28 @@ auto raft::handleAppendEntries(ptr<raft> r, ptr<pb::Message> m) -> func<> {
   auto a = logSliceFromMsgApp(m);
 
   if (a.prev.index < r->raftLog->committed) {
-    auto _eo_call_0 = pb::MessageType::Enum(pb::MsgAppResp);
+    auto _eo_call_0 = pb::MsgAppResp;
     raft::send(r,
-      New<pb::Message>(pb::Message{.Type = _eo_call_0, .To = m->From, .Index = New<uint64_t>(r->raftLog->committed)}));
+      New<pb::Message>(pb::Message{.Type = _eo_call_0, .To = m->From, .Index = uint64_t(r->raftLog->committed)}));
     co_return;
   }
-  if (auto [mlastIndex, ok] = co_await _eo_package::raftLog::maybeAppend(r->raftLog, a, pb::Message::GetCommit(m));
+  if (auto [mlastIndex, ok] = co_await _eo_package::raftLog::maybeAppend(r->raftLog, a, pb::Message::GetCommit(eo::borrow(m)));
       ok) {
-    auto _eo_call_1 = pb::MessageType::Enum(pb::MsgAppResp);
-    raft::send(r, New<pb::Message>(pb::Message{.Type = _eo_call_1, .To = m->From, .Index = New<uint64_t>(mlastIndex)}));
+    auto _eo_call_1 = pb::MsgAppResp;
+    raft::send(r, New<pb::Message>(pb::Message{.Type = _eo_call_1, .To = m->From, .Index = uint64_t(mlastIndex)}));
     co_return;
   }
-  auto _eo_call_2 = pb::Message::GetIndex(m);
+  auto _eo_call_2 = pb::Message::GetIndex(eo::borrow(m));
   auto _eo_call_3 = co_await _eo_package::raftLog::term(r->raftLog, _eo_call_2);
   auto _eo_call_4 = std::apply(
     [&](uint64_t _eo_arg_0, error _eo_arg_1) {
       return _eo_package::raftLog::zeroTermOnOutOfBounds(r->raftLog, _eo_arg_0, _eo_arg_1);
     },
     _eo_call_3);
-  auto _eo_call_5 = pb::Message::GetIndex(m);
-  auto _eo_call_6 = pb::Message::GetLogTerm(m);
-  auto _eo_call_7 = pb::Message::GetIndex(m);
-  auto _eo_call_8 = pb::Message::GetFrom(m);
+  auto _eo_call_5 = pb::Message::GetIndex(eo::borrow(m));
+  auto _eo_call_6 = pb::Message::GetLogTerm(eo::borrow(m));
+  auto _eo_call_7 = pb::Message::GetIndex(eo::borrow(m));
+  auto _eo_call_8 = pb::Message::GetFrom(eo::borrow(m));
   r->logger.Debugf("%x [logterm: %d, index: %d] rejected MsgApp [logterm: %d, index: %d] from %x"s,
     slice<any>::of({r->id, _eo_call_4, _eo_call_5, _eo_call_6, _eo_call_7, _eo_call_8}));
 
@@ -1724,28 +1701,28 @@ auto raft::handleAppendEntries(ptr<raft> r, ptr<pb::Message> m) -> func<> {
   // the valid interval, which then will return a valid (index, term) pair with
   // a non-zero term (unless the log is empty). However, it is safe to send a zero
   // LogTerm in this response in any case, so we don't verify it here.
-  auto _eo_call_9 = pb::Message::GetIndex(m);
+  auto _eo_call_9 = pb::Message::GetIndex(eo::borrow(m));
   auto _eo_call_10 = co_await _eo_package::raftLog::lastIndex(r->raftLog);
   auto hintIndex = eo::min(_eo_call_9, _eo_call_10);
   uint64_t hintTerm{};
   std::tie(hintIndex, hintTerm) =
-    co_await _eo_package::raftLog::findConflictByTerm(r->raftLog, hintIndex, pb::Message::GetLogTerm(m));
-  auto _eo_call_11 = pb::MessageType::Enum(pb::MsgAppResp);
-  auto _eo_call_12 = pb::Message::GetIndex(m);
+    co_await _eo_package::raftLog::findConflictByTerm(r->raftLog, hintIndex, pb::Message::GetLogTerm(eo::borrow(m)));
+  auto _eo_call_11 = pb::MsgAppResp;
+  auto _eo_call_12 = pb::Message::GetIndex(eo::borrow(m));
   raft::send(r,
     New<pb::Message>(pb::Message{
       .Type = _eo_call_11,
       .To = m->From,
-      .LogTerm = New<uint64_t>(hintTerm),
-      .Index = New<uint64_t>(_eo_call_12),
-      .Reject = New<bool>(true),
-      .RejectHint = New<uint64_t>(hintIndex),
+      .LogTerm = uint64_t(hintTerm),
+      .Index = uint64_t(_eo_call_12),
+      .Reject = bool(true),
+      .RejectHint = uint64_t(hintIndex),
     }));
 }
 
 auto raft::handleHeartbeat(ptr<raft> r, ptr<pb::Message> m) -> func<> {
-  co_await _eo_package::raftLog::commitTo(r->raftLog, pb::Message::GetCommit(m));
-  auto _eo_call_0 = pb::MessageType::Enum(pb::MsgHeartbeatResp);
+  co_await _eo_package::raftLog::commitTo(r->raftLog, pb::Message::GetCommit(eo::borrow(m)));
+  auto _eo_call_0 = pb::MsgHeartbeatResp;
   auto _eo_call_1 = pb::Message::GetContext(m);
   raft::send(r, New<pb::Message>(pb::Message{.Type = _eo_call_0, .To = m->From, .Context = _eo_call_1}));
 }
@@ -1760,15 +1737,15 @@ auto raft::handleSnapshot(ptr<raft> r, ptr<pb::Message> m) -> func<> {
   if (co_await raft::restore(r, s)) {
     r->logger.Infof("%x [commit: %d] restored snapshot [index: %d, term: %d]"s,
       slice<any>::of({r->id, r->raftLog->committed, sindex, sterm}));
-    auto _eo_call_0 = pb::MessageType::Enum(pb::MsgAppResp);
+    auto _eo_call_0 = pb::MsgAppResp;
     auto _eo_call_1 = co_await _eo_package::raftLog::lastIndex(r->raftLog);
-    raft::send(r, New<pb::Message>(pb::Message{.Type = _eo_call_0, .To = m->From, .Index = New<uint64_t>(_eo_call_1)}));
+    raft::send(r, New<pb::Message>(pb::Message{.Type = _eo_call_0, .To = m->From, .Index = uint64_t(_eo_call_1)}));
   } else {
     r->logger.Infof("%x [commit: %d] ignored snapshot [index: %d, term: %d]"s,
       slice<any>::of({r->id, r->raftLog->committed, sindex, sterm}));
-    auto _eo_call_2 = pb::MessageType::Enum(pb::MsgAppResp);
+    auto _eo_call_2 = pb::MsgAppResp;
     raft::send(r,
-      New<pb::Message>(pb::Message{.Type = _eo_call_2, .To = m->From, .Index = New<uint64_t>(r->raftLog->committed)}));
+      New<pb::Message>(pb::Message{.Type = _eo_call_2, .To = m->From, .Index = uint64_t(r->raftLog->committed)}));
   }
 }
 
@@ -1957,21 +1934,21 @@ auto raft::switchToConfig(ptr<raft> r, tracker::Config cfg, tracker::ProgressMap
 }
 
 auto raft::loadState(ptr<raft> r, ptr<pb::HardState> state) -> func<> {
-  auto _eo_call_0 = pb::HardState::GetCommit(state) < r->raftLog->committed;
+  auto _eo_call_0 = pb::HardState::GetCommit(eo::borrow(state)) < r->raftLog->committed;
   if (!_eo_call_0) {
-    auto _eo_call_1 = pb::HardState::GetCommit(state);
+    auto _eo_call_1 = pb::HardState::GetCommit(eo::borrow(state));
     auto _eo_call_2 = co_await _eo_package::raftLog::lastIndex(r->raftLog);
     _eo_call_0 = _eo_call_1 > _eo_call_2;
   }
   if (_eo_call_0) {
-    auto _eo_call_3 = pb::HardState::GetCommit(state);
+    auto _eo_call_3 = pb::HardState::GetCommit(eo::borrow(state));
     auto _eo_call_4 = co_await _eo_package::raftLog::lastIndex(r->raftLog);
     r->logger.Panicf("%x state.commit %d is out of range [%d, %d]"s,
       slice<any>::of({r->id, _eo_call_3, r->raftLog->committed, _eo_call_4}));
   }
-  r->raftLog->committed = pb::HardState::GetCommit(state);
-  r->Term = pb::HardState::GetTerm(state);
-  r->Vote = pb::HardState::GetVote(state);
+  r->raftLog->committed = pb::HardState::GetCommit(eo::borrow(state));
+  r->Term = pb::HardState::GetTerm(eo::borrow(state));
+  r->Vote = pb::HardState::GetVote(eo::borrow(state));
 }
 
 // pastElectionTimeout returns true if r.electionElapsed is greater
@@ -1986,8 +1963,8 @@ void raft::resetRandomizedElectionTimeout(ptr<raft> r) {
 }
 
 void raft::sendTimeoutNow(ptr<raft> r, uint64_t to) {
-  auto _eo_call_0 = pb::MessageType::Enum(pb::MsgTimeoutNow);
-  raft::send(r, New<pb::Message>(pb::Message{.Type = _eo_call_0, .To = New<uint64_t>(to)}));
+  auto _eo_call_0 = pb::MsgTimeoutNow;
+  raft::send(r, New<pb::Message>(pb::Message{.Type = _eo_call_0, .To = uint64_t(to)}));
 }
 
 void raft::abortLeaderTransfer(ptr<raft> r) {
@@ -2009,7 +1986,7 @@ auto raft::committedEntryInCurrentTerm(ptr<raft> r) -> func<bool> {
 // responseToReadIndexReq constructs a response for `req`. If `req` comes from the peer
 // itself, a blank value will be returned.
 auto raft::responseToReadIndexReq(ptr<raft> r, ptr<pb::Message> req, uint64_t readIndex) -> ptr<pb::Message> {
-  if (pb::Message::GetFrom(req) == None || pb::Message::GetFrom(req) == r->id) {
+  if (pb::Message::GetFrom(eo::borrow(req)) == None || pb::Message::GetFrom(eo::borrow(req)) == r->id) {
     auto _eo_call_0 = pb::Message::GetEntries(req);
     auto _eo_call_1 = pb::Entry::GetData(eo::at(_eo_call_0, 0));
     r->readStates = eo::append(r->readStates,
@@ -2020,9 +1997,9 @@ auto raft::responseToReadIndexReq(ptr<raft> r, ptr<pb::Message> req, uint64_t re
     return New<pb::Message>(pb::Message{});
   }
   return New<pb::Message>(pb::Message{
-    .Type = pb::MessageType::Enum(pb::MsgReadIndexResp),
+    .Type = pb::MsgReadIndexResp,
     .To = req->From,
-    .Index = New<uint64_t>(readIndex),
+    .Index = uint64_t(readIndex),
     .Entries = pb::Message::GetEntries(req),
   });
 }
@@ -2096,7 +2073,7 @@ auto sendMsgReadIndexResponse(ptr<raft> r, ptr<pb::Message> m) -> func<> {
     _eo_package::readOnly::recvAck(r->readOnly, r->id, _eo_package::readOnly::heartbeatCtx(r->readOnly));
     co_await raft::bcastHeartbeat(r);
   } else if (_eo_switch == ReadOnlyLeaseBased) {
-    if (auto resp = raft::responseToReadIndexReq(r, m, r->raftLog->committed); pb::Message::GetTo(resp) != None) {
+    if (auto resp = raft::responseToReadIndexReq(r, m, r->raftLog->committed); pb::Message::GetTo(eo::borrow(resp)) != None) {
       raft::send(r, resp);
     }
   }

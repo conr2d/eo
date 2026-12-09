@@ -39,7 +39,7 @@ auto unstable::maybeTerm(ptr<unstable> u, uint64_t i) -> std::tuple<uint64_t, bo
     return {0, false};
   }
 
-  return {pb::Entry::GetTerm(eo::at(u->entries, i - u->offset)), true};
+  return {pb::Entry::GetTerm(eo::borrow(eo::at(u->entries, i - u->offset))), true};
 }
 
 //@doc unstable.nextEntries
@@ -63,7 +63,7 @@ auto unstable::nextSnapshot(ptr<unstable> u) -> ptr<pb::Snapshot> {
 void unstable::acceptInProgress(ptr<unstable> u) {
   if (eo::len(u->entries) > 0) {
     //@L log_unstable.go:124
-    u->offsetInProgress = pb::Entry::GetIndex(eo::at(u->entries, eo::len(u->entries) - 1)) + 1;
+    u->offsetInProgress = pb::Entry::GetIndex(eo::borrow(eo::at(u->entries, eo::len(u->entries) - 1))) + 1;
   }
   if (u->snapshot != nullptr) {
     u->snapshotInProgress = true;
@@ -126,7 +126,7 @@ void unstable::restore(ptr<unstable> u, ptr<pb::Snapshot> s) {
 }
 
 void unstable::truncateAndAppend(ptr<unstable> u, eo::slice<ptr<pb::Entry>> ents) {
-  auto fromIndex = pb::Entry::GetIndex(eo::at(ents, 0));
+  auto fromIndex = pb::Entry::GetIndex(eo::borrow(eo::at(ents, 0)));
   if (fromIndex == u->offset + uint64_t(eo::len(u->entries))) {
     //@L log_unstable.go:204
     u->entries = eo::append_slice(u->entries, ents);

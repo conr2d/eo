@@ -58,18 +58,18 @@ void RawNode::TickQuiesced(ptr<RawNode> rn) {
 auto RawNode::Campaign(ptr<RawNode> rn) -> func<error> {
   co_return co_await _eo_package::raft::Step(rn->raft,
     New<pb::Message>(pb::Message{
-      .Type = pb::MessageType::Enum(pb::MsgHup),
+      .Type = pb::MsgHup,
     }));
 }
 
 //@doc RawNode.Propose
 auto RawNode::Propose(ptr<RawNode> rn, slice<uint8_t> data) -> func<error> {
-  auto _eo_call_0 = pb::MessageType::Enum(pb::MsgProp);
+  auto _eo_call_0 = pb::MsgProp;
   auto _eo_list_0 = slice<ptr<pb::Entry>>::of({New<pb::Entry>(pb::Entry{.Data = data})});
   co_return co_await _eo_package::raft::Step(rn->raft,
     New<pb::Message>(pb::Message{
       .Type = _eo_call_0,
-      .From = New<uint64_t>(rn->raft->id),
+      .From = uint64_t(rn->raft->id),
       .Entries = _eo_list_0,
     }));
 }
@@ -110,7 +110,7 @@ auto RawNode::Step(ptr<RawNode> rn, ptr<pb::Message> m) -> func<error> {
 //@doc RawNode.Ready
 auto RawNode::Ready(ptr<RawNode> rn) -> func<_eo_package::Ready> {
   auto rd = co_await RawNode::readyWithoutAccept(rn);
-  co_await RawNode::acceptReady(rn, rd);
+  co_await RawNode::acceptReadyBorrowed(rn, rd);
   co_return rd;
 }
 
@@ -154,7 +154,7 @@ auto RawNode::readyWithoutAccept(ptr<RawNode> rn) -> func<_eo_package::Ready> {
   } else {
     //@L rawnode.go:175
     for (auto [_eo_range_key, m] : eo::range(r->msgsAfterAppend)) {
-      if (pb::Message::GetTo(m) != r->id) {
+      if (pb::Message::GetTo(eo::borrow(m)) != r->id) {
         rd.Messages = eo::append(rd.Messages, {m});
       }
     }
@@ -169,30 +169,30 @@ auto MustSync(ptr<pb::HardState> st, ptr<pb::HardState> prevst, int64_t entsnum)
   return entsnum != 0 || hardStateNeedsSync(readHardState(st), readHardState(prevst));
 }
 
-auto needStorageAppendMsg(ptr<raft> r, Ready rd) -> bool {
+auto needStorageAppendMsg(ptr<raft> r, const Ready& rd) -> bool {
   //@L rawnode.go:201
   return eo::len(rd.Entries) > 0 || !IsEmptyHardState(rd.HardState) || !IsEmptySnap(rd.Snapshot) ||
     eo::len(r->msgsAfterAppend) > 0;
 }
 
-auto needStorageAppendRespMsg(ptr<raft> r, Ready rd) -> bool {
+auto needStorageAppendRespMsg(ptr<raft> r, const Ready& rd) -> bool {
   //@L rawnode.go:211
   return raftLog::hasNextOrInProgressUnstableEnts(r->raftLog) || !IsEmptySnap(rd.Snapshot);
 }
 
 //@doc newStorageAppendMsg
-auto newStorageAppendMsg(ptr<raft> r, Ready rd) -> func<ptr<pb::Message>> {
+auto newStorageAppendMsg(ptr<raft> r, const Ready& rd) -> func<ptr<pb::Message>> {
   auto m = New<pb::Message>(pb::Message{
-    .Type = pb::MessageType::Enum(pb::MsgStorageAppend),
-    .To = New<uint64_t>(LocalAppendThread),
-    .From = New<uint64_t>(r->id),
+    .Type = pb::MsgStorageAppend,
+    .To = uint64_t(LocalAppendThread),
+    .From = uint64_t(r->id),
     .Entries = rd.Entries,
   });
   if (!IsEmptyHardState(rd.HardState)) {
     //@L rawnode.go:231
-    m->Term = New<uint64_t>(Ready::GetTerm(rd));
-    m->Vote = New<uint64_t>(Ready::GetVote(rd));
-    m->Commit = New<uint64_t>(Ready::GetCommit(rd));
+    m->Term = uint64_t(pb::HardState::GetTerm(eo::borrow(rd.HardState)));
+    m->Vote = uint64_t(pb::HardState::GetVote(eo::borrow(rd.HardState)));
+    m->Commit = uint64_t(pb::HardState::GetCommit(eo::borrow(rd.HardState)));
   }
   if (!IsEmptySnap(rd.Snapshot)) {
     m->Snapshot = rd.Snapshot;
@@ -208,19 +208,19 @@ auto newStorageAppendMsg(ptr<raft> r, Ready rd) -> func<ptr<pb::Message>> {
 }
 
 //@doc newStorageAppendRespMsg
-auto newStorageAppendRespMsg(ptr<raft> r, Ready rd) -> func<ptr<pb::Message>> {
+auto newStorageAppendRespMsg(ptr<raft> r, const Ready& rd) -> func<ptr<pb::Message>> {
   auto m = New<pb::Message>(pb::Message{
-    .Type = pb::MessageType::Enum(pb::MsgStorageAppendResp),
-    .To = New<uint64_t>(r->id),
-    .From = New<uint64_t>(LocalAppendThread),
+    .Type = pb::MsgStorageAppendResp,
+    .To = uint64_t(r->id),
+    .From = uint64_t(LocalAppendThread),
     //@L rawnode.go:271
-    .Term = New<uint64_t>(r->Term),
+    .Term = uint64_t(r->Term),
   });
   if (raftLog::hasNextOrInProgressUnstableEnts(r->raftLog)) {
     //@L rawnode.go:275
     auto last = co_await raftLog::lastEntryID(r->raftLog);
-    m->Index = New<uint64_t>(last.index);
-    m->LogTerm = New<uint64_t>(last.term);
+    m->Index = uint64_t(last.index);
+    m->LogTerm = uint64_t(last.term);
   }
   if (!IsEmptySnap(rd.Snapshot)) {
     m->Snapshot = rd.Snapshot;
@@ -229,24 +229,24 @@ auto newStorageAppendRespMsg(ptr<raft> r, Ready rd) -> func<ptr<pb::Message>> {
 }
 
 //@doc needStorageApplyMsg
-auto needStorageApplyMsg(Ready rd) -> bool {
+auto needStorageApplyMsg(const Ready& rd) -> bool {
   return eo::len(rd.CommittedEntries) > 0;
 }
 
-auto needStorageApplyRespMsg(Ready rd) -> bool {
+auto needStorageApplyRespMsg(const Ready& rd) -> bool {
   return needStorageApplyMsg(rd);
 }
 
 //@doc newStorageApplyMsg
-auto newStorageApplyMsg(ptr<raft> r, Ready rd) -> ptr<pb::Message> {
+auto newStorageApplyMsg(ptr<raft> r, const Ready& rd) -> ptr<pb::Message> {
   auto ents = rd.CommittedEntries;
-  auto _eo_call_0 = pb::MessageType::Enum(pb::MsgStorageApply);
+  auto _eo_call_0 = pb::MsgStorageApply;
   auto _eo_call_1 = newStorageApplyRespMsg(r, ents);
   return New<pb::Message>(pb::Message{
     .Type = _eo_call_0,
-    .To = New<uint64_t>(LocalApplyThread),
-    .From = New<uint64_t>(r->id),
-    .Term = New<uint64_t>(uint64_t{0}), // committed entries don't apply under a specific term
+    .To = uint64_t(LocalApplyThread),
+    .From = uint64_t(r->id),
+    .Term = uint64_t(uint64_t{0}), // committed entries don't apply under a specific term
     .Entries = ents,
     .Responses = slice<ptr<pb::Message>>::of({_eo_call_1}),
   });
@@ -255,16 +255,20 @@ auto newStorageApplyMsg(ptr<raft> r, Ready rd) -> ptr<pb::Message> {
 //@doc newStorageApplyRespMsg
 auto newStorageApplyRespMsg(ptr<raft> r, slice<ptr<pb::Entry>> ents) -> ptr<pb::Message> {
   return New<pb::Message>(pb::Message{
-    .Type = pb::MessageType::Enum(pb::MsgStorageApplyResp),
-    .To = New<uint64_t>(r->id),
-    .From = New<uint64_t>(LocalApplyThread),
-    .Term = New<uint64_t>(uint64_t{0}), // committed entries don't apply under a specific term
+    .Type = pb::MsgStorageApplyResp,
+    .To = uint64_t(r->id),
+    .From = uint64_t(LocalApplyThread),
+    .Term = uint64_t(uint64_t{0}), // committed entries don't apply under a specific term
     .Entries = ents,
   });
 }
 
 //@doc RawNode.acceptReady
 auto RawNode::acceptReady(ptr<RawNode> rn, _eo_package::Ready rd) -> func<> {
+  co_await acceptReadyBorrowed(std::move(rn), rd);
+}
+
+auto RawNode::acceptReadyBorrowed(ptr<RawNode> rn, const _eo_package::Ready& rd) -> func<> {
   if (rd.SoftState != nullptr) {
     rn->prevSoftSt = rd.SoftState;
   }
@@ -279,7 +283,7 @@ auto RawNode::acceptReady(ptr<RawNode> rn, _eo_package::Ready rd) -> func<> {
       rn->raft->logger.Panicf("two accepted Ready structs without call to Advance"s, nullptr);
     }
     for (auto [_eo_range_key, m] : eo::range(rn->raft->msgsAfterAppend)) {
-      if (pb::Message::GetTo(m) == rn->raft->id) {
+      if (pb::Message::GetTo(eo::borrow(m)) == rn->raft->id) {
         rn->stepsOnAdvance = eo::append(rn->stepsOnAdvance, {m});
       }
     }
@@ -296,8 +300,8 @@ auto RawNode::acceptReady(ptr<RawNode> rn, _eo_package::Ready rd) -> func<> {
   rn->raft->msgsAfterAppend = nullptr;
   raftLog::acceptUnstable(rn->raft->raftLog);
   if (eo::len(rd.CommittedEntries) > 0) {
-    auto ents = rd.CommittedEntries;
-    auto index = pb::Entry::GetIndex(eo::at(ents, eo::len(ents) - 1));
+    const auto& ents = rd.CommittedEntries;
+    auto index = pb::Entry::GetIndex(eo::borrow(eo::at(ents, eo::len(ents) - 1)));
     auto _eo_call_0 = entsSize(ents);
     auto _eo_call_1 = RawNode::applyUnstableEntries(rn);
     raftLog::acceptApplying(rn->raft->raftLog, index, _eo_call_0, _eo_call_1);
@@ -339,7 +343,7 @@ auto RawNode::HasReady(ptr<RawNode> rn) -> bool {
 }
 
 //@doc RawNode.Advance
-auto RawNode::Advance(ptr<RawNode> rn, _eo_package::Ready _eo_arg_0) -> func<> {
+auto RawNode::Advance(ptr<RawNode> rn, const _eo_package::Ready&) -> func<> {
   if (rn->asyncStorageWrites) {
     rn->raft->logger.Panicf("Advance must not be called when using AsyncStorageWrites"s, nullptr);
   }
@@ -348,6 +352,11 @@ auto RawNode::Advance(ptr<RawNode> rn, _eo_package::Ready _eo_arg_0) -> func<> {
     eo::at(rn->stepsOnAdvance, i) = nullptr;
   }
   rn->stepsOnAdvance = eo::subslice(rn->stepsOnAdvance, 0, 0);
+}
+
+// Keep the Go method-set signature. The unused Ready never enters the coroutine frame.
+auto RawNode::advanceMethod(ptr<RawNode> rn, _eo_package::Ready rd) -> func<> {
+  return Advance(std::move(rn), rd);
 }
 
 //@doc RawNode.Status
@@ -378,7 +387,7 @@ auto RawNode::WithProgress(ptr<RawNode> rn, fn<void(uint64_t, ProgressType, trac
 //@doc RawNode.ReportUnreachable
 auto RawNode::ReportUnreachable(ptr<RawNode> rn, uint64_t id) -> func<> {
   static_cast<void>(co_await _eo_package::raft::Step(rn->raft,
-    New<pb::Message>(pb::Message{.Type = pb::MessageType::Enum(pb::MsgUnreachable), .From = New<uint64_t>(id)})));
+    New<pb::Message>(pb::Message{.Type = pb::MsgUnreachable, .From = uint64_t(id)})));
 }
 
 //@doc RawNode.ReportSnapshot
@@ -386,27 +395,27 @@ auto RawNode::ReportSnapshot(ptr<RawNode> rn, uint64_t id, SnapshotStatus status
   auto rej = status == SnapshotFailure;
 
   static_cast<void>(co_await _eo_package::raft::Step(rn->raft,
-    New<pb::Message>(pb::Message{.Type = pb::MessageType::Enum(pb::MsgSnapStatus),
-      .From = New<uint64_t>(id),
-      .Reject = New<bool>(rej)})));
+    New<pb::Message>(pb::Message{.Type = pb::MsgSnapStatus,
+      .From = uint64_t(id),
+      .Reject = bool(rej)})));
 }
 
 //@doc RawNode.TransferLeader
 auto RawNode::TransferLeader(ptr<RawNode> rn, uint64_t transferee) -> func<> {
   static_cast<void>(co_await _eo_package::raft::Step(rn->raft,
     New<pb::Message>(
-      pb::Message{.Type = pb::MessageType::Enum(pb::MsgTransferLeader), .From = New<uint64_t>(transferee)})));
+      pb::Message{.Type = pb::MsgTransferLeader, .From = uint64_t(transferee)})));
 }
 
 //@doc RawNode.ForgetLeader
 auto RawNode::ForgetLeader(ptr<RawNode> rn) -> func<error> {
   co_return co_await _eo_package::raft::Step(rn->raft,
-    New<pb::Message>(pb::Message{.Type = pb::MessageType::Enum(pb::MsgForgetLeader)}));
+    New<pb::Message>(pb::Message{.Type = pb::MsgForgetLeader}));
 }
 
 //@doc RawNode.ReadIndex
 auto RawNode::ReadIndex(ptr<RawNode> rn, slice<uint8_t> rctx) -> func<> {
-  auto _eo_call_0 = pb::MessageType::Enum(pb::MsgReadIndex);
+  auto _eo_call_0 = pb::MsgReadIndex;
   auto _eo_list_0 = slice<ptr<pb::Entry>>::of({New<pb::Entry>(pb::Entry{.Data = rctx})});
   static_cast<void>(co_await _eo_package::raft::Step(rn->raft,
     New<pb::Message>(pb::Message{.Type = _eo_call_0, .Entries = _eo_list_0})));

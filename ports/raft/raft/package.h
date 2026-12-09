@@ -1404,6 +1404,8 @@ struct RawNode {
   // ahead and handle a Ready. Nothing must alter the state of the RawNode between
   // this call and the prior call to Ready().
   static auto acceptReady(ptr<RawNode> rn, _eo_package::Ready rd) -> func<>;
+  // The caller owns rd for the full co_await expression.
+  static auto acceptReadyBorrowed(ptr<RawNode> rn, const _eo_package::Ready& rd) -> func<>;
   // applyUnstableEntries returns whether entries are allowed to be applied once
   // they are known to be committed but before they have been written locally to
   // stable storage.
@@ -1415,7 +1417,8 @@ struct RawNode {
   //
   // NOTE: Advance must not be called when using AsyncStorageWrites. Response messages from
   // the local append and apply threads take its place.
-  static auto Advance(ptr<RawNode> rn, _eo_package::Ready _eo_arg_0) -> func<>;
+  static auto Advance(ptr<RawNode> rn, const _eo_package::Ready&) -> func<>;
+  static auto advanceMethod(ptr<RawNode> rn, _eo_package::Ready rd) -> func<>;
   // Status returns the current status of the given group. This allocates, see
   // BasicStatus and WithProgress for allocation-friendlier choices.
   static auto Status(ptr<RawNode> rn) -> func<_eo_package::Status>;
@@ -1461,7 +1464,7 @@ struct RawNode {
     eo::method<&RawNode::acceptReady, "acceptReady">,
     eo::method<&RawNode::applyUnstableEntries, "applyUnstableEntries">,
     eo::method<&RawNode::HasReady, "HasReady">,
-    eo::method<&RawNode::Advance, "Advance">,
+    eo::method<&RawNode::advanceMethod, "Advance">,
     eo::method<&RawNode::Status, "Status">,
     eo::method<&RawNode::BasicStatus, "BasicStatus">,
     eo::method<&RawNode::WithProgress, "WithProgress">,
@@ -1653,6 +1656,8 @@ struct MemoryStorage {
     uint64_t maxSize) -> func<std::tuple<slice<ptr<pb::Entry>>, error>>;
   // Term implements the Storage interface.
   static auto Term(ptr<MemoryStorage> ms, uint64_t i) -> func<std::tuple<uint64_t, error>>;
+  // Shared by the regular coroutine and the uncontended lookup. The caller holds Mutex.
+  static auto termLocked(ptr<MemoryStorage> ms, uint64_t i) -> std::tuple<uint64_t, error>;
   // LastIndex implements the Storage interface.
   static auto LastIndex(ptr<MemoryStorage> ms) -> func<std::tuple<uint64_t, error>>;
   static auto lastIndex(ptr<MemoryStorage> ms) -> uint64_t;
@@ -1862,26 +1867,26 @@ auto NewRawNode(ptr<Config> config) -> func<std::tuple<ptr<RawNode>, error>>;
 // MustSync returns true if the hard state and count of Raft entries indicate
 // that a synchronous write to persistent storage is required.
 auto MustSync(ptr<pb::HardState> st, ptr<pb::HardState> prevst, int64_t entsnum) -> bool;
-auto needStorageAppendMsg(ptr<raft> r, Ready rd) -> bool;
-auto needStorageAppendRespMsg(ptr<raft> r, Ready rd) -> bool;
+auto needStorageAppendMsg(ptr<raft> r, const Ready& rd) -> bool;
+auto needStorageAppendRespMsg(ptr<raft> r, const Ready& rd) -> bool;
 // newStorageAppendMsg creates the message that should be sent to the local
 // append thread to instruct it to append log entries, write an updated hard
 // state, and apply a snapshot. The message also carries a set of responses
 // that should be delivered after the rest of the message is processed. Used
 // with AsyncStorageWrites.
-auto newStorageAppendMsg(ptr<raft> r, Ready rd) -> func<ptr<pb::Message>>;
+auto newStorageAppendMsg(ptr<raft> r, const Ready& rd) -> func<ptr<pb::Message>>;
 // newStorageAppendRespMsg creates the message that should be returned to node
 // after the unstable log entries, hard state, and snapshot in the current Ready
 // (along with those in all prior Ready structs) have been saved to stable
 // storage.
-auto newStorageAppendRespMsg(ptr<raft> r, Ready rd) -> func<ptr<pb::Message>>;
-auto needStorageApplyMsg(Ready rd) -> bool;
-auto needStorageApplyRespMsg(Ready rd) -> bool;
+auto newStorageAppendRespMsg(ptr<raft> r, const Ready& rd) -> func<ptr<pb::Message>>;
+auto needStorageApplyMsg(const Ready& rd) -> bool;
+auto needStorageApplyRespMsg(const Ready& rd) -> bool;
 // newStorageApplyMsg creates the message that should be sent to the local
 // apply thread to instruct it to apply committed log entries. The message
 // also carries a response that should be delivered after the rest of the
 // message is processed. Used with AsyncStorageWrites.
-auto newStorageApplyMsg(ptr<raft> r, Ready rd) -> ptr<pb::Message>;
+auto newStorageApplyMsg(ptr<raft> r, const Ready& rd) -> ptr<pb::Message>;
 // newStorageApplyRespMsg creates the message that should be returned to node
 // after the committed entries in the current Ready (along with those in all
 // prior Ready structs) have been applied to the local state machine.

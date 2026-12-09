@@ -8,15 +8,15 @@ auto SoftState::equal(ptr<SoftState> a, ptr<SoftState> b) -> bool {
 }
 
 auto Ready::GetCommit(Ready _eo_receiver) -> uint64_t {
-  return pb::HardState::GetCommit(_eo_receiver.HardState);
+  return pb::HardState::GetCommit(eo::borrow(_eo_receiver.HardState));
 }
 
 auto Ready::GetTerm(Ready _eo_receiver) -> uint64_t {
-  return pb::HardState::GetTerm(_eo_receiver.HardState);
+  return pb::HardState::GetTerm(eo::borrow(_eo_receiver.HardState));
 }
 
 auto Ready::GetVote(Ready _eo_receiver) -> uint64_t {
-  return pb::HardState::GetVote(_eo_receiver.HardState);
+  return pb::HardState::GetVote(eo::borrow(_eo_receiver.HardState));
 }
 
 void Ready::ProtoMessage(Ready _eo_receiver) {
@@ -36,18 +36,18 @@ auto Ready::equal(Ready _eo_receiver, ptr<_eo_package::SoftState> b) -> bool {
 }
 
 auto isHardStateEqual(ptr<pb::HardState> a, ptr<pb::HardState> b) -> bool {
-  auto _eo_call_0 = pb::HardState::GetTerm(a);
-  auto _eo_call_1 = pb::HardState::GetTerm(b);
+  auto _eo_call_0 = pb::HardState::GetTerm(eo::borrow(a));
+  auto _eo_call_1 = pb::HardState::GetTerm(eo::borrow(b));
   auto _eo_call_2 = _eo_call_0 == _eo_call_1;
   if (_eo_call_2) {
-    auto _eo_call_3 = pb::HardState::GetVote(a);
-    auto _eo_call_4 = pb::HardState::GetVote(b);
+    auto _eo_call_3 = pb::HardState::GetVote(eo::borrow(a));
+    auto _eo_call_4 = pb::HardState::GetVote(eo::borrow(b));
     _eo_call_2 = _eo_call_3 == _eo_call_4;
   }
   auto _eo_call_5 = _eo_call_2;
   if (_eo_call_5) {
-    auto _eo_call_6 = pb::HardState::GetCommit(a);
-    auto _eo_call_7 = pb::HardState::GetCommit(b);
+    auto _eo_call_6 = pb::HardState::GetCommit(eo::borrow(a));
+    auto _eo_call_7 = pb::HardState::GetCommit(eo::borrow(b));
     _eo_call_5 = _eo_call_6 == _eo_call_7;
   }
   return _eo_call_5;
@@ -244,7 +244,7 @@ auto node::run(ptr<node> n) -> func<> {
     case 0: {
       auto pm = select.recv<0>();
       auto m = pm.m;
-      m->From = New<uint64_t>(r->id);
+      m->From = uint64_t(r->id);
       auto err = co_await raft::Step(r, m);
       if (pm.result != nullptr) {
         co_await (pm.result << err);
@@ -254,9 +254,9 @@ auto node::run(ptr<node> n) -> func<> {
     }
     case 1: {
       auto m = select.recv<1>();
-      auto _eo_call_0 = IsResponseMsg(pb::Message::GetType(m)) && !IsLocalMsgTarget(pb::Message::GetFrom(m));
+      auto _eo_call_0 = IsResponseMsg(pb::Message::GetType(eo::borrow(m))) && !IsLocalMsgTarget(pb::Message::GetFrom(eo::borrow(m)));
       if (_eo_call_0) {
-        auto _eo_call_1 = pb::Message::GetFrom(m);
+        auto _eo_call_1 = pb::Message::GetFrom(eo::borrow(m));
         _eo_call_0 = eo::map_get(r->trk.Progress, _eo_call_1) == nullptr;
       }
       if (_eo_call_0) {
@@ -311,7 +311,7 @@ auto node::run(ptr<node> n) -> func<> {
       break;
     }
     case 4: {
-      co_await RawNode::acceptReady(n->rn, rd);
+      co_await RawNode::acceptReadyBorrowed(n->rn, rd);
       if (!n->rn->asyncStorageWrites) {
         advancec = n->advancec;
       } else {
@@ -358,12 +358,12 @@ auto node::Campaign(ptr<node> n, context::Context ctx) -> func<error> {
   co_return co_await node::step(n,
     ctx,
     New<pb::Message>(pb::Message{
-      .Type = pb::MessageType::Enum(pb::MsgHup),
+      .Type = pb::MsgHup,
     }));
 }
 
 auto node::Propose(ptr<node> n, context::Context ctx, slice<uint8_t> data) -> func<error> {
-  auto _eo_call_0 = pb::MessageType::Enum(pb::MsgProp);
+  auto _eo_call_0 = pb::MsgProp;
   auto _eo_list_0 = slice<ptr<pb::Entry>>::of({New<pb::Entry>(pb::Entry{.Data = data})});
   co_return co_await node::stepWait(n,
     ctx,
@@ -379,7 +379,7 @@ auto node::Step(ptr<node> n, context::Context ctx, ptr<pb::Message> m) -> func<e
     co_return errors::New("cannot step with nil message"s);
   }
   // Ignore unexpected local messages receiving over network.
-  if (IsLocalMsg(pb::Message::GetType(m)) && !IsLocalMsgTarget(pb::Message::GetFrom(m))) {
+  if (IsLocalMsg(pb::Message::GetType(eo::borrow(m))) && !IsLocalMsgTarget(pb::Message::GetFrom(eo::borrow(m)))) {
     // TODO: return an error?
     co_return nullptr;
   }
@@ -391,8 +391,8 @@ auto confChangeToMsg(pb::ConfChangeI c) -> std::tuple<ptr<pb::Message>, error> {
   if (err != nullptr) {
     return {nullptr, err};
   }
-  auto _eo_call_0 = pb::MessageType::Enum(pb::MsgProp);
-  auto _eo_call_1 = pb::EntryType::Enum(typ);
+  auto _eo_call_0 = pb::MsgProp;
+  auto _eo_call_1 = typ;
   return {New<pb::Message>(pb::Message{.Type = _eo_call_0,
             .Entries = slice<ptr<pb::Entry>>::of({New<pb::Entry>(pb::Entry{.Type = _eo_call_1, .Data = data})})}),
     nullptr};
@@ -407,15 +407,15 @@ auto node::ProposeConfChange(ptr<node> n, context::Context ctx, pb::ConfChangeI 
 }
 
 auto node::step(ptr<node> n, context::Context ctx, ptr<pb::Message> m) -> func<error> {
-  co_return co_await node::stepWithWaitOption(n, ctx, m, false);
+  co_return co_await node::stepWithWaitOption(std::move(n), ctx, std::move(m), false);
 }
 
 auto node::stepWait(ptr<node> n, context::Context ctx, ptr<pb::Message> m) -> func<error> {
-  co_return co_await node::stepWithWaitOption(n, ctx, m, true);
+  co_return co_await node::stepWithWaitOption(std::move(n), ctx, std::move(m), true);
 }
 
 auto node::stepWithWaitOption(ptr<node> n, context::Context ctx, ptr<pb::Message> m, bool wait) -> func<error> {
-  if (pb::Message::GetType(m) != pb::MsgProp) {
+  if (pb::Message::GetType(eo::borrow(m)) != pb::MsgProp) {
     switch (auto select = Select{n->recvc << m, *ctx.Done(), *n->done}; co_await select.index()) {
     case 0: {
       co_return nullptr;
@@ -519,7 +519,7 @@ auto node::Status(ptr<node> n) -> func<_eo_package::Status> {
 auto node::ReportUnreachable(ptr<node> n, uint64_t id) -> func<> {
   switch (
     auto select = Select{n->recvc << New<pb::Message>(
-                           pb::Message{.Type = pb::MessageType::Enum(pb::MsgUnreachable), .From = New<uint64_t>(id)}),
+                           pb::Message{.Type = pb::MsgUnreachable, .From = uint64_t(id)}),
       *n->done};
     co_await select.index()) {
   case 0: {
@@ -535,9 +535,9 @@ auto node::ReportSnapshot(ptr<node> n, uint64_t id, SnapshotStatus status) -> fu
   auto rej = status == SnapshotFailure;
 
   switch (
-    auto select = Select{n->recvc << New<pb::Message>(pb::Message{.Type = pb::MessageType::Enum(pb::MsgSnapStatus),
-                           .From = New<uint64_t>(id),
-                           .Reject = New<bool>(rej)}),
+    auto select = Select{n->recvc << New<pb::Message>(pb::Message{.Type = pb::MsgSnapStatus,
+                           .From = uint64_t(id),
+                           .Reject = bool(rej)}),
       *n->done};
     co_await select.index()) {
   case 0: {
@@ -550,12 +550,12 @@ auto node::ReportSnapshot(ptr<node> n, uint64_t id, SnapshotStatus status) -> fu
 }
 
 auto node::TransferLeadership(ptr<node> n, context::Context ctx, uint64_t lead, uint64_t transferee) -> func<> {
-  auto _eo_call_0 = pb::MessageType::Enum(pb::MsgTransferLeader);
+  auto _eo_call_0 = pb::MsgTransferLeader;
   auto _eo_call_1 = ctx.Done();
   switch (auto select =
             Select{// manually set 'from' and 'to', so that leader can voluntarily transfers its leadership
               n->recvc << New<pb::Message>(
-                pb::Message{.Type = _eo_call_0, .To = New<uint64_t>(lead), .From = New<uint64_t>(transferee)}),
+                pb::Message{.Type = _eo_call_0, .To = uint64_t(lead), .From = uint64_t(transferee)}),
               *n->done,
               *_eo_call_1};
           co_await select.index()) {
@@ -575,12 +575,12 @@ auto node::ForgetLeader(ptr<node> n, context::Context ctx) -> func<error> {
   co_return co_await node::step(n,
     ctx,
     New<pb::Message>(pb::Message{
-      .Type = pb::MessageType::Enum(pb::MsgForgetLeader),
+      .Type = pb::MsgForgetLeader,
     }));
 }
 
 auto node::ReadIndex(ptr<node> n, context::Context ctx, slice<uint8_t> rctx) -> func<error> {
-  auto _eo_call_0 = pb::MessageType::Enum(pb::MsgReadIndex);
+  auto _eo_call_0 = pb::MsgReadIndex;
   auto _eo_list_0 = slice<ptr<pb::Entry>>::of({New<pb::Entry>(pb::Entry{.Data = rctx})});
   co_return co_await node::step(n,
     ctx,

@@ -39,11 +39,11 @@ auto voteRespMsgType(pb::MessageType msgt) -> pb::MessageType {
 
 auto DescribeHardState(ptr<pb::HardState> hs) -> std::string {
   auto buf = New<strings::Builder>();
-  fmt::Fprintf(buf, "Term:%d"s, pb::HardState::GetTerm(hs));
-  if (pb::HardState::GetVote(hs) != 0) {
-    fmt::Fprintf(buf, " Vote:%d"s, pb::HardState::GetVote(hs));
+  fmt::Fprintf(buf, "Term:%d"s, pb::HardState::GetTerm(eo::borrow(hs)));
+  if (pb::HardState::GetVote(eo::borrow(hs)) != 0) {
+    fmt::Fprintf(buf, " Vote:%d"s, pb::HardState::GetVote(eo::borrow(hs)));
   }
-  fmt::Fprintf(buf, " Commit:%d"s, pb::HardState::GetCommit(hs));
+  fmt::Fprintf(buf, " Commit:%d"s, pb::HardState::GetCommit(eo::borrow(hs)));
   return buf->String();
 }
 
@@ -57,13 +57,13 @@ auto DescribeConfState(ptr<pb::ConfState> state) -> std::string {
     state->VotersOutgoing,
     state->Learners,
     state->LearnersNext,
-    pb::ConfState::GetAutoLeave(state));
+    pb::ConfState::GetAutoLeave(eo::borrow(state)));
 }
 
 auto DescribeSnapshot(ptr<pb::Snapshot> snap) -> std::string {
   auto m = pb::Snapshot::GetMetadata(snap);
-  auto _eo_call_0 = pb::SnapshotMetadata::GetIndex(m);
-  auto _eo_call_1 = pb::SnapshotMetadata::GetTerm(m);
+  auto _eo_call_0 = pb::SnapshotMetadata::GetIndex(eo::borrow(m));
+  auto _eo_call_1 = pb::SnapshotMetadata::GetTerm(eo::borrow(m));
   auto _eo_call_2 = pb::SnapshotMetadata::GetConfState(m);
   auto _eo_call_3 = DescribeConfState(_eo_call_2);
   return fmt::Sprintf("Index:%d Term:%d ConfState:%s"s, _eo_call_0, _eo_call_1, _eo_call_3);
@@ -113,14 +113,14 @@ auto DescribeMessage(ptr<pb::Message> m, EntryFormatter f) -> std::string {
 
 auto describeMessageWithIndent(std::string indent, ptr<pb::Message> m, EntryFormatter f) -> std::string {
   auto buf = New<bytes::Buffer>();
-  auto _eo_call_0 = pb::Message::GetFrom(m);
+  auto _eo_call_0 = pb::Message::GetFrom(eo::borrow(m));
   auto _eo_call_1 = describeTarget(_eo_call_0);
-  auto _eo_call_2 = pb::Message::GetTo(m);
+  auto _eo_call_2 = pb::Message::GetTo(eo::borrow(m));
   auto _eo_call_3 = describeTarget(_eo_call_2);
-  auto _eo_call_4 = pb::Message::GetType(m);
-  auto _eo_call_5 = pb::Message::GetTerm(m);
-  auto _eo_call_6 = pb::Message::GetLogTerm(m);
-  auto _eo_call_7 = pb::Message::GetIndex(m);
+  auto _eo_call_4 = pb::Message::GetType(eo::borrow(m));
+  auto _eo_call_5 = pb::Message::GetTerm(eo::borrow(m));
+  auto _eo_call_6 = pb::Message::GetLogTerm(eo::borrow(m));
+  auto _eo_call_7 = pb::Message::GetIndex(eo::borrow(m));
   fmt::Fprintf(buf,
     "%s%s->%s %v Term:%d Log:%d/%d"s,
     indent,
@@ -130,14 +130,14 @@ auto describeMessageWithIndent(std::string indent, ptr<pb::Message> m, EntryForm
     _eo_call_5,
     _eo_call_6,
     _eo_call_7);
-  if (pb::Message::GetReject(m)) {
-    fmt::Fprintf(buf, " Rejected (Hint: %d)"s, pb::Message::GetRejectHint(m));
+  if (pb::Message::GetReject(eo::borrow(m))) {
+    fmt::Fprintf(buf, " Rejected (Hint: %d)"s, pb::Message::GetRejectHint(eo::borrow(m)));
   }
-  if (pb::Message::GetCommit(m) != 0) {
-    fmt::Fprintf(buf, " Commit:%d"s, pb::Message::GetCommit(m));
+  if (pb::Message::GetCommit(eo::borrow(m)) != 0) {
+    fmt::Fprintf(buf, " Commit:%d"s, pb::Message::GetCommit(eo::borrow(m)));
   }
-  if (pb::Message::GetVote(m) != 0) {
-    fmt::Fprintf(buf, " Vote:%d"s, pb::Message::GetVote(m));
+  if (pb::Message::GetVote(eo::borrow(m)) != 0) {
+    fmt::Fprintf(buf, " Vote:%d"s, pb::Message::GetVote(eo::borrow(m)));
   }
   if (auto ents = pb::Message::GetEntries(m); eo::len(ents) == 1) {
     fmt::Fprintf(buf, " Entries:[%s]"s, DescribeEntry(eo::at(ents, 0), f));
@@ -188,7 +188,7 @@ auto DescribeEntry(ptr<pb::Entry> e, EntryFormatter f) -> std::string {
   };
 
   std::string formatted{};
-  if (auto _eo_switch = pb::Entry::GetType(e); _eo_switch == pb::EntryNormal) {
+  if (auto _eo_switch = pb::Entry::GetType(eo::borrow(e)); _eo_switch == pb::EntryNormal) {
     formatted = f(pb::Entry::GetData(e));
   } else if (_eo_switch == pb::EntryConfChange) {
     auto cc = New<pb::ConfChange>();
@@ -208,9 +208,9 @@ auto DescribeEntry(ptr<pb::Entry> e, EntryFormatter f) -> std::string {
   if (formatted != ""s) {
     formatted = " "s + formatted;
   }
-  auto _eo_call_0 = pb::Entry::GetTerm(e);
-  auto _eo_call_1 = pb::Entry::GetIndex(e);
-  auto _eo_call_2 = pb::Entry::GetType(e);
+  auto _eo_call_0 = pb::Entry::GetTerm(eo::borrow(e));
+  auto _eo_call_1 = pb::Entry::GetIndex(eo::borrow(e));
+  auto _eo_call_2 = pb::Entry::GetType(eo::borrow(e));
   return fmt::Sprintf("%d/%d %s%s"s, _eo_call_0, _eo_call_1, _eo_call_2, formatted);
 }
 
@@ -218,10 +218,10 @@ auto DescribeEntry(ptr<pb::Entry> e, EntryFormatter f) -> std::string {
 auto DescribeConfChange(pb::ConfChangeI cc) -> std::string {
   auto cv2 = cc.AsV2();
   auto b = New<strings::Builder>();
-  fmt::Fprintf(b, "transition:%v"s, pb::ConfChangeV2::GetTransition(cv2));
+  fmt::Fprintf(b, "transition:%v"s, pb::ConfChangeV2::GetTransition(eo::borrow(cv2)));
   for (auto [_eo_range_key, c] : eo::range(pb::ConfChangeV2::GetChanges(cv2))) {
-    auto _eo_call_0 = pb::ConfChangeSingle::GetType(c);
-    auto _eo_call_1 = pb::ConfChangeSingle::GetNodeId(c);
+    auto _eo_call_0 = pb::ConfChangeSingle::GetType(eo::borrow(c));
+    auto _eo_call_1 = pb::ConfChangeSingle::GetNodeId(eo::borrow(c));
     fmt::Fprintf(b, " changes:{type:%v node_id:%d}"s, _eo_call_0, _eo_call_1);
   }
   if (eo::len(cv2->Context) > 0) {

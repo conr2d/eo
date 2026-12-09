@@ -1,7 +1,28 @@
 //@L log.go:1
 #include "go.etcd.io/raft/v3/package.h"
 
+#include <functional>
+#include <memory>
+#include <optional>
+
 namespace go_etcd_io_raft_v3 {
+
+namespace {
+
+template<typename Query>
+auto tryMemoryStorageQuery(const Storage& storage, Query query)
+  -> std::optional<std::invoke_result_t<Query, ptr<MemoryStorage>>> {
+  // Only the exact dynamic type can use this path. An embedding Storage may override the method.
+  auto [ms, ok] = eo::type_assert_ok<ptr<MemoryStorage>>(storage);
+  if (!ok || ms == nullptr || !ms->Mutex.TryLock()) {
+    return std::nullopt;
+  }
+  const auto unlock = std::mem_fn(&sync::Mutex::Unlock);
+  const auto lock = std::unique_ptr<sync::Mutex, decltype(unlock)>{&ms->Mutex, unlock};
+  return query(eo::borrow(ms));
+}
+
+} // namespace
 
 //@doc newLog
 auto newLog(Storage storage, Logger logger) -> func<ptr<raftLog>> {
@@ -78,7 +99,7 @@ auto raftLog::append(ptr<raftLog> l, eo::slice<ptr<pb::Entry>> ents) -> func<uin
   if (eo::len(ents) == 0) {
     co_return co_await raftLog::lastIndex(l);
   }
-  if (auto after = pb::Entry::GetIndex(eo::at(ents, 0)) - 1; after < l->committed) {
+  if (auto after = pb::Entry::GetIndex(eo::borrow(eo::at(ents, 0))) - 1; after < l->committed) {
     l->logger.Panicf("after(%d) is out of range [committed(%d)]"s, eo::slice<any>::of({after, l->committed}));
   }
   _eo_package::unstable::truncateAndAppend(ptr(l, &l->unstable), ents);
@@ -215,6 +236,12 @@ auto raftLog::firstIndex(ptr<raftLog> l) -> func<uint64_t> {
   if (auto [i, ok] = _eo_package::unstable::maybeFirstIndex(ptr(l, &l->unstable)); ok) {
     co_return i;
   }
+  if (auto i = tryMemoryStorageQuery(l->storage, [](ptr<MemoryStorage> ms) {
+        ++ms->callStats.firstIndex;
+        return MemoryStorage::firstIndex(std::move(ms));
+      })) {
+    co_return *i;
+  }
   auto [index, err] = co_await l->storage.FirstIndex();
   if (err != nullptr) {
     panic(err); // TODO(bdarnell)
@@ -225,6 +252,12 @@ auto raftLog::firstIndex(ptr<raftLog> l) -> func<uint64_t> {
 auto raftLog::lastIndex(ptr<raftLog> l) -> func<uint64_t> {
   if (auto [i, ok] = _eo_package::unstable::maybeLastIndex(ptr(l, &l->unstable)); ok) {
     co_return i;
+  }
+  if (auto i = tryMemoryStorageQuery(l->storage, [](ptr<MemoryStorage> ms) {
+        ++ms->callStats.lastIndex;
+        return MemoryStorage::lastIndex(std::move(ms));
+      })) {
+    co_return *i;
   }
   auto [i, err] = co_await l->storage.LastIndex();
   if (err != nullptr) {
@@ -310,7 +343,15 @@ auto raftLog::term(ptr<raftLog> l, uint64_t i) -> func<std::tuple<uint64_t, erro
     co_return std::tuple<uint64_t, error>{0, ErrUnavailable};
   }
 
-  auto [t, err] = co_await l->storage.Term(i);
+  uint64_t t{};
+  error err;
+  if (auto result = tryMemoryStorageQuery(l->storage, [i](ptr<MemoryStorage> ms) {
+        return MemoryStorage::termLocked(std::move(ms), i);
+      })) {
+    std::tie(t, err) = std::move(*result);
+  } else {
+    std::tie(t, err) = co_await l->storage.Term(i);
+  }
   if (err == nullptr) {
     co_return std::tuple<uint64_t, error>{t, nullptr};
   }
@@ -371,9 +412,9 @@ auto raftLog::maybeCommit(ptr<raftLog> l, entryID at) -> func<bool> {
 
 void raftLog::restore(ptr<raftLog> l, ptr<pb::Snapshot> s) {
   auto _eo_call_0 = pb::Snapshot::GetMetadata(s);
-  auto _eo_call_1 = pb::SnapshotMetadata::GetIndex(_eo_call_0);
+  auto _eo_call_1 = pb::SnapshotMetadata::GetIndex(eo::borrow(_eo_call_0));
   auto _eo_call_2 = pb::Snapshot::GetMetadata(s);
-  auto _eo_call_3 = pb::SnapshotMetadata::GetTerm(_eo_call_2);
+  auto _eo_call_3 = pb::SnapshotMetadata::GetTerm(eo::borrow(_eo_call_2));
   l->logger.Infof("log [%s] starts to restore snapshot [index: %d, term: %d]"s,
     eo::slice<any>::of({l, _eo_call_1, _eo_call_3}));
   l->committed = pb::SnapshotMetadata::GetIndex(pb::Snapshot::GetMetadata(s));

@@ -82,8 +82,6 @@ auto randBytes(ptr<rng> r) -> slice<uint8_t>;
 auto genValue(ptr<rng> r, slice<uint8_t> b, uint64_t num, uint64_t typ, int64_t depth) -> slice<uint8_t>;
 auto gen(ptr<rng> r, std::string name, int64_t depth) -> slice<uint8_t>;
 auto newMessage(std::string name) -> proto::Message;
-auto u64(ptr<uint64_t> p) -> std::string;
-auto boolean(ptr<bool> p) -> std::string;
 auto bytesText(slice<uint8_t> b) -> std::string;
 auto u64s(slice<uint64_t> s) -> std::string;
 auto dump(proto::Message m) -> std::string;

@@ -3,6 +3,7 @@
 //
 #pragma once
 #include <eo/defined.h>
+#include <eo/owner.h>
 #include <eo/panic.h>
 
 #include <cstddef>
@@ -12,7 +13,6 @@
 #include <string_view>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 namespace eo {
 
@@ -23,88 +23,6 @@ namespace detail {
 
   struct ref_fn;
   struct ptr_access;
-
-  // The targets that a release has yet to destroy. The first few are held in inline slots that are
-  // constructed only when used, so a release that queues only a handful, as freeing a small struct
-  // does, neither allocates nor initializes the whole buffer.
-  class release_queue {
-  public:
-    // User-provided, so a release_queue is never zero-initialized.
-    release_queue() noexcept {}
-    release_queue(const release_queue&) = delete;
-    auto operator=(const release_queue&) -> release_queue& = delete;
-
-    ~release_queue() {
-      while (inline_size_ > 0) {
-        std::destroy_at(&slots_[--inline_size_].entry);
-      }
-    }
-
-    void push(std::shared_ptr<void> p) {
-      if (inline_size_ < inline_capacity) {
-        std::construct_at(&slots_[inline_size_].entry, std::move(p));
-        ++inline_size_;
-      } else {
-        overflow_.push_back(std::move(p));
-      }
-    }
-
-    // Moves the most recently queued target into out, or returns false when the queue is empty.
-    auto pop(std::shared_ptr<void>& out) noexcept -> bool {
-      if (!overflow_.empty()) {
-        out = std::move(overflow_.back());
-        overflow_.pop_back();
-        return true;
-      }
-      if (inline_size_ > 0) {
-        auto& last = slots_[--inline_size_].entry;
-        out = std::move(last);
-        std::destroy_at(&last);
-        return true;
-      }
-      return false;
-    }
-
-  private:
-    // Holds an entry only between push and pop; the union leaves it unconstructed otherwise.
-    union slot {
-      slot() noexcept {}
-      ~slot() {}
-      std::shared_ptr<void> entry;
-    };
-
-    static constexpr std::size_t inline_capacity = 16;
-    slot slots_[inline_capacity];
-    std::size_t inline_size_ = 0;
-    std::vector<std::shared_ptr<void>> overflow_;
-  };
-
-  // Drops one owning reference without recursion. Destroying a target destroys the pointers it holds,
-  // and a shared_ptr would destroy their targets from inside that destructor, so freeing a long
-  // linked list would overflow the stack. Here a reference that would destroy its target while
-  // another release is running on this thread is queued instead, and the outermost release destroys
-  // the queued targets one at a time. The queue lives on the outermost release's stack, so no thread
-  // keeps a queue after its releases finish, including during thread exit and static destruction.
-  inline void release(std::shared_ptr<void> p) noexcept {
-    // Trivially destructible, so it stays usable while thread-local and static objects are destroyed.
-    thread_local release_queue* pending = nullptr;
-    // use_count() == 1 is exact: this is the only owner, and Eo pointers have no weak references.
-    if (p.use_count() != 1) {
-      return; // dropping a shared reference destroys nothing, unless another thread drops the last
-              // one concurrently; then this release destroys the target, which queues what it holds
-    }
-    if (pending != nullptr) {
-      pending->push(std::move(p));
-      return;
-    }
-    release_queue queue;
-    pending = &queue;
-    p.reset();
-    for (auto next = std::shared_ptr<void>{}; queue.pop(next);) {
-      next.reset();
-    }
-    pending = nullptr;
-  }
 
 } // namespace detail
 
@@ -124,33 +42,8 @@ public:
   ptr(const ptr&) noexcept = default;
   ptr(ptr&&) noexcept = default;
 
-  // Only the last owner can destroy the target, so the destructor and the assignments call release
-  // only for it. Every other reference is dropped by shared_ptr's own destructor, as release would
-  // drop it, without release's queue.
-  ~ptr() {
-    if (p_.use_count() == 1) {
-      detail::release(std::move(p_));
-    }
-  }
-
-  // Both read other before changing this pointer, so p = p and n->next = n->next keep the target.
-  auto operator=(const ptr& other) noexcept -> ptr& {
-    auto next = other.p_;
-    p_.swap(next);
-    if (next.use_count() == 1) {
-      detail::release(std::move(next));
-    }
-    return *this;
-  }
-
-  auto operator=(ptr&& other) noexcept -> ptr& {
-    auto next = std::move(other.p_);
-    p_.swap(next);
-    if (next.use_count() == 1) {
-      detail::release(std::move(next));
-    }
-    return *this;
-  }
+  auto operator=(const ptr&) noexcept -> ptr& = default;
+  auto operator=(ptr&&) noexcept -> ptr& = default;
 
   // &owner.f: a pointer to storage inside the target of owner, keeping that whole target alive.
   template<typename U>
@@ -194,7 +87,7 @@ private:
   friend struct detail::ref_fn;
   friend struct detail::ptr_access;
 
-  explicit ptr(std::shared_ptr<T> p) noexcept: p_(std::move(p)) {}
+  explicit ptr(eo::detail::shared_owner<T> p) noexcept: p_(std::move(p)) {}
 
   auto checked() const -> T* {
     auto* p = p_.get();
@@ -204,7 +97,7 @@ private:
     return p;
   }
 
-  std::shared_ptr<T> p_;
+  eo::detail::shared_owner<T> p_;
 };
 
 template<typename U, typename T>
@@ -217,7 +110,7 @@ ptr(const slice<U>&, T*) -> ptr<T>;
 // target is value-initialized, which is Go's zero value for the types Eo maps so far.
 template<typename T, typename... Args>
 auto New(Args&&... args) -> ptr<T> {
-  return ptr<T>{std::make_shared<T>(std::forward<Args>(args)...)};
+  return ptr<T>{eo::detail::make_owner<T>(std::forward<Args>(args)...)};
 }
 
 namespace detail {
@@ -225,7 +118,7 @@ namespace detail {
   struct ref_fn {
     template<typename T>
     auto operator()(T& target) const noexcept -> ptr<T> {
-      return ptr<T>{std::shared_ptr<T>{std::shared_ptr<void>{}, std::addressof(target)}};
+      return ptr<T>{eo::detail::shared_owner<T>{eo::detail::shared_owner<void>{}, std::addressof(target)}};
     }
   };
 
@@ -302,12 +195,17 @@ namespace detail {
   // The shared pointer that a ptr holds, for reflect, which handles pointers with their types erased.
   struct ptr_access {
     template<typename T>
-    static auto shared(const ptr<T>& p) noexcept -> const std::shared_ptr<T>& {
+    static auto shared(const ptr<T>& p) noexcept -> const eo::detail::shared_owner<T>& {
       return p.p_;
     }
 
     template<typename T>
-    static auto make(std::shared_ptr<T> p) noexcept -> ptr<T> {
+    static auto detach(ptr<T>&& value) noexcept -> std::pair<T*, owner_control*> {
+      return std::move(value.p_).detach();
+    }
+
+    template<typename T>
+    static auto make(eo::detail::shared_owner<T> p) noexcept -> ptr<T> {
       return ptr<T>{std::move(p)};
     }
   };

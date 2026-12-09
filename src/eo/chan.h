@@ -6,6 +6,7 @@
 #include <eo/panic.h>
 #include <boost/asio/any_completion_handler.hpp>
 #include <boost/asio/any_io_executor.hpp>
+#include <boost/asio/associated_executor.hpp>
 #include <boost/asio/async_result.hpp>
 #include <boost/asio/defer.hpp>
 #include <boost/asio/steady_timer.hpp>
@@ -74,9 +75,10 @@ namespace detail {
   // operations again under their locks and either completes the token or queues the waiters.
   template<typename Arm>
   auto suspend(wait_token& token, Arm arm) -> boost::asio::awaitable<void> {
-    token.executor = co_await boost::asio::this_coro::executor;
-    co_await boost::asio::async_initiate<const boost::asio::use_awaitable_t<>&, void()>(
-      [&token, &arm](auto handler) {
+    // async_initiate already provides an awaitable. Register directly to avoid an extra frame.
+    return boost::asio::async_initiate<const boost::asio::use_awaitable_t<>&, void()>(
+      [&token, arm = std::move(arm)](auto handler) mutable {
+        token.executor = boost::asio::get_associated_executor(handler);
         token.handler = std::move(handler);
         arm();
       },

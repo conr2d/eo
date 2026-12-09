@@ -89,7 +89,7 @@ auto MemoryStorage::Entries(
     auto _eo_defer_receiver_0 = ptr(ms, &ms->Mutex);
     eo_defer([=] { _eo_defer_receiver_0->Unlock(); });
     ms->callStats.entries++;
-    auto offset = pb::Entry::GetIndex(eo::at(ms->ents, 0));
+    auto offset = pb::Entry::GetIndex(eo::borrow(eo::at(ms->ents, 0)));
     if (lo <= offset) {
       std::tie(_eo_result_0, _eo_result_1) = std::tuple<slice<ptr<pb::Entry>>, error>{nullptr, ErrCompacted};
       eo_defer_run;
@@ -121,33 +121,30 @@ auto MemoryStorage::Entries(
 
 //@doc MemoryStorage.Term
 auto MemoryStorage::Term(ptr<MemoryStorage> ms, uint64_t i) -> func<std::tuple<uint64_t, error>> {
-  uint64_t _eo_result_0{};
-  error _eo_result_1{};
   eo_defer_scope;
   co_await ms->Mutex.Lock();
   try {
     auto _eo_defer_receiver_0 = ptr(ms, &ms->Mutex);
     eo_defer([=] { _eo_defer_receiver_0->Unlock(); });
-    ms->callStats.term++;
-    auto offset = pb::Entry::GetIndex(eo::at(ms->ents, 0));
-    if (i < offset) {
-      std::tie(_eo_result_0, _eo_result_1) = std::tuple<uint64_t, error>{0, ErrCompacted};
-      eo_defer_run;
-      co_return std::tuple<uint64_t, error>{_eo_result_0, _eo_result_1};
-    }
-    if (int64_t(i - offset) >= eo::len(ms->ents)) {
-      std::tie(_eo_result_0, _eo_result_1) = std::tuple<uint64_t, error>{0, ErrUnavailable};
-      eo_defer_run;
-      co_return std::tuple<uint64_t, error>{_eo_result_0, _eo_result_1};
-    }
-    std::tie(_eo_result_0, _eo_result_1) =
-      std::tuple<uint64_t, error>{pb::Entry::GetTerm(eo::at(ms->ents, i - offset)), nullptr};
+    auto result = termLocked(eo::borrow(ms), i);
     eo_defer_run;
-    co_return std::tuple<uint64_t, error>{_eo_result_0, _eo_result_1};
+    co_return result;
   } catch (...) {
     eo_defer_panic;
   }
-  co_return std::tuple<uint64_t, error>{_eo_result_0, _eo_result_1};
+  co_return std::tuple<uint64_t, error>{};
+}
+
+auto MemoryStorage::termLocked(ptr<MemoryStorage> ms, uint64_t i) -> std::tuple<uint64_t, error> {
+  ++ms->callStats.term;
+  auto offset = pb::Entry::GetIndex(eo::borrow(eo::at(ms->ents, 0)));
+  if (i < offset) {
+    return {0, ErrCompacted};
+  }
+  if (int64_t(i - offset) >= eo::len(ms->ents)) {
+    return {0, ErrUnavailable};
+  }
+  return {pb::Entry::GetTerm(eo::borrow(eo::at(ms->ents, i - offset))), nullptr};
 }
 
 //@doc MemoryStorage.LastIndex
@@ -170,7 +167,7 @@ auto MemoryStorage::LastIndex(ptr<MemoryStorage> ms) -> func<std::tuple<uint64_t
 }
 
 auto MemoryStorage::lastIndex(ptr<MemoryStorage> ms) -> uint64_t {
-  auto _eo_call_0 = pb::Entry::GetIndex(eo::at(ms->ents, 0));
+  auto _eo_call_0 = pb::Entry::GetIndex(eo::borrow(eo::at(ms->ents, 0)));
   return _eo_call_0 + uint64_t(eo::len(ms->ents)) - 1;
 }
 
@@ -194,7 +191,7 @@ auto MemoryStorage::FirstIndex(ptr<MemoryStorage> ms) -> func<std::tuple<uint64_
 }
 
 auto MemoryStorage::firstIndex(ptr<MemoryStorage> ms) -> uint64_t {
-  return pb::Entry::GetIndex(eo::at(ms->ents, 0)) + 1;
+  return pb::Entry::GetIndex(eo::borrow(eo::at(ms->ents, 0))) + 1;
 }
 
 //@doc MemoryStorage.Snapshot
@@ -241,11 +238,11 @@ auto MemoryStorage::ApplySnapshot(ptr<MemoryStorage> ms, ptr<pb::Snapshot> snap)
 
     ms->snapshot = eo::type_assert<ptr<pb::Snapshot>>(proto::Clone(snap));
     auto _eo_call_0 = pb::Snapshot::GetMetadata(snap);
-    auto _eo_call_1 = pb::SnapshotMetadata::GetTerm(_eo_call_0);
+    auto _eo_call_1 = pb::SnapshotMetadata::GetTerm(eo::borrow(_eo_call_0));
     auto _eo_call_2 = pb::Snapshot::GetMetadata(snap);
-    auto _eo_call_3 = pb::SnapshotMetadata::GetIndex(_eo_call_2);
+    auto _eo_call_3 = pb::SnapshotMetadata::GetIndex(eo::borrow(_eo_call_2));
     ms->ents = slice<ptr<pb::Entry>>::of(
-      {New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(_eo_call_1), .Index = New<uint64_t>(_eo_call_3)})});
+      {New<pb::Entry>(pb::Entry{.Term = uint64_t(_eo_call_1), .Index = uint64_t(_eo_call_3)})});
     _eo_result_0 = nullptr;
     eo_defer_run;
     co_return _eo_result_0;
@@ -273,7 +270,7 @@ auto MemoryStorage::CreateSnapshot(ptr<MemoryStorage> ms,
       co_return std::tuple<ptr<pb::Snapshot>, error>{_eo_result_0, _eo_result_1};
     }
 
-    auto offset = pb::Entry::GetIndex(eo::at(ms->ents, 0));
+    auto offset = pb::Entry::GetIndex(eo::borrow(eo::at(ms->ents, 0)));
     if (i > MemoryStorage::lastIndex(ms)) {
       auto _eo_call_0 = getLogger();
       auto _eo_call_1 = MemoryStorage::lastIndex(ms);
@@ -282,7 +279,7 @@ auto MemoryStorage::CreateSnapshot(ptr<MemoryStorage> ms,
 
     ms->snapshot = pb::EnsureSnapshot(ms->snapshot);
     ms->snapshot->Metadata->Index = New<uint64_t>(i);
-    ms->snapshot->Metadata->Term = New<uint64_t>(pb::Entry::GetTerm(eo::at(ms->ents, i - offset)));
+    ms->snapshot->Metadata->Term = New<uint64_t>(pb::Entry::GetTerm(eo::borrow(eo::at(ms->ents, i - offset))));
     if (cs != nullptr) {
       ms->snapshot->Metadata->ConfState = eo::type_assert<ptr<pb::ConfState>>(proto::Clone(cs));
     }
@@ -305,7 +302,7 @@ auto MemoryStorage::Compact(ptr<MemoryStorage> ms, uint64_t compactIndex) -> fun
   try {
     auto _eo_defer_receiver_0 = ptr(ms, &ms->Mutex);
     eo_defer([=] { _eo_defer_receiver_0->Unlock(); });
-    auto offset = pb::Entry::GetIndex(eo::at(ms->ents, 0));
+    auto offset = pb::Entry::GetIndex(eo::borrow(eo::at(ms->ents, 0)));
     if (compactIndex <= offset) {
       _eo_result_0 = ErrCompacted;
       eo_defer_run;
@@ -320,9 +317,9 @@ auto MemoryStorage::Compact(ptr<MemoryStorage> ms, uint64_t compactIndex) -> fun
     auto i = compactIndex - offset;
     //@L storage.go:280
     auto ents = eo::make_slice<ptr<pb::Entry>>(1, uint64_t(eo::len(ms->ents)) - i);
-    auto _eo_call_2 = pb::Entry::GetIndex(eo::at(ms->ents, i));
-    auto _eo_call_3 = pb::Entry::GetTerm(eo::at(ms->ents, i));
-    eo::at(ents, 0) = New<pb::Entry>(pb::Entry{.Term = New<uint64_t>(_eo_call_3), .Index = New<uint64_t>(_eo_call_2)});
+    auto _eo_call_2 = pb::Entry::GetIndex(eo::borrow(eo::at(ms->ents, i)));
+    auto _eo_call_3 = pb::Entry::GetTerm(eo::borrow(eo::at(ms->ents, i)));
+    eo::at(ents, 0) = New<pb::Entry>(pb::Entry{.Term = uint64_t(_eo_call_3), .Index = uint64_t(_eo_call_2)});
     ents = eo::append_slice(ents, eo::subslice(ms->ents, i + 1));
     ms->ents = ents;
     _eo_result_0 = nullptr;
@@ -373,7 +370,7 @@ auto MemoryStorage::Append(ptr<MemoryStorage> ms, slice<ptr<pb::Entry>> entries)
     } else {
       auto _eo_call_4 = getLogger();
       auto _eo_call_5 = MemoryStorage::lastIndex(ms);
-      auto _eo_call_6 = pb::Entry::GetIndex(eo::at(entries, 0));
+      auto _eo_call_6 = pb::Entry::GetIndex(eo::borrow(eo::at(entries, 0)));
       _eo_call_4.Panicf("missing log entry [last: %d, append at: %d]"s, slice<any>::of({_eo_call_5, _eo_call_6}));
     }
     _eo_result_0 = nullptr;

@@ -119,12 +119,12 @@ namespace detail {
   // make *T at run time without its information being built at compile time, and those of **T.
   struct rptr_ops {
     auto (*string)() -> std::string;
-    auto (*make)() -> std::shared_ptr<void>;
+    auto (*make)() -> eo::detail::shared_owner<void>;
     void (*assign)(void* dst, const void* src);
     auto (*equal)(const void*, const void*) -> bool;
     auto (*is_nil)(const void*) -> bool;
-    auto (*load)(const void*) -> std::shared_ptr<void>;
-    void (*store)(void*, std::shared_ptr<void>);
+    auto (*load)(const void*) -> eo::detail::shared_owner<void>;
+    void (*store)(void*, eo::detail::shared_owner<void>);
     auto (*next)() -> const rptr_ops*;
   };
 
@@ -157,7 +157,7 @@ namespace detail {
     auto (*rep_addr)(void*) -> void* = nullptr;
 
     // Every type: a new zero value, and copying a value.
-    auto (*make)() -> std::shared_ptr<void> = nullptr;
+    auto (*make)() -> eo::detail::shared_owner<void> = nullptr;
     void (*assign)(void* dst, const void* src) = nullptr;
     auto (*is_zero)(const void*) -> bool = nullptr;
 
@@ -177,8 +177,8 @@ namespace detail {
     auto (*is_nil)(const void*) -> bool = nullptr;
 
     // Pointers: the target, as a shared pointer that keeps it alive, and storing a new target.
-    auto (*load)(const void*) -> std::shared_ptr<void> = nullptr;
-    void (*store)(void*, std::shared_ptr<void>) = nullptr;
+    auto (*load)(const void*) -> eo::detail::shared_owner<void> = nullptr;
+    void (*store)(void*, eo::detail::shared_owner<void>) = nullptr;
 
     // Slices and maps: the address of the first element or of the table, which Value.Pointer reports.
     auto (*pointer)(const void*) -> const void* = nullptr;
@@ -186,7 +186,7 @@ namespace detail {
     // Slices.
     auto (*slice_len)(const void*) -> int64_t = nullptr;
     auto (*slice_cap)(const void*) -> int64_t = nullptr;
-    auto (*slice_at)(const void*, int64_t) -> std::shared_ptr<void> = nullptr;
+    auto (*slice_at)(const void*, int64_t) -> eo::detail::shared_owner<void> = nullptr;
     void (*slice_make)(void*, int64_t len, int64_t cap) = nullptr;
     void (*slice_set_len)(void*, int64_t) = nullptr;
     void (*slice_grow)(void*, int64_t) = nullptr;
@@ -210,8 +210,8 @@ namespace detail {
 
     // Interfaces: the dynamic type and value, and storing one, which fails if the dynamic type lacks
     // a method of the interface.
-    auto (*iface_get)(const void*) -> std::pair<const type_descriptor*, std::shared_ptr<const void>> = nullptr;
-    auto (*iface_set)(void*, const type_descriptor*, std::shared_ptr<const void>) -> bool = nullptr;
+    auto (*iface_get)(const void*) -> std::pair<const type_descriptor*, eo::detail::shared_owner<const void>> = nullptr;
+    auto (*iface_set)(void*, const type_descriptor*, eo::detail::shared_owner<const void>) -> bool = nullptr;
 
     auto desc() const noexcept -> const type_descriptor* {
       return descriptor.load(std::memory_order_acquire);
@@ -510,13 +510,13 @@ namespace detail {
   template<typename T>
   inline constexpr rptr_ops pointer_ops{
     &rtype_string<ptr<T>>,
-    []() -> std::shared_ptr<void> { return std::make_shared<ptr<T>>(); },
+    []() -> eo::detail::shared_owner<void> { return eo::detail::make_owner<ptr<T>>(); },
     [](void* dst, const void* src) { *static_cast<ptr<T>*>(dst) = *static_cast<const ptr<T>*>(src); },
     [](const void* a, const void* b) { return *static_cast<const ptr<T>*>(a) == *static_cast<const ptr<T>*>(b); },
     [](const void* p) { return *static_cast<const ptr<T>*>(p) == nullptr; },
-    [](const void* p) -> std::shared_ptr<void> { return ptr_access_for<T>::shared(*static_cast<const ptr<T>*>(p)); },
-    [](void* p, std::shared_ptr<void> target) {
-      *static_cast<ptr<T>*>(p) = ptr_access_for<T>::make(std::static_pointer_cast<T>(std::move(target)));
+    [](const void* p) -> eo::detail::shared_owner<void> { return ptr_access_for<T>::shared(*static_cast<const ptr<T>*>(p)); },
+    [](void* p, eo::detail::shared_owner<void> target) {
+      *static_cast<ptr<T>*>(p) = ptr_access_for<T>::make(eo::detail::static_owner_cast<T>(std::move(target)));
     },
     &next_pointer_ops<T>,
   };
@@ -551,7 +551,7 @@ namespace detail {
     }
     r.rep_addr = [](void* p) -> void* { return rep<T>::of(p); };
     if constexpr (std::is_default_constructible_v<T>) {
-      r.make = []() -> std::shared_ptr<void> { return std::make_shared<T>(); };
+      r.make = []() -> eo::detail::shared_owner<void> { return eo::detail::make_owner<T>(); };
     }
     if constexpr (std::is_copy_assignable_v<T>) {
       r.assign = [](void* dst, const void* src) { *static_cast<T*>(dst) = *static_cast<const T*>(src); };
@@ -577,9 +577,9 @@ namespace detail {
       using E = typename pointee<R>::type;
       r.elem = rtype_ref{&rtype_of<E>};
       r.is_nil = [](const void* p) { return *rep_of<T>(p) == nullptr; };
-      r.load = [](const void* p) -> std::shared_ptr<void> { return ptr_access_for<T>::shared(*rep_of<T>(p)); };
-      r.store = [](void* p, std::shared_ptr<void> target) {
-        *rep<T>::of(p) = ptr_access_for<T>::make(std::static_pointer_cast<E>(std::move(target)));
+      r.load = [](const void* p) -> eo::detail::shared_owner<void> { return ptr_access_for<T>::shared(*rep_of<T>(p)); };
+      r.store = [](void* p, eo::detail::shared_owner<void> target) {
+        *rep<T>::of(p) = ptr_access_for<T>::make(eo::detail::static_owner_cast<E>(std::move(target)));
       };
     } else if constexpr (is_slice<R>) {
       using E = typename R::value_type;
@@ -588,7 +588,7 @@ namespace detail {
       r.pointer = [](const void* p) -> const void* { return rep_of<T>(p)->data(); };
       r.slice_len = [](const void* p) { return rep_of<T>(p)->size(); };
       r.slice_cap = [](const void* p) { return rep_of<T>(p)->capacity(); };
-      r.slice_at = [](const void* p, int64_t i) -> std::shared_ptr<void> {
+      r.slice_at = [](const void* p, int64_t i) -> eo::detail::shared_owner<void> {
         const auto& s = *rep_of<T>(p);
         return ptr_access_for<T>::shared(ptr<E>(s, s.data() + i));
       };
@@ -655,11 +655,11 @@ namespace detail {
     } else if constexpr (interface_type<R>) {
       r.imethods = &interface_rmethods<R>;
       r.is_nil = [](const void* p) { return rep_of<T>(p)->_eo_type == nullptr; };
-      r.iface_get = [](const void* p) -> std::pair<const type_descriptor*, std::shared_ptr<const void>> {
+      r.iface_get = [](const void* p) -> std::pair<const type_descriptor*, eo::detail::shared_owner<const void>> {
         const auto& v = *rep_of<T>(p);
         return {v._eo_type, v._eo_value};
       };
-      r.iface_set = [](void* p, const type_descriptor* type, std::shared_ptr<const void> value) -> bool {
+      r.iface_set = [](void* p, const type_descriptor* type, eo::detail::shared_owner<const void> value) -> bool {
         auto& v = *rep<T>::of(p);
         if (type == nullptr) {
           v = R{};

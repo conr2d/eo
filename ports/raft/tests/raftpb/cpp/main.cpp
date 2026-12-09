@@ -241,14 +241,14 @@ auto newMessage(std::string name) -> proto::Message {
   }
 }
 
-auto u64(ptr<uint64_t> p) -> std::string {
+auto u64(const auto& p) -> std::string {
   if (p == nullptr) {
     return "-"s;
   }
   return fmt::Sprint(*p);
 }
 
-auto boolean(ptr<bool> p) -> std::string {
+auto boolean(const auto& p) -> std::string {
   if (p == nullptr) {
     return "-"s;
   }
@@ -576,10 +576,10 @@ void testEdges() {
         raftpb::Message{.Entries = slice<ptr<raftpb::Entry>>::of(
                           {New<raftpb::Entry>(raftpb::Entry{}), New<raftpb::Entry>(raftpb::Entry{})})}))));
   emit(fmt::Sprintf("Clone nil entry: %s"s, dump(proto::Clone(m1))));
-  auto neg = New<raftpb::MessageType>(raftpb::MessageType(-1));
+  auto neg = raftpb::MessageType(-1);
   auto m2 = New<raftpb::Message>(raftpb::Message{.Type = neg});
   emit(
-    fmt::Sprintf("negative enum: %s size=%d %s"s, marshalText(m2), proto::Size(m2), raftpb::MessageType::String(*neg)));
+    fmt::Sprintf("negative enum: %s size=%d %s"s, marshalText(m2), proto::Size(m2), raftpb::MessageType::String(neg)));
   emit(fmt::Sprintf("enum names: %s %s %s %s"s,
     raftpb::MsgForgetLeader,
     raftpb::MessageType(24),
@@ -594,13 +594,14 @@ void testEdges() {
 
   // Unmarshal copies bytes fields, and resets the message first.
   auto in = slice<uint8_t>::of({0x22, 0x01, 0x41});
-  auto e2 = New<raftpb::Entry>(raftpb::Entry{.Term = New<uint64_t>(uint64_t(5))});
+  auto e2 = New<raftpb::Entry>(raftpb::Entry{.Term = uint64_t{5}});
   auto err4 = proto::Unmarshal(in, e2);
   eo::at(in, 2) = 0x42;
   emit(fmt::Sprintf("copy and reset: %s %s"s, errText(err4), dump(e2)));
 
   auto cloneSource = New<raftpb::Entry>();
   auto cloneErr = proto::Unmarshal(slice<uint8_t>::of({0x10, 0, 0x22, 1, 0x41, 0xa0, 0x01, 0x01}), cloneSource);
+  cloneSource->Term = *cloneSource->Term;  // Exercise cloning an inline, explicitly present zero.
   auto cloned = proto::CloneOf(cloneSource);
   *cloneSource->Term = 7;
   eo::at(cloneSource->Data, 0) = 0x42;

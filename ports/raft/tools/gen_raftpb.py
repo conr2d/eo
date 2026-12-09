@@ -295,7 +295,11 @@ def gen_header():
         for f in m["fields"]:
             for d in f["doc"]:
                 w("  " + d)
-            w(f"  {cpp_type(f['gotype'], field_names[n])} {f['name']}{{}};")
+            field_type = cpp_type(f["gotype"], field_names[n])
+            if n in {"Entry", "Message", "HardState"} and "num" in f:
+                if kind(f) in {"Uint64Ptr", "BoolPtr", "EnumPtr"}:
+                    field_type = f"protoimpl::ScalarField<{field_type[4:-1]}>"
+            w(f"  {field_type} {f['name']}{{}};")
         w("")
         tags = ", ".join("{.tag = " + cstr(f["tag"]) + "}" if f["tag"] else "{}" for f in m["fields"])
         w(f"  static constexpr eo::field _eo_fields[] = {{{tags}}};")

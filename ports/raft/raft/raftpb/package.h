@@ -107,9 +107,9 @@ struct Entry {
   static constexpr std::string_view _eo_name = "raftpb.Entry";
 
   protoimpl::MessageState state{};
-  ptr<uint64_t> Term{};
-  ptr<uint64_t> Index{};
-  ptr<EntryType> Type{};
+  protoimpl::ScalarField<uint64_t> Term{};
+  protoimpl::ScalarField<uint64_t> Index{};
+  protoimpl::ScalarField<EntryType> Type{};
   slice<uint8_t> Data{};
   protoimpl::UnknownFields unknownFields{};
   protoimpl::SizeCache sizeCache{};
@@ -239,10 +239,10 @@ struct Message {
   static constexpr std::string_view _eo_name = "raftpb.Message";
 
   protoimpl::MessageState state{};
-  ptr<MessageType> Type{};
-  ptr<uint64_t> To{};
-  ptr<uint64_t> From{};
-  ptr<uint64_t> Term{};
+  protoimpl::ScalarField<MessageType> Type{};
+  protoimpl::ScalarField<uint64_t> To{};
+  protoimpl::ScalarField<uint64_t> From{};
+  protoimpl::ScalarField<uint64_t> Term{};
   // logTerm is generally used for appending Raft logs to followers. For example,
   // (type=MsgApp,index=100,logTerm=5) means the leader appends entries starting
   // at index=101, and the term of the entry at index 100 is 5.
@@ -253,23 +253,23 @@ struct Message {
   // 100 was 5. This doesn't always mean that the corresponding MsgStorageAppend
   // message was the one that carried these entries, just that those entries were
   // stable at the time of processing the corresponding MsgStorageAppend.
-  ptr<uint64_t> LogTerm{};
-  ptr<uint64_t> Index{};
+  protoimpl::ScalarField<uint64_t> LogTerm{};
+  protoimpl::ScalarField<uint64_t> Index{};
   slice<ptr<Entry>> Entries{};
-  ptr<uint64_t> Commit{};
+  protoimpl::ScalarField<uint64_t> Commit{};
   // (type=MsgStorageAppend,vote=5,term=10) means the local node is voting for
   // peer 5 in term 10. For MsgStorageAppends, the term, vote, and commit fields
   // will either all be set (to facilitate the construction of a HardState) if
   // any of the fields have changed or will all be unset if none of the fields
   // have changed.
-  ptr<uint64_t> Vote{};
+  protoimpl::ScalarField<uint64_t> Vote{};
   // snapshot is non-nil and non-empty for MsgSnap messages and nil for all other
   // message types. However, peer nodes running older binary versions may send a
   // non-nil, empty value for the snapshot field of non-MsgSnap messages. Code
   // should be prepared to handle such messages.
   ptr<_eo_package::Snapshot> Snapshot{};
-  ptr<bool> Reject{};
-  ptr<uint64_t> RejectHint{};
+  protoimpl::ScalarField<bool> Reject{};
+  protoimpl::ScalarField<uint64_t> RejectHint{};
   slice<uint8_t> Context{};
   // responses are populated by a raft node to instruct storage threads on how
   // to respond and who to respond to when the work associated with a message
@@ -349,9 +349,9 @@ struct HardState {
   static constexpr std::string_view _eo_name = "raftpb.HardState";
 
   protoimpl::MessageState state{};
-  ptr<uint64_t> Term{};
-  ptr<uint64_t> Vote{};
-  ptr<uint64_t> Commit{};
+  protoimpl::ScalarField<uint64_t> Term{};
+  protoimpl::ScalarField<uint64_t> Vote{};
+  protoimpl::ScalarField<uint64_t> Commit{};
   protoimpl::UnknownFields unknownFields{};
   protoimpl::SizeCache sizeCache{};
 

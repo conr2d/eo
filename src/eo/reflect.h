@@ -496,7 +496,7 @@ struct Value {
 
   const eo::detail::rtype* _eo_typ = nullptr;
   // The value's storage, shared with its owner.
-  std::shared_ptr<void> _eo_ptr;
+  eo::detail::shared_owner<void> _eo_ptr;
   uint8_t _eo_flag = 0;
 
   static auto Kind(Value v) -> reflect::Kind {
@@ -567,7 +567,7 @@ struct Value {
       if (type == nullptr) {
         return Value{};
       }
-      return Value{type->reflect(), std::const_pointer_cast<void>(value), detail::ro(v._eo_flag)};
+      return Value{type->reflect(), eo::detail::const_owner_cast<void>(value), detail::ro(v._eo_flag)};
     }
     case eo::detail::rk_pointer: {
       auto target = v._eo_typ->load(v._eo_ptr.get());
@@ -613,7 +613,7 @@ struct Value {
     if (!detail::is_exported(f.name)) {
       flag |= f.embedded ? detail::flag_embed_ro : detail::flag_sticky_ro;
     }
-    return Value{f.type(), std::shared_ptr<void>(v._eo_ptr, address), flag};
+    return Value{f.type(), eo::detail::shared_owner<void>(v._eo_ptr, address), flag};
   }
 
   static auto FieldByIndex(Value v, slice<int64_t> index) -> Value {
@@ -677,7 +677,7 @@ struct Value {
       }
       auto* address = v._eo_typ->array_at(v._eo_ptr.get(), i);
       return Value{v._eo_typ->elem(),
-        std::shared_ptr<void>(v._eo_ptr, address),
+        eo::detail::shared_owner<void>(v._eo_ptr, address),
         static_cast<uint8_t>((v._eo_flag & detail::flag_addr) | detail::ro(v._eo_flag))};
     }
     case eo::detail::rk_slice: {
@@ -694,7 +694,7 @@ struct Value {
         eo::panic("reflect: string index out of range");
       }
       return Value{eo::detail::rtype_of<uint8_t>(),
-        std::make_shared<uint8_t>(static_cast<uint8_t>(s[static_cast<std::size_t>(i)])),
+        eo::detail::make_owner<uint8_t>(static_cast<uint8_t>(s[static_cast<std::size_t>(i)])),
         detail::ro(v._eo_flag)};
     }
     default:
@@ -762,7 +762,7 @@ struct Value {
       }
       auto n = v._eo_typ->len;
       auto* first = static_cast<uint8_t*>(v._eo_typ->rep_addr(v._eo_ptr.get()));
-      return slice<uint8_t>::of_array(eo::detail::ptr_access::make(std::shared_ptr<uint8_t>(v._eo_ptr, first)), n);
+      return slice<uint8_t>::of_array(eo::detail::ptr_access::make(eo::detail::shared_owner<uint8_t>(v._eo_ptr, first)), n);
     }
     default:
       detail::panic_value_error("reflect.Value.Bytes", kind(v));
@@ -1058,18 +1058,18 @@ struct Value {
   }
 
   // A new copy of the value.
-  static auto copy(const Value& v) -> std::shared_ptr<void> {
+  static auto copy(const Value& v) -> eo::detail::shared_owner<void> {
     auto out = v._eo_typ->make();
     v._eo_typ->assign(out.get(), v._eo_ptr.get());
     return out;
   }
 
   // Copies of a map's keys and elements.
-  static auto map_entries(const Value& m) -> std::vector<std::pair<std::shared_ptr<void>, std::shared_ptr<void>>> {
+  static auto map_entries(const Value& m) -> std::vector<std::pair<eo::detail::shared_owner<void>, eo::detail::shared_owner<void>>> {
     struct collector {
       const eo::detail::rtype* key;
       const eo::detail::rtype* elem;
-      std::vector<std::pair<std::shared_ptr<void>, std::shared_ptr<void>>> out;
+      std::vector<std::pair<eo::detail::shared_owner<void>, eo::detail::shared_owner<void>>> out;
     };
     auto c = collector{m._eo_typ->key(), m._eo_typ->elem(), {}};
     m._eo_typ->map_each(
@@ -1110,7 +1110,7 @@ struct Value {
   // x as a value of type dst, for a map key or element. Go's MapIndex takes a key obtained through an
   // unexported field, so this does not check where x came from.
   static auto converted(
-    const Value& x, std::string_view context, const eo::detail::rtype* dst) -> std::shared_ptr<void> {
+    const Value& x, std::string_view context, const eo::detail::rtype* dst) -> eo::detail::shared_owner<void> {
     if (x._eo_typ == nullptr) {
       detail::panic_value_error(std::string{context}, eo::detail::rk_invalid);
     }
@@ -1129,7 +1129,7 @@ struct MapIter {
   static constexpr std::string_view _eo_name = "reflect.MapIter";
 
   reflect::Value m{};
-  std::vector<std::pair<std::shared_ptr<void>, std::shared_ptr<void>>> entries{};
+  std::vector<std::pair<eo::detail::shared_owner<void>, eo::detail::shared_owner<void>>> entries{};
   bool started = false;
   std::size_t i = 0;
 
@@ -1212,7 +1212,7 @@ inline auto ValueOf(const any& i) -> Value {
   if (i._eo_type == nullptr) {
     return Value{};
   }
-  return Value{i._eo_type->reflect(), std::const_pointer_cast<void>(i._eo_value), 0};
+  return Value{i._eo_type->reflect(), eo::detail::const_owner_cast<void>(i._eo_value), 0};
 }
 
 // Go's New: a pointer to a new zero value of type t.
@@ -1365,7 +1365,7 @@ namespace detail {
   // MapRange holds a copy, which would otherwise be freed and its address reused.
   struct visited_set {
     std::set<visit> visits;
-    std::vector<std::shared_ptr<void>> storage;
+    std::vector<eo::detail::shared_owner<void>> storage;
   };
 
   // Tests for deep equality using reflected types. The map argument tracks

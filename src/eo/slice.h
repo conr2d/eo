@@ -127,12 +127,11 @@ public:
     if (cap == 0) {
       // Never dereferenced: every index of a zero-capacity slice is out of range.
       alignas(T) static std::byte zero_base[sizeof(T)];
-      auto empty = std::shared_ptr<T>{std::shared_ptr<void>{}, reinterpret_cast<T*>(zero_base)};
+      auto empty = eo::detail::shared_owner<T>{eo::detail::shared_owner<void>{}, reinterpret_cast<T*>(zero_base)};
       return slice{ptr<T>{std::move(empty)}, 0, 0};
     }
-    auto array = std::make_shared<T[]>(static_cast<std::size_t>(cap));
-    auto* first = array.get();
-    return slice{ptr<T>{std::shared_ptr<T>{std::move(array), first}}, len, cap};
+    auto array = eo::detail::make_array_owner<T>(static_cast<std::size_t>(cap));
+    return slice{ptr<T>{std::move(array)}, len, cap};
   }
 
   // s[low:high:max], with the bounds already checked.

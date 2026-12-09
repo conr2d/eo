@@ -4,6 +4,7 @@
 #pragma once
 #include <eo/array.h>
 #include <eo/defined.h>
+#include <eo/owner.h>
 #include <eo/struct.h>
 
 #include <algorithm>
@@ -469,7 +470,7 @@ namespace detail {
   // The interface value's representation, shared by every interface type.
   struct interface_base {
     const type_descriptor* _eo_type = nullptr;
-    std::shared_ptr<const void> _eo_value;
+    eo::detail::shared_owner<const void> _eo_value;
     const entry_base* const* _eo_table = nullptr;
 
     // Go's ==: two nil interfaces are equal, and two non-nil ones when their dynamic types are
@@ -579,7 +580,7 @@ public:
     requires(!detail::interface_type<T>)
   interface(T value) {
     _eo_type = &detail::descriptor<T>;
-    _eo_value = std::make_shared<const T>(std::move(value));
+    _eo_value = eo::detail::make_owner<const T>(std::move(value));
     _eo_table = detail::static_table<I, T>::value.data();
   }
 

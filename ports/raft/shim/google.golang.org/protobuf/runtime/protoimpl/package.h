@@ -77,23 +77,156 @@ auto EnumStringOf(const map<int32_t, std::string>& names, E n) -> std::string {
   return strconv::Itoa(int64_t(int32_t(n)));
 }
 
+// A scalar occupies the address word when the control word identifies inline storage.
+// Aliases retain the original owner (or the borrowed address), including a value of zero.
+template<typename T>
+class ScalarField {
+  static_assert(std::is_trivially_copyable_v<T> && sizeof(T) <= sizeof(T*) && alignof(T) <= alignof(T*));
+
+  inline static eo::detail::owner_control inline_marker{nullptr};
+  union {
+    T* address_ = nullptr;
+    T scalar_;
+  };
+  eo::detail::owner_control* control_ = nullptr;
+
+  auto is_inline() const noexcept -> bool {
+    return control_ == &inline_marker;
+  }
+
+  void release() noexcept {
+    if (!is_inline()) {
+      eo::detail::release_owner(control_);
+    }
+  }
+
+  void copy_payload(const ScalarField& other) noexcept {
+    control_ = other.control_;
+    if (is_inline()) {
+      std::construct_at(std::addressof(scalar_), other.scalar_);
+    } else {
+      address_ = other.address_;
+    }
+  }
+
+  void reset_moved_from() noexcept {
+    address_ = nullptr;
+    control_ = nullptr;
+  }
+
+public:
+  using element_type = T;
+
+  ScalarField() noexcept = default;
+  ScalarField(std::nullptr_t) noexcept {}
+  ScalarField(T value) noexcept : scalar_(value), control_(&inline_marker) {}
+
+  ScalarField(ptr<T> value) noexcept {
+    // Keep the original pointer's data and control together, including any alias offset.
+    auto [address, control] = eo::detail::ptr_access::detach(std::move(value));
+    address_ = address;
+    control_ = control;
+  }
+
+  ScalarField(const ScalarField& other) noexcept {
+    copy_payload(other);
+    if (!is_inline()) {
+      eo::detail::retain_owner(control_);
+    }
+  }
+
+  ScalarField(ScalarField&& other) noexcept {
+    copy_payload(other);
+    other.reset_moved_from();
+  }
+
+  ~ScalarField() {
+    release();
+  }
+
+  auto operator=(const ScalarField& other) noexcept -> ScalarField& {
+    auto copy = ScalarField(other);
+    return *this = std::move(copy);
+  }
+
+  auto operator=(ScalarField&& other) noexcept -> ScalarField& {
+    if (this != &other) {
+      // The source itself can live in the object owned by this field.
+      auto* old_control = is_inline() ? nullptr : control_;
+      copy_payload(other);
+      other.reset_moved_from();
+      eo::detail::release_owner(old_control);
+    }
+    return *this;
+  }
+
+  auto operator==(std::nullptr_t) const noexcept -> bool {
+    return !is_inline() && address_ == nullptr;
+  }
+
+  // Eo DeepEqual uses value equality for this opaque wrapper. A present zero differs from nil.
+  auto operator==(const ScalarField& other) const -> bool {
+    return *this == nullptr ? other == nullptr : other != nullptr && **this == *other;
+  }
+
+  auto operator*() -> T& {
+    if (is_inline()) {
+      return scalar_;
+    }
+    if (address_ == nullptr) [[unlikely]] {
+      eo::detail::panic_nil_dereference();
+    }
+    return *address_;
+  }
+
+  auto operator*() const -> const T& {
+    if (is_inline()) {
+      return scalar_;
+    }
+    if (address_ == nullptr) [[unlikely]] {
+      eo::detail::panic_nil_dereference();
+    }
+    return *address_;
+  }
+
+  auto clone() const -> ScalarField {
+    if (is_inline()) {
+      return scalar_;
+    }
+    return eo::New<T>(**this);
+  }
+};
+
+template<typename T>
+auto cloneScalar(const ptr<T>& source) -> ptr<T> {
+  return eo::New<T>(*source);
+}
+
+template<typename T>
+auto cloneScalar(const ScalarField<T>& source) -> ScalarField<T> {
+  return source.clone();
+}
+
 // Field coders. tagsize is the size of the field's tag, and wiretag the tag itself, as in Go's
 // coderFieldInfo.
 
 // Uint64Ptr: an optional uint64, present when the pointer is not nil.
-inline auto sizeUint64Ptr(ptr<uint64_t> p, int64_t tagsize) -> int64_t {
+template<typename P>
+auto sizeUint64Ptr(const P& p, int64_t tagsize) -> int64_t {
   auto v = *p;
   return tagsize + protowire::SizeVarint(v);
 }
 
-inline auto appendUint64Ptr(slice<uint8_t> b, ptr<uint64_t> p, uint64_t wiretag) -> slice<uint8_t> {
+template<typename P>
+auto appendUint64Ptr(slice<uint8_t> b, const P& p, uint64_t wiretag) -> slice<uint8_t> {
   auto v = *p;
   b = protowire::AppendVarint(b, wiretag);
   b = protowire::AppendVarint(b, v);
   return b;
 }
 
-inline auto consumeUint64Ptr(slice<uint8_t> b, ptr<uint64_t>& p, protowire::Type wtyp) -> std::tuple<int64_t, error> {
+template<typename P>
+auto consumeUint64Ptr(slice<uint8_t> b, P& p, protowire::Type wtyp) -> std::tuple<int64_t, error> {
   if (wtyp != protowire::VarintType) {
     return {0, errUnknown};
   }
@@ -108,27 +241,30 @@ inline auto consumeUint64Ptr(slice<uint8_t> b, ptr<uint64_t>& p, protowire::Type
   return {n, nullptr};
 }
 
-inline void mergeUint64Ptr(ptr<uint64_t>& dst, ptr<uint64_t> src) {
+template<typename P>
+void mergeUint64Ptr(P& dst, const P& src) {
   if (src != nullptr) {
-    auto v = *src;
-    dst = eo::New<uint64_t>(v);
+    dst = cloneScalar(src);
   }
 }
 
 // BoolPtr: an optional bool.
-inline auto sizeBoolPtr(ptr<bool> p, int64_t tagsize) -> int64_t {
+template<typename P>
+auto sizeBoolPtr(const P& p, int64_t tagsize) -> int64_t {
   auto v = *p;
   return tagsize + protowire::SizeVarint(protowire::EncodeBool(v));
 }
 
-inline auto appendBoolPtr(slice<uint8_t> b, ptr<bool> p, uint64_t wiretag) -> slice<uint8_t> {
+template<typename P>
+auto appendBoolPtr(slice<uint8_t> b, const P& p, uint64_t wiretag) -> slice<uint8_t> {
   auto v = *p;
   b = protowire::AppendVarint(b, wiretag);
   b = protowire::AppendVarint(b, protowire::EncodeBool(v));
   return b;
 }
 
-inline auto consumeBoolPtr(slice<uint8_t> b, ptr<bool>& p, protowire::Type wtyp) -> std::tuple<int64_t, error> {
+template<typename P>
+auto consumeBoolPtr(slice<uint8_t> b, P& p, protowire::Type wtyp) -> std::tuple<int64_t, error> {
   if (wtyp != protowire::VarintType) {
     return {0, errUnknown};
   }
@@ -143,29 +279,29 @@ inline auto consumeBoolPtr(slice<uint8_t> b, ptr<bool>& p, protowire::Type wtyp)
   return {n, nullptr};
 }
 
-inline void mergeBoolPtr(ptr<bool>& dst, ptr<bool> src) {
+template<typename P>
+void mergeBoolPtr(P& dst, const P& src) {
   if (src != nullptr) {
-    auto v = *src;
-    dst = eo::New<bool>(v);
+    dst = cloneScalar(src);
   }
 }
 
 // EnumPtr: an optional enum of the int32 type E. Go sizes and appends the value sign-extended to 64
 // bits, and stores a decoded value truncated to 32 bits, as reflect's SetInt does.
-template<typename E>
-auto sizeEnumPtr(ptr<E> p, int64_t tagsize) -> int64_t {
+template<typename P>
+auto sizeEnumPtr(const P& p, int64_t tagsize) -> int64_t {
   return tagsize + protowire::SizeVarint(uint64_t(int64_t(int32_t(*p))));
 }
 
-template<typename E>
-auto appendEnumPtr(slice<uint8_t> b, ptr<E> p, uint64_t wiretag) -> slice<uint8_t> {
+template<typename P>
+auto appendEnumPtr(slice<uint8_t> b, const P& p, uint64_t wiretag) -> slice<uint8_t> {
   b = protowire::AppendVarint(b, wiretag);
   b = protowire::AppendVarint(b, uint64_t(int64_t(int32_t(*p))));
   return b;
 }
 
-template<typename E>
-auto consumeEnumPtr(slice<uint8_t> b, ptr<E>& p, protowire::Type wtyp) -> std::tuple<int64_t, error> {
+template<typename P>
+auto consumeEnumPtr(slice<uint8_t> b, P& p, protowire::Type wtyp) -> std::tuple<int64_t, error> {
   if (wtyp != protowire::VarintType) {
     return {0, errUnknown};
   }
@@ -174,17 +310,16 @@ auto consumeEnumPtr(slice<uint8_t> b, ptr<E>& p, protowire::Type wtyp) -> std::t
     return {0, errDecode};
   }
   if (p == nullptr) {
-    p = eo::New<E>();
+    p = eo::New<typename P::element_type>();
   }
-  *p = E(int32_t(v));
+  *p = typename P::element_type(int32_t(v));
   return {n, nullptr};
 }
 
-template<typename E>
-void mergeEnumPtr(ptr<E>& dst, ptr<E> src) {
+template<typename P>
+void mergeEnumPtr(P& dst, const P& src) {
   if (src != nullptr) {
-    auto v = *src;
-    dst = eo::New<E>(v);
+    dst = cloneScalar(src);
   }
 }
 
@@ -422,8 +557,8 @@ inline void mergeUnknown(slice<uint8_t>& du, const slice<uint8_t>& su) {
 
 // Field comparisons of Go's equalMessage: a field is compared when both messages have it, and the
 // messages differ when only one has it.
-template<typename V>
-auto equalPtr(const ptr<V>& x, const ptr<V>& y) -> bool {
+template<typename P>
+auto equalPtr(const P& x, const P& y) -> bool {
   if ((x != nullptr) != (y != nullptr)) {
     return false;
   }

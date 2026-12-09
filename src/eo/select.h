@@ -106,6 +106,31 @@ public:
 
   auto index() -> boost::asio::awaitable<int> {
     begin_selection();
+    auto mutexes = std::array<std::mutex*, sizeof...(Ts) + 1>{};
+    size_t mutexCount = 0;
+    if constexpr ((detail::queued_case<T> && ... && detail::queued_case<Ts>)) {
+      auto active = size_t{0};
+      auto index = size_t{0};
+      for_each_case([&](auto& c) {
+        if (auto* mutex = c.state_mutex()) {
+          mutexes[mutexCount++] = mutex;
+          active = index;
+        }
+        ++index;
+      });
+      if (mutexCount == 0) {
+        co_await detail::wait_forever();
+        co_return -1;
+      }
+      if (mutexCount == 1) {
+        if (!ready(active)) {
+          co_await wait_single(active, *mutexes[0]);
+        }
+        commit(active);
+        selected_index = active;
+        co_return static_cast<int>(active);
+      }
+    }
     for (auto index : randomized_indices()) {
       if (ready(index)) {
         commit(index);
@@ -115,7 +140,7 @@ public:
     }
 
     if constexpr ((detail::queued_case<T> && ... && detail::queued_case<Ts>)) {
-      co_return co_await wait_queued();
+      co_return co_await wait_queued(mutexes, mutexCount);
     } else if constexpr ((detail::queued_case<T> || ... || detail::queued_case<Ts>)) {
       static_assert(sizeof(T) == 0, "a blocking Select cannot mix channel cases with other case types");
       co_return -1;
@@ -134,23 +159,44 @@ private:
     std::apply([&](auto&... c) { (f(c), ...); }, cases);
   }
 
+  auto wait_single(size_t index, std::mutex& mutex) -> boost::asio::awaitable<void> {
+    auto token = detail::wait_token{};
+    auto chosen_now = false;
+    co_await detail::suspend(token, [&] {
+      auto lock = std::unique_lock{mutex};
+      if (!try_locked(index)) {
+        enqueue_one(index, token);
+        return;
+      }
+      chosen_now = true;
+      lock.unlock();
+      token.claim();
+      token.complete(static_cast<int>(index));
+    });
+    // The operation that claims the token has already removed the only waiter from its queue.
+    if (!chosen_now) {
+      finish(index);
+    }
+  }
+
+  template<size_t I = 0>
+  void enqueue_one(size_t index, detail::wait_token& token) {
+    if constexpr (I < sizeof...(Ts) + 1) {
+      if (I == index) {
+        std::get<I>(cases).enqueue_locked(&token, static_cast<int>(I));
+        return;
+      }
+      enqueue_one<I + 1>(index, token);
+    }
+  }
+
   // Waits until exactly one case completes, as Go's selectgo does. Under the locks of every
   // channel, taken in address order, the select checks its cases again in a random order, and
   // otherwise queues one waiter per case under a shared token. The operation that claims the token
   // completes its case, and the others can no longer complete theirs, so the select removes them
   // from their queues when it resumes.
-  auto wait_queued() -> boost::asio::awaitable<int> {
-    auto mutexes = std::array<std::mutex*, sizeof...(Ts) + 1>{};
-    size_t mutexCount = 0;
-    for_each_case([&](auto& c) {
-      if (auto* m = c.state_mutex()) {
-        mutexes[mutexCount++] = m;
-      }
-    });
-    if (mutexCount == 0) {
-      // Every case is a nil channel: the select blocks forever.
-      co_await detail::wait_forever();
-    }
+  auto wait_queued(std::array<std::mutex*, sizeof...(Ts) + 1> mutexes, size_t mutexCount)
+    -> boost::asio::awaitable<int> {
     auto end = mutexes.begin() + mutexCount;
     std::sort(mutexes.begin(), end, std::less<>{});
     mutexCount = static_cast<size_t>(std::unique(mutexes.begin(), end) - mutexes.begin());
